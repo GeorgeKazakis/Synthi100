@@ -1,3 +1,5 @@
+import { LowFrequencyOscillator } from './lfo.js';
+
 export const DEFAULTS = Object.freeze({ frequency: 440, amplitude: 0.25, waveform: 'sine' });
 export const WAVEFORMS = Object.freeze(['sine', 'sawtooth', 'square', 'triangle']);
 export const MIN_FREQUENCY = 20;
@@ -28,7 +30,7 @@ export class IdealVCO {
     this.oscillator = context.createOscillator();
     this.level = context.createGain();
     this.output = this.level;
-    this.inputs = { frequency: this.oscillator.frequency, amplitude: this.level.gain };
+    this.inputs = { frequency: this.oscillator.frequency, detune: this.oscillator.detune, amplitude: this.level.gain };
     this.settings = { ...DEFAULTS };
     this.setParameters(settings, true);
     this.oscillator.connect(this.level);
@@ -67,6 +69,7 @@ export class AudioEngine {
     this.createContext = createContext;
     this.context = null;
     this.voice = null;
+    this.lfo = null;
     this.generation = 0;
     this.playing = false;
     this.onStateChange = () => {};
@@ -93,6 +96,7 @@ export class AudioEngine {
     if (this.context.state !== 'running') throw new Error('Δεν ενεργοποιήθηκε ο ήχος. Πάτησε ξανά Έναρξη.');
     this.voice = new IdealVCO(this.context, settings);
     this.voice.output.connect(this.analyser);
+    this.lfo = new LowFrequencyOscillator(this.context, this.voice.inputs.detune, settings);
     const now = this.context.currentTime;
     this.master.gain.cancelScheduledValues(now);
     this.master.gain.setValueAtTime(0, now);
@@ -114,7 +118,10 @@ export class AudioEngine {
     }
     gain.linearRampToValueAtTime(0, now + FADE_SECONDS);
     const voice = this.voice;
+    const lfo = this.lfo;
     this.voice = null;
+    this.lfo = null;
+    lfo?.stop(now + FADE_SECONDS + 0.005);
     if (voice) {
       voice.oscillator.onended = () => voice.dispose();
       // Audio-clock scheduling still silences the voice if a background tab throttles JS timers.
@@ -131,5 +138,17 @@ export class AudioEngine {
 
   setParameters(settings) {
     this.voice?.setParameters(settings);
+    this.lfo?.setParameters(settings);
+  }
+
+  readModulation() {
+    if (!this.playing || !this.lfo || !this.voice) return null;
+    const control = this.lfo.readControl();
+    return {
+      ...control,
+      time: this.context.currentTime,
+      frequency: this.voice.oscillator.frequency.value * 2 ** (control.semitones / 12)
+    };
   }
 }
+

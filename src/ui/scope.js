@@ -1,10 +1,11 @@
 import { idealSample } from '../audio/vco.js';
 
 export class Scope {
-  constructor(canvas, getState, getEngine) {
+  constructor(canvas, getState, getEngine, onDraw = () => {}) {
     this.canvas = canvas;
     this.getState = getState;
     this.getEngine = getEngine;
+    this.onDraw = onDraw;
     this.context = canvas.getContext('2d');
     this.samples = new Float32Array(4096);
     this.frame = null;
@@ -31,6 +32,7 @@ export class Scope {
   }
 
   draw() {
+    this.onDraw();
     const ctx = this.context;
     if (!ctx) return;
     const width = this.canvas.clientWidth;
