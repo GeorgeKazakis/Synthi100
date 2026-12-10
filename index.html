@@ -4,108 +4,27 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#101513">
-  <meta name="description" content="Ένα διαδραστικό εργαστήριο σύνθεσης ήχου. Άκου έναν VCO και δες πώς ένας δεύτερος oscillator, ο LFO, ελέγχει τη συχνότητά του.">
-  <title>Synthi100 · Εργαστήριο ήχου</title>
+  <meta name="description" content="Εξερεύνησε τους 12 oscillators του Synthi 100. Διάλεξε μονάδες, άλλαξε τη σειρά τους και άκου πώς ο ένας ελέγχει τη συχνότητα του επόμενου.">
+  <title>Synthi100 · Οι 12 oscillators</title>
   <link rel="icon" href="./favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="./styles.css">
-  <link rel="stylesheet" href="./src/ui/lfo.css">
-  <script type="module" src="./src/app.js"></script>
+  <link rel="stylesheet" href="./src/ui/bank.css">
+  <script type="module" src="./src/bank-app.js"></script>
 </head>
-<body>
+<body class="bank-page">
   <header class="topbar wrap">
     <a class="brand" href="./" aria-label="Synthi100 αρχική"><svg viewBox="0 0 36 36" aria-hidden="true"><path d="M2 18c6-20 10-20 16 0s10 20 16 0"/></svg><span>Synthi<span class="brand-light">100</span><small>SOUND EXPLORATIONS</small></span></a>
-    <nav aria-label="Κύρια πλοήγηση"><a href="#learn">Πώς λειτουργεί</a><a href="https://github.com/GeorgeKazakis/Synthi100" target="_blank" rel="noopener noreferrer">GitHub <span aria-hidden="true">↗</span></a></nav>
+    <nav aria-label="Κύρια πλοήγηση"><a href="./" aria-current="page">Οι 12 oscillators</a><a href="./examples.html">Παραδείγματα</a><a href="https://github.com/GeorgeKazakis/Synthi100">GitHub</a></nav>
   </header>
   <main class="wrap">
-    <section class="intro" aria-labelledby="page-title">
-      <p class="eyebrow">ΕΝΑ ΟΡΓΑΝΟ. ΚΟΜΜΑΤΙ ΚΟΜΜΑΤΙ.</p>
-      <h1 id="page-title">Ο ήχος ξεκινά<br>από μια <em>ταλάντωση.</em></h1>
-      <p class="lede">Άλλαξε τις ρυθμίσεις. Άκου τη διαφορά. Δες τι συμβαίνει.<br class="desktop-break"> Το πρώτο μας βήμα στον κόσμο του Synthi 100.</p>
-    </section>
-    <section class="instrument" aria-labelledby="module-title">
-      <div class="panel-heading"><div><p class="eyebrow">Η ΠΗΓΗ ΤΟΥ ΗΧΟΥ</p><h2 id="module-title">Oscillator 1 <span>VCO</span></h2></div><span class="tag">Ιδανικό μοντέλο</span></div>
-      <div class="workbench">
-        <div class="controls">
-          <fieldset class="waveforms"><legend>Κυματομορφή <span>Waveform</span></legend>
-            <div class="wave-options">
-              <label><input type="radio" name="waveform" value="sine" checked><span><svg viewBox="0 0 64 28" aria-hidden="true"><path d="M2 14C12-2 20-2 32 14S52 30 62 14"/></svg>Sine</span></label>
-              <label><input type="radio" name="waveform" value="sawtooth"><span><svg viewBox="0 0 64 28" aria-hidden="true"><path d="M2 24 22 4v20L42 4v20L62 4"/></svg>Sawtooth</span></label>
-              <label><input type="radio" name="waveform" value="square"><span><svg viewBox="0 0 64 28" aria-hidden="true"><path d="M2 24V4h20v20h20V4h20v20"/></svg>Square</span></label>
-              <label><input type="radio" name="waveform" value="triangle"><span><svg viewBox="0 0 64 28" aria-hidden="true"><path d="M2 24 17 4l15 20L47 4l15 20"/></svg>Triangle</span></label>
-            </div>
-          </fieldset>
-          <p id="wave-description" class="wave-description">Sine · Καθαρός τόνος, με μία μόνο συχνότητα.</p>
-          <div class="parameter">
-            <div class="parameter-heading"><label for="frequency">Συχνότητα <span>Frequency</span></label><div class="number-unit"><input id="frequency-number" type="number" min="20" max="2000" step="1" value="440" aria-label="Συχνότητα σε Hz"><span>Hz</span></div></div>
-            <input id="frequency" type="range" min="0" max="1000" step="1" value="671" aria-describedby="frequency-help">
-            <div class="range-labels"><span>20 Hz · χαμηλά</span><span>2.000 Hz · ψηλά</span></div>
-            <p id="frequency-help" class="hint">Η βασική συχνότητα. Ο LFO μπορεί να την ανεβοκατεβάζει γύρω από αυτήν την τιμή.</p>
-          </div>
-          <div class="parameter">
-            <div class="parameter-heading"><label for="amplitude">Πλάτος <span>Amplitude</span></label><output id="amplitude-value" for="amplitude">25 <small>%</small></output></div>
-            <input id="amplitude" type="range" min="0" max="100" step="1" value="25" aria-describedby="amplitude-help">
-            <div class="range-labels"><span>0% · σιωπή</span><span>100%</span></div>
-            <p id="amplitude-help" class="hint">Το μέγεθος της ταλάντωσης. Επηρεάζει την ένταση.</p>
-          </div>
-          <div class="transport"><button id="start" class="primary" type="button"><span aria-hidden="true">▶</span> Έναρξη ήχου</button><button id="stop" class="secondary" type="button" disabled><span aria-hidden="true">■</span> Διακοπή</button></div>
-          <div class="transport-meta"><p id="audio-status" role="status">Ο ήχος είναι κλειστός.</p><button id="reset" class="text-button" type="button">Επαναφορά</button></div>
-          <p class="volume-note">Ξεκίνα με χαμηλή ένταση στα ηχεία ή τα ακουστικά σου.</p>
-          <noscript><p class="error">Για να παίξει ο oscillator, χρειάζεται JavaScript.</p></noscript>
-        </div>
-        <div class="scope-section">
-          <div class="scope-heading"><span>ΠΑΛΜΟΓΡΑΦΟΣ</span><span id="scope-mode">ΠΡΟΕΠΙΣΚΟΠΗΣΗ · ΧΩΡΙΣ ΗΧΟ</span></div>
-          <div class="scope-display"><canvas id="scope" role="img" aria-label="Κυματομορφή: sine, 440 Hz, πλάτος 25%. Προεπισκόπηση χωρίς ήχο.">Η κυματομορφή του oscillator σε παράθυρο 10 χιλιοστών του δευτερολέπτου.</canvas><span class="scope-axis top">+1</span><span class="scope-axis middle">0</span><span class="scope-axis bottom">−1</span><div class="scope-time"><span>0 ms</span><span>5 ms</span><span>10 ms</span></div></div>
-          <div class="scope-readouts"><div><span>ΣΥΧΝΟΤΗΤΑ ΒΑΣΗΣ</span><strong id="frequency-value">440 <small>Hz</small></strong></div><div><span>ΠΕΡΙΟΔΟΣ ΒΑΣΗΣ</span><strong id="period-value">2,27 <small>ms</small></strong></div><div><span>ΚΥΜΑΤΟΜΟΡΦΗ</span><strong id="wave-value">Sine</strong></div></div>
-          <p class="scope-caption" id="scope-caption">Ιδανική προεπισκόπηση 10 ms. Πάτησε «Έναρξη ήχου» για να δεις δείγματα του πραγματικού σήματος.</p>
-          <div class="signal-path" aria-label="Διαδρομή σήματος"><span class="path-module">OSCILLATOR</span><span class="path-wire" aria-hidden="true"></span><span class="path-module">ΠΛΑΤΟΣ</span><span class="path-wire" aria-hidden="true"></span><span class="path-module">ΗΧΕΙΟ</span></div>
-          <p class="path-caption">Ο oscillator παράγει το σήμα. Το ηχείο το μετατρέπει σε ήχο.</p>
-        </div>
-      </div>
-    </section>
-    <section class="instrument lfo-module" id="lfo-module" aria-labelledby="lfo-title">
-      <div class="panel-heading"><div><p class="eyebrow">Ο ΔΕΥΤΕΡΟΣ OSCILLATOR ΕΛΕΓΧΕΙ ΤΟΝ ΠΡΩΤΟ</p><h2 id="lfo-title">Oscillator 2 <span>LFO</span></h2></div><span class="tag">Sine · αργός ρυθμός</span></div>
-      <div class="workbench">
-        <div class="controls">
-          <label class="lfo-toggle"><input id="lfo-enabled" type="checkbox"><span>Σύνδεση LFO στον VCO<small>Άνοιξε και κλείσε τον έλεγχο για να ακούσεις τη διαφορά.</small></span></label>
-          <div class="parameter">
-            <div class="parameter-heading"><label for="lfo-rate">Ταχύτητα LFO <span>Rate</span></label><output id="lfo-rate-value" for="lfo-rate">0,5 Hz</output></div>
-            <input id="lfo-rate" type="range" min="0" max="1000" value="349" aria-describedby="lfo-rate-help">
-            <div class="range-labels"><span>0,1 Hz · αργά</span><span>10 Hz · γρήγορα</span></div>
-            <p id="lfo-rate-help" class="hint">Πόσο γρήγορα ανεβοκατεβαίνει ο τόνος: <span id="lfo-period">2 s ανά κύκλο</span>.</p>
-          </div>
-          <div class="parameter">
-            <div class="parameter-heading"><label for="lfo-depth">Βάθος μεταβολής <span>Depth · ημιτόνια</span></label><output id="lfo-depth-value" for="lfo-depth">±2</output></div>
-            <input id="lfo-depth" type="range" min="0" max="12" step="0.1" value="2" aria-describedby="lfo-depth-help">
-            <div class="range-labels"><span>0 · σταθερός τόνος</span><span>±12 · μία οκτάβα</span></div>
-            <p id="lfo-depth-help" class="hint">Πόσο ψηλά και χαμηλά φτάνει ο τόνος. Το πλάτος του ήχου παραμένει ίδιο.</p>
-          </div>
-          <div class="lfo-presets"><span>Δύο αφετηρίες για σύγκριση</span><div><button class="experiment" data-lfo-preset="vibrato" type="button">Ήπιο vibrato</button><button class="experiment" data-lfo-preset="siren" type="button">Αργή σειρήνα</button></div></div>
-          <div class="transport"><button id="lfo-start" class="primary" type="button"><span aria-hidden="true">▶</span> Άκουσε το patch</button><button id="lfo-stop" class="secondary" type="button" disabled><span aria-hidden="true">■</span> Διακοπή</button></div>
-          <p id="lfo-playback-status" class="hint">Ο ήχος είναι κλειστός. Πάτησε «Άκουσε το patch».</p>
-        </div>
-        <div class="scope-section lfo-visual">
-          <div class="scope-heading"><span>ΤΟ ΣΗΜΑ ΕΛΕΓΧΟΥ ΤΟΥ LFO</span><span id="lfo-scope-mode">ΠΡΟΕΠΙΣΚΟΠΗΣΗ · 4 s</span></div>
-          <canvas id="lfo-scope" class="lfo-scope" role="img" aria-label="Ημιτονοειδές LFO 0,5 Hz. Προεπισκόπηση χωρίς ήχο.">Η αργή κυματομορφή που ελέγχει τη συχνότητα του VCO.</canvas>
-          <div class="lfo-readouts"><div><span>ΕΚΠΑΙΔΕΥΤΙΚΟ CV</span><strong id="lfo-cv-value">—</strong><small>κανονικοποιημένο −1 έως +1</small></div><div><span>ΤΡΕΧΟΥΣΑ ΣΥΧΝΟΤΗΤΑ VCO</span><strong id="lfo-current-frequency">440 Hz</strong><small>από το δείγμα CV · χωρίς ήχο: βάση</small></div></div>
-          <p class="lfo-range">Εύρος με τις τωρινές ρυθμίσεις: <strong id="lfo-frequency-range">440 – 440 Hz</strong></p>
-          <div id="lfo-route" class="lfo-route" aria-label="Σύνδεση ελέγχου από LFO σε VCO"><span>LFO</span><span class="control-wire" aria-hidden="true"></span><span>ΣΥΧΝΟΤΗΤΑ VCO</span><span class="audio-wire" aria-hidden="true"></span><span>ΗΧΕΙΟ</span></div>
-          <p id="lfo-connection" class="lfo-connection">LFO ΑΝΕΝΕΡΓΟ</p>
-          <p class="lfo-explanation">Ο LFO στέλνει ένα σήμα ελέγχου στον VCO. Ακούμε μόνο τον VCO: η δική του κυματομορφή πυκνώνει και αραιώνει καθώς αλλάζει η συχνότητά του.</p>
-          <p class="lfo-model-note">Το CV εδώ είναι εκπαιδευτικό και αδιάστατο. Το βάθος ορίζει την επίδρασή του σε ημιτόνια· δεν είναι βαθμονομημένη τάση σε Volt του Synthi 100.</p>
-        </div>
-      </div>
-    </section>
-    <section id="learn" class="learn" aria-labelledby="learn-title">
-      <div class="section-heading"><p class="eyebrow">ΜΑΘΑΙΝΟΥΜΕ ΠΑΙΖΟΝΤΑΣ</p><h2 id="learn-title">Τρία πράγματα. Αμέτρητοι ήχοι.</h2><p>Πάτησε ένα πείραμα και μετά «Έναρξη ήχου». Κάθε πείραμα ξεκινά χωρίς ήχο.</p></div>
-      <div class="lessons">
-        <article><span class="lesson-symbol" aria-hidden="true">f</span><h3>Συχνότητα = ύψος</h3><p>Στα 440 Hz το σήμα επαναλαμβάνεται 440 φορές το δευτερόλεπτο. Διπλασίασέ τα: ακούς μία οκτάβα ψηλότερα και βλέπεις διπλάσιους κύκλους.</p><button class="experiment" data-experiment="frequency" type="button">Δοκίμασε 440 → 880 Hz</button></article>
-        <article><span class="lesson-symbol" aria-hidden="true">A</span><h3>Πλάτος = μέγεθος</h3><p>Χαμήλωσε το πλάτος. Το κύμα γίνεται μικρότερο και ο ήχος πιο σιγανός. Οι κύκλοι του παραμένουν ίδιοι: η συχνότητα δεν αλλάζει.</p><button class="experiment" data-experiment="amplitude" type="button">Δοκίμασε 25% → 10%</button></article>
-        <article><span class="lesson-symbol wave-symbol" aria-hidden="true">∿</span><h3>Μορφή = ηχόχρωμα</h3><p>Κράτησε ίδια συχνότητα και πλάτος. Άλλαξε από sine σε sawtooth: οι επιπλέον αρμονικές αλλάζουν τον χαρακτήρα και την αντιληπτή ένταση.</p><button class="experiment" data-experiment="waveform" type="button">Δοκίμασε sine → sawtooth</button></article>
-      </div>
-      <p id="experiment-status" class="experiment-status" role="status">Μία αλλαγή τη φορά, για να ξεχωρίζεις τι ακούς.</p>
-    </section>
-    <details class="explanation"><summary>Τι σημαίνει VCO και τι προσομοιώνουμε εδώ;</summary><div><p>VCO σημαίνει Voltage Controlled Oscillator: ταλαντωτής του οποίου η συχνότητα ελέγχεται από ηλεκτρική τάση. Εδώ το Frequency ορίζει τη βασική συχνότητα και ο δεύτερος oscillator, ο LFO, μπορεί να την ανεβοκατεβάζει. Αυτή είναι η πρώτη μας σταθερή σύνδεση ελέγχου· δεν υπάρχει ακόμη ελεύθερο patching.</p><p>Με κλειστό το LFO, για ένα ιδανικό ημιτονοειδές σήμα: <code>x(t) = A · sin(2πft)</code>. Το <strong>f</strong> είναι η συχνότητα σε Hz, το <strong>A</strong> το πλάτος και το <strong>t</strong> ο χρόνος σε δευτερόλεπτα. Το πλάτος εδώ είναι αδιάστατο.</p><p>Με ενεργό το LFO: <code>f(t) = fβάσης · 2^(D · L(t) / 12)</code>. Το <strong>L(t)</strong> κινείται από −1 έως +1 και το <strong>D</strong> είναι το βάθος σε ημιτόνια. Για παράδειγμα, στα 440 Hz με βάθος ±12 ημιτονίων, η συχνότητα κινείται από 220 έως 880 Hz. Η εκθετική αυτή εκπαιδευτική αντιστοίχιση δίνει συμμετρικά μουσικά διαστήματα πάνω και κάτω από τη βάση.</p><p>Ο πάνω παλμογράφος δείχνει 10 ms του ακουστικού σήματος. Ο κάτω δείχνει 4 δευτερόλεπτα του αργού σήματος ελέγχου. Κατά την αναπαραγωγή και οι δύο χρησιμοποιούν πραγματικά δείγματα Web Audio. Οι ενδείξεις CV και συχνότητας έχουν μικρή καθυστέρηση απεικόνισης· η ίδια η διαμόρφωση γίνεται στον ρυθμό επεξεργασίας του ήχου.</p><p>Το Web Audio δημιουργεί τον ψηφιακό τόνο. Οι μη ημιτονοειδείς κυματομορφές περιορίζονται από το εύρος ζώνης του ψηφιακού συστήματος· οι ακμές τους στον παλμογράφο μπορεί να φαίνονται στρογγυλεμένες.</p></div></details>
-    <footer><p><strong>Synthi100</strong> · Ένα ανοιχτό εργαστήριο σύνθεσης ήχου.</p><p>Εκπαιδευτικό πρωτότυπο για σταδιακή εξερεύνηση στο πλαίσιο του SYNTHESIS WP3.<br>Δεν έχει βαθμονομηθεί ως προς το αθηναϊκό Synthi 100.</p><a href="https://github.com/GeorgeKazakis/Synthi100">Κώδικας & επόμενα βήματα στο GitHub</a></footer>
+    <section class="intro" aria-labelledby="page-title"><p class="eyebrow">ΕΝΑ ΟΡΓΑΝΟ. ΚΟΜΜΑΤΙ ΚΟΜΜΑΤΙ.</p><h1 id="page-title">Ένας oscillator<br>ελέγχει τον <em>επόμενο.</em></h1><p class="lede">Διάλεξε από τις 12 μονάδες, φτιάξε μια αλυσίδα ελέγχου και άκου τον τελευταίο της. Τα <a href="./examples.html">δύο αρχικά παραδείγματα</a> παραμένουν σε δική τους σελίδα.</p></section>
+    <details class="bank-catalog" open id="oscillator-bank"><summary><span>Οι 12 διαθέσιμοι oscillators</span><small>9 audio · 3 χαμηλής συχνότητας</small></summary><p class="catalog-intro">Κάθε ομάδα έχει το δικό της εύρος και τις δικές της κυματομορφές. Κάθε νέα μονάδα προστίθεται πριν από τον τελευταίο oscillator της αλυσίδας.</p><div id="catalog" class="catalog-grid"></div><p class="catalog-footnote">Ονομαστικά εύρη χειροκίνητης ρύθμισης, σύμφωνα με το <a href="https://whitefiles.org/rwz/zxe/1977_synthi_100_sheet.pdf#page=2" target="_blank" rel="noopener noreferrer">φυλλάδιο EMS του 1977</a>. Επιλέγουμε μία ιδανική έξοδο ανά μονάδα. Οι συνεχείς παραλλαγές Shape και το sync του πραγματικού οργάνου δεν εξομοιώνονται ακόμη.</p></details>
+    <section id="patch" class="patch-builder" aria-labelledby="patch-title"><div class="section-heading"><p class="eyebrow">Η ΣΥΝΔΕΣΜΟΛΟΓΙΑ ΣΟΥ</p><div class="patch-heading"><h2 id="patch-title">Η αλυσίδα ελέγχου</h2><span id="chain-count">1 / 12</span></div><p>Κάθε μονάδα στέλνει CV στη συχνότητα της επόμενης. Μόνο ο τελευταίος oscillator οδηγείται στο ηχείο.</p></div><div class="preset-row"><span>Ξεκίνα από ένα παράδειγμα:</span><button type="button" class="experiment" data-preset="single">Ένας oscillator</button><button type="button" class="experiment" data-preset="pair">LFO και ήχος</button><button type="button" class="experiment" data-preset="triple">Τρεις σε αλυσίδα</button></div><ol id="chain" class="chain-list" aria-label="Oscillators με σειρά από τον πρώτο ελεγκτή μέχρι την ακουστική έξοδο"></ol><p id="empty-chain" class="empty-chain" hidden>Η αλυσίδα είναι κενή. Πρόσθεσε έναν oscillator από τη λίστα.</p><div class="patch-transport"><div class="transport"><button id="start" class="primary" type="button"><span aria-hidden="true">▶</span> Έναρξη ήχου</button><button id="stop" class="secondary" type="button" disabled><span aria-hidden="true">■</span> Διακοπή</button></div><button id="clear-chain" class="text-button" type="button">Άδειασμα αλυσίδας</button></div><p id="audio-status" class="audio-status" role="status">Ο ήχος είναι κλειστός.</p><p id="patch-status" class="hint" role="status">Οι αλλαγές στη σειρά σταματούν τον ήχο. Οι ρυθμίσεις αλλάζουν και κατά την αναπαραγωγή.</p><p class="volume-note">Ξεκίνα με χαμηλή ένταση στα ηχεία ή τα ακουστικά σου. Escape για διακοπή.</p></section>
+    <section class="instrument" id="editor" aria-labelledby="selected-name"><div class="panel-heading"><div><p class="eyebrow">ΡΥΘΜΙΣΕ ΤΗΝ ΕΠΙΛΕΓΜΕΝΗ ΜΟΝΑΔΑ</p><h2 id="selected-name">Oscillator 1</h2></div><span class="tag" id="selected-role">Έξοδος προς το ηχείο</span></div><div class="bank-editor"><div class="controls"><p id="no-selection" hidden>Διάλεξε μια μονάδα από την αλυσίδα για να δεις τις ρυθμίσεις της.</p><div id="editor-content"><p id="selected-description" class="selected-description"></p><fieldset class="waveforms"><legend>Έξοδος κυματομορφής</legend><div class="wave-options" id="wave-options"></div></fieldset><div class="parameter"><div class="parameter-heading"><label for="frequency">Συχνότητα βάσης <span>Frequency · Hz</span></label><div class="number-unit"><input id="frequency-number" type="number" min="1" max="10000" step="0.01" value="440" aria-label="Συχνότητα βάσης σε Hz"><span>Hz</span></div></div><input id="frequency" type="range" min="0" max="1000" value="661"><div class="range-labels"><span id="frequency-min">1 Hz</span><span id="frequency-max">10.000 Hz</span></div><p class="hint">Η αρχική συχνότητα, πριν από την επίδραση του προηγούμενου oscillator.</p></div><div class="parameter"><div class="parameter-heading"><label for="amplitude"><span id="amplitude-label">Πλάτος ήχου</span><span>Amplitude</span></label><output id="amplitude-value" for="amplitude">25%</output></div><input id="amplitude" type="range" min="0" max="100" value="25"><div class="range-labels"><span>0%</span><span>100%</span></div><p class="hint" id="amplitude-help"></p></div><div id="connection-controls" class="connection-controls" hidden><label class="connection-toggle"><input id="link-enabled" type="checkbox" checked><span>Ενεργός έλεγχος του επόμενου</span></label><div class="parameter"><div class="parameter-heading"><label for="depth">Βάθος ελέγχου <span>Depth · ημιτόνια</span></label><output id="depth-value" for="depth">±2</output></div><input id="depth" type="range" min="0" max="12" step="0.1" value="2"><div class="range-labels"><span>0 · χωρίς επίδραση</span><span>±12</span></div><p class="hint" id="depth-help"></p></div></div><div class="selected-live"><span>Συχνότητα επιλεγμένης μονάδας</span><strong id="selected-current">440 Hz</strong></div></div></div><div class="scope-section bank-scopes"><div class="scope-heading"><span id="output-title">Ακούμε τον Oscillator 1</span><span id="scope-mode">ΠΡΟΕΠΙΣΚΟΠΗΣΗ · ΧΩΡΙΣ ΗΧΟ</span></div><div class="scope-display"><canvas id="scope" role="img" aria-label="Ακουστική κυματομορφή του τελευταίου oscillator.">Παλμογράφος της ακουστικής εξόδου.</canvas><span class="scope-axis top">+1</span><span class="scope-axis middle">0</span><span class="scope-axis bottom">−1</span><div class="scope-time"><span>0 ms</span><span>5 ms</span><span>10 ms</span></div></div><div class="bank-readouts"><div><span>ΣΥΧΝΟΤΗΤΑ ΕΞΟΔΟΥ</span><strong id="output-current">440 Hz</strong></div><div><span>ΤΕΛΕΥΤΑΙΟ ΔΕΙΓΜΑ CV</span><strong id="control-value">—</strong></div></div><p id="low-output-note" class="low-output-note" hidden>Η βασική συχνότητα της εξόδου είναι κάτω από 20 Hz. Θα βλέπεις την ταλάντωση, αλλά μπορεί να μην ακούς έναν κανονικό τόνο.</p><div class="scope-heading control-heading"><span id="control-title">Πρόσθεσε έναν oscillator για έλεγχο</span><span id="control-mode">ΠΡΟΕΠΙΣΚΟΠΗΣΗ · 4 s</span></div><canvas id="control-scope" class="control-scope" role="img" aria-label="Η τελευταία σύνδεση ελέγχου της αλυσίδας.">Παλμογράφος του σήματος ελέγχου.</canvas><p class="scope-caption" id="scope-caption"></p></div></div></section>
+    <section class="bank-learning" aria-labelledby="learning-title"><p class="eyebrow">ΤΙ ΑΛΛΑΖΕΙ ΣΕ ΚΑΘΕ ΜΟΝΑΔΑ</p><h2 id="learning-title">Συχνότητα, πλάτος και κυματομορφή.</h2><div class="lessons"><article><h3>Συχνότητα · πόσο γρήγορα</h3><p>Σε μια πηγή ήχου καθορίζει το ύψος. Σε μια αργή πηγή ελέγχου καθορίζει πόσο γρήγορα μεταβάλλεται ο επόμενος oscillator.</p></article><article><h3>Πλάτος · πόσο μεγάλο</h3><p>Στον τελευταίο oscillator επηρεάζει την ένταση. Στους προηγούμενους καθορίζει το μέγεθος του CV, άρα και το πόσο έντονα επηρεάζουν τον επόμενο.</p></article><article><h3>Κυματομορφή · ποια έξοδος</h3><p>Οι μονάδες 1–6 δίνουν sine ή ramp. Οι 7–12 δίνουν triangle ή square. Η μορφή επηρεάζει το ηχόχρωμα ή το μοτίβο της μεταβολής, ανάλογα με τη θέση στην αλυσίδα.</p></article></div></section>
+    <details class="explanation"><summary>Πώς διαβάζω μια αλυσίδα και τι προσομοιώνουμε;</summary><div><p>Στο παράδειγμα <strong>Osc 11 · Osc 10 · Osc 1</strong>, ο 11 ελέγχει τη συχνότητα του 10 και ο 10 τη συχνότητα του 1. Ακούμε μόνο τον 1. Κάθε μονάδα παράγει τη δική της κυματομορφή· η σύνδεση μεταφέρει έλεγχο συχνότητας.</p><p>Το βάθος κάθε σύνδεσης είναι σε ημιτόνια για κανονικοποιημένο CV ±1: <code>f(t) = fβάσης · 2^(D · CV(t) / 12)</code>. Το CV λαμβάνεται μετά το πλάτος της πηγής και περιορίζεται στο −1 έως +1. Η κλίμακα είναι εκπαιδευτική και αδιάστατη· δεν αντιστοιχεί σε μετρημένα Volt του αθηναϊκού Synthi 100.</p><p>Η λίστα χρησιμοποιεί τα ονομαστικά χειροκίνητα εύρη του οργάνου. Η διαμόρφωση μπορεί να βγάλει τη στιγμιαία συχνότητα πέρα από αυτά τα βασικά εύρη. Δεν υπάρχει ακόμη ελεύθερη μήτρα, ανατροφοδότηση, sync, συνεχής παράμετρος Shape ή ταυτόχρονη χρήση δύο εξόδων μιας μονάδας.</p><p>Ο πάνω παλμογράφος δείχνει την ακουστική έξοδο σε 10 ms. Ο κάτω δείχνει την τελευταία σύνδεση CV: 4 δευτερόλεπτα για πηγές έως 10 Hz ή 10 ms για ταχύτερες πηγές. Οι ενδείξεις είναι βοηθήματα μάθησης με καθυστέρηση απεικόνισης. Οι μη ημιτονοειδείς ψηφιακές κυματομορφές έχουν περιορισμένο εύρος ζώνης και μπορεί να εμφανίζουν στρογγυλεμένες ακμές ή υπερύψωση.</p></div></details>
+    <footer><p><strong>Synthi100</strong> · Μαθαίνουμε σύνθεση ήχου, ένα module τη φορά.</p><p>Εκπαιδευτικό πρωτότυπο στο πλαίσιο του SYNTHESIS WP3. Δεν έχει βαθμονομηθεί ως προς το αθηναϊκό Synthi 100.</p><a href="./examples.html">Τα δύο αρχικά παραδείγματα</a> · <a href="https://github.com/GeorgeKazakis/Synthi100">Κώδικας στο GitHub</a></footer>
+    <noscript><p class="error">Για να λειτουργήσει το εργαστήριο χρειάζεται JavaScript.</p></noscript>
   </main>
 </body>
 </html>

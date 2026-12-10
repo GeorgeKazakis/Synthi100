@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><title>Synthi100 offline audio checks</title><body><h1>Offline Web Audio checks</h1><p>These checks render into memory without playing through speakers.</p><ol id="results"></ol><p id="status" role="status">Running…</p><script type="module">
+import { ChainEngine } from '../src/audio/chain-engine.js';
+import { defaultSettings } from '../src/audio/catalog.js';
+const results = document.querySelector('#results');
+let failures = 0;
+async function check(name, run) {
+  const row = document.createElement('li');results.append(row);
+  try { await run();row.textContent = `PASS: ${name}`; }
+  catch (error) { failures++;row.textContent = `FAIL: ${name}: ${error.message}`; }
+}
+function assert(value, message) { if (!value) throw new Error(message); }
+async function render(chain, seconds = 4) {
+  const offline = new OfflineAudioContext(1, 48000 * seconds, 48000);
+  // Real Web Audio nodes, with only the playback-context lifecycle adapted for offline use.
+  const context = { destination: offline.destination, sampleRate: offline.sampleRate,
+    state: 'running', get currentTime() { return offline.currentTime; }, resume: async () => {} };
+  for (const method of ['createOscillator', 'createAnalyser', 'createGain', 'createWaveShaper']) context[method] = offline[method].bind(offline);
+  const engine = new ChainEngine(() => context);await engine.start(chain);
+  const buffer = await offline.startRendering();return buffer.getChannelData(0);
+}
+function pitch(samples, start, duration = 0.1) {
+  let crossings = 0;
+  for (let i = Math.floor(start * 48000) + 1; i < Math.floor((start + duration) * 48000); i++) if (samples[i - 1] <= 0 && samples[i] > 0) crossings++;
+  return crossings / duration;
+}
+await check('a single sine oscillator renders a 440 Hz tone at conservative gain', async () => {
+  const samples = await render([defaultSettings(1)], 1);
+  assert(Math.abs(pitch(samples, 0.2, 0.5) - 440) <= 3, 'Pitch is not 440 Hz');
+  let peak = 0;for (const value of samples) peak = Math.max(peak, Math.abs(value));
+  assert(peak > 0.04 && peak < 0.05, `Unexpected peak: ${peak}`);
+});
+await check('a real triangle LFO changes the audible carrier frequency', async () => {
+  const source = { ...defaultSettings(10), depth: 7 };
+  const samples = await render([source, defaultSettings(1)]);
+  const pitches = Array.from({ length: 32 }, (_, i) => pitch(samples, 0.2 + i * 0.1));
+  assert(Math.min(...pitches) < 380 && Math.max(...pitches) > 550, `Insufficient modulation: ${Math.min(...pitches)}–${Math.max(...pitches)} Hz`);
+});
+await check('a bypassed LFO leaves the audible carrier at 440 Hz', async () => {
+  const samples = await render([{ ...defaultSettings(10), depth: 12, enabled: false }, defaultSettings(1)], 2);
+  for (const time of [0.2, 0.8, 1.4]) assert(Math.abs(pitch(samples, time, 0.3) - 440) < 5, 'Bypass changed pitch');
+});
+await check('all twelve real oscillators render finite output through eleven CV links', async () => {
+  const samples = await render([10, 11, 12, 2, 3, 4, 5, 6, 7, 8, 9, 1].map(defaultSettings), 1);
+  let peak = 0;for (const value of samples) { assert(Number.isFinite(value), 'Non-finite audio sample');peak = Math.max(peak, Math.abs(value)); }
+  assert(peak > 0.01 && peak < 0.06, `Unexpected final output peak: ${peak}`);
+});
+document.querySelector('#status').textContent = failures ? `${failures} checks failed` : '4 checks passed';
+</script></body></html>

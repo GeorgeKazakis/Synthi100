@@ -25,8 +25,9 @@ export function idealSample(phase, waveform) {
 // One module with a public output and AudioParam inputs for future patching.
 // Context creation belongs to the app and happens only after a Start gesture.
 export class IdealVCO {
-  constructor(context, settings = DEFAULTS) {
+  constructor(context, settings = DEFAULTS, range = { min: MIN_FREQUENCY, max: MAX_FREQUENCY }) {
     this.context = context;
+    this.range = range;
     this.oscillator = context.createOscillator();
     this.level = context.createGain();
     this.output = this.level;
@@ -39,7 +40,7 @@ export class IdealVCO {
   }
 
   setParameters(settings, immediate = false) {
-    if (Number.isFinite(settings.frequency)) this.settings.frequency = clamp(settings.frequency, MIN_FREQUENCY, MAX_FREQUENCY);
+    if (Number.isFinite(settings.frequency)) this.settings.frequency = clamp(settings.frequency, this.range.min, this.range.max);
     if (Number.isFinite(settings.amplitude)) this.settings.amplitude = clamp(settings.amplitude, 0, 1);
     if (WAVEFORMS.includes(settings.waveform)) this.settings.waveform = settings.waveform;
     const now = this.context.currentTime;

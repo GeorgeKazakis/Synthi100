@@ -1,12 +1,40 @@
 # Synthi100
 
-A small browser sound lab: learn synthesis by hearing and seeing one module at a time. A playable **ideal VCO** and a second oscillator acting as an **LFO** demonstrate frequency control, with Greek explanations and familiar English synthesis terms.
+A small browser sound lab: learn synthesis by hearing and seeing one module at a time, with Greek explanations and familiar English synthesis terms. The main page now offers a **12-oscillator catalogue and an ordered frequency-control chain**. The original single-oscillator and LFO → VCO demonstrations remain together on a separate Examples page.
 
 [Open the live sound lab](https://georgekazakis.github.io/Synthi100/)
 
+[Open the two original examples](https://georgekazakis.github.io/Synthi100/examples.html)
+
 An educational prototype for incremental exploration in the context of SYNTHESIS WP3. **It is not yet calibrated to the Athens Synthi 100, is not a validated digital twin, and does not claim to reproduce its circuitry or sound.** This repository contains only the standalone demonstrator and general educational material; no confidential proposal documents, partner discussions, budgets, recordings, or measurement data are included.
 
-## Play
+## Build a chain with the twelve oscillators
+
+The catalogue follows the nominal manual-frequency ranges and waveform families in the [EMS 1977 specification sheet, page 2](https://whitefiles.org/rwz/zxe/1977_synthi_100_sheet.pdf#page=2):
+
+| Units | Nominal base-frequency range | Available ideal outputs here |
+| --- | --- | --- |
+| Oscillators 1–6 | 1–10,000 Hz | Sine or ramp/sawtooth |
+| Oscillators 7–9 | 1–10,000 Hz | Triangle or square |
+| Oscillators 10–12 | 0.025–500 Hz | Triangle or square |
+
+The real instrument has waveform-shaping facilities, including pulse and symmetry variations, and separate outputs. This prototype selects **one ideal waveform output per oscillator**; continuous Shape, sync, simultaneous outputs, and instrument-specific circuitry are not implemented. The original examples retain their intentionally simplified ranges and waveform choices, and are labelled as generic learning examples.
+
+1. Add any unit from the catalogue. It is inserted before the final audible unit; an empty chain's first unit becomes the output. Each of the 12 IDs can appear once.
+2. Select a unit's settings in the catalogue or chain. Adjust its base frequency, amplitude, and one of its own waveform choices. The numeric frequency field and logarithmic slider use that unit's nominal range.
+3. Use **Πριν / Μετά** (before/after) to reorder, or remove individual units. The last unit is always the only audio output. Earlier units control the pitch of the next one; their audio is not mixed into the speaker path.
+4. For each non-final unit, set control **Depth** (±0–12 semitones for normalized CV ±1), or disable that connection. Source amplitude scales the CV before depth. Bypass retains the source in the chain with zero outgoing control gain; it does not skip a unit or change the order.
+5. Press Start to listen. Adding, removing, clearing, reordering, or loading a preset stops playback. Parameter changes can be heard while playing. Nothing starts sound automatically.
+
+Presets: one oscillator `[1]`, LFO and sound `[10, 1]`, or a three-unit chain `[11, 10, 1]`. All twelve can also be arranged in a single chain. The permitted topology is a linear chain with no feedback, fan-out, mixers, or arbitrary matrix patching yet.
+
+The final link applies `frequency(t) = targetBaseHz × 2^(sourceCV(t) × depthSemitones / 12)`. Source CV is the actual waveform **after source amplitude**, limited to normalized ±1 to bound digital edge overshoot. Each incoming connection may modulate its receiving oscillator, which in turn generates the next CV waveform. This is audio-rate Web Audio processing, not animation-driven frequency updates. No physical volts-per-octave scaling is claimed. Modulation can extend instantaneous pitch outside the nominal **base** range.
+
+The upper scope reads the actual final audio signal in a 10 ms window. The lower scope reads the final CV link: a four-second history for a source base frequency up to 10 Hz, or a 10 ms trace for faster sources. The current-frequency readouts are inferred from the latest incoming CV sample and have display latency. While stopped, the mathematical previews use base frequencies without upstream modulation. Reduced-motion mode stops moving traces; manual changes still redraw. Very low output frequencies may not be heard as a pitched tone.
+
+## Play the original examples
+
+Open `examples.html` to keep exploring the original two-module lesson:
 
 1. Open the hosted page, or serve this folder locally as described below.
 2. Keep your speaker/headphone volume low to begin.
@@ -44,28 +72,36 @@ Open the printed `http://127.0.0.1:4173/` URL in a modern browser. Serve over HT
 node --test
 ```
 
-Tests cover parameter bounds, preview periodicity, audio/control routing, LFO bypass and pitch range, start/stop races, restart, and master gain limiting using a small Web Audio test double. They do not replace testing sound on a real device.
+Tests cover the original examples plus catalogue families/ranges, duplicate/invalid chain rejection, all-12 routing, bypass, graph cleanup, start/stop races, restart, and master gain limiting using a small Web Audio test double. To check real Web Audio nodes without playing through speakers, open `http://127.0.0.1:4173/test/audio-browser.html` for the offline-render smoke checks. They do not replace listening on a real device.
 
 ## Keep it simple
 
 ```text
-index.html             Page, controls, and Greek learning notes
+index.html             Twelve-oscillator catalogue, chain builder, and parameter editor
+examples.html          The two original single-oscillator and LFO → VCO lessons
 styles.css             Responsive instrument panel
-src/app.js             UI state, interaction, and playback lifecycle
+src/bank-app.js        Catalogue/chain/editor state and interactions
+src/app.js             Original examples' state and interactions
 src/audio/vco.js       IdealVCO module and AudioEngine
+src/audio/catalog.js   Twelve IDs, waveform families, nominal ranges, validation
+src/audio/chain-engine.js  Ordered CV graph and playback lifecycle
 src/audio/lfo.js       Sine LFO, normalized CV, and pitch mapping
 src/ui/scope.js        Canvas scope: preview and live analyser samples
+src/ui/control-monitor.js  Last-link CV trace for slow and audio-rate sources
+src/ui/bank.css        Catalogue and chain-builder layout
 src/ui/lfo-monitor.js  Four-second LFO trace and sampled pitch readout
 src/ui/lfo.css         LFO panel layout
 tools/serve.mjs        Dependency-free development server
 test/vco.test.js       Audio behavior tests (Node built-in runner)
 ```
 
-Signal path: `IdealVCO (OscillatorNode → amplitude GainNode) → AnalyserNode → master GainNode → speakers`.
+The original examples' signal path: `IdealVCO (OscillatorNode → amplitude GainNode) → AnalyserNode → master GainNode → speakers`.
+
+The bank uses the same `IdealVCO` module with a catalogue-supplied frequency range. Each control edge connects `source output → normalized-CV limiter → analyser → depth gain in cents → target detune`. Only the final oscillator connects to the audio analyser and conservative master gain. All source and edge nodes are disconnected when their oscillators end.
 
 Control path: `LFO OscillatorNode → AnalyserNode → depth GainNode (semitones × 100) → VCO detune AudioParam`. Bypass smoothly brings the depth gain to zero. Rate and depth changes are smoothed. Stop schedules both oscillators to end after the output fade, and disconnects their graphs when they end.
 
-`IdealVCO` exposes `output` and `inputs.frequency` / `inputs.detune` / `inputs.amplitude` AudioParams for later connections. There is deliberately no general patch system, framework, backend, or module registry yet. This is one explicit fixed control patch, without a physical V/oct calibration.
+`IdealVCO` exposes `output` and `inputs.frequency` / `inputs.detune` / `inputs.amplitude` AudioParams. The main lab builds linear control chains from the twelve catalogue IDs; the original Examples page keeps its explicit fixed two-module control patch. There is no arbitrary patch matrix, framework, backend, or physical V/oct calibration.
 
 The master gain is capped at **0.18** of digital full-scale gain, with 25 ms start/stop ramps; default amplitude is 25%. Frequency and amplitude changes are smoothed. This is conservative output attenuation, not a guarantee of listening volume: browser, operating system, amplifier, headphones, and waveform all affect perceived loudness. Switching waveform can still produce a transient. Reduced-motion preference disables the moving scope trace; manual changes still redraw it.
 
