@@ -1,6 +1,6 @@
 # Synthi100
 
-A small browser sound lab: learn synthesis by hearing and seeing one module at a time, with Greek explanations and familiar English synthesis terms. The main page offers **12 oscillators, 8 filters, 8 VCA, and 3 envelopes**, with an ordered signal chain and separate envelope-to-VCA connections. The separate Examples page has four lessons: single oscillator, LFO → VCO, oscillator → low-pass, and oscillator → VCA controlled by an envelope.
+A small browser sound lab: learn synthesis by hearing and seeing one module at a time, with Greek explanations and familiar English synthesis terms. The main page offers **12 oscillators, 8 filters, 8 VCA, and 3 envelopes**, with an ordered signal chain and separate envelope-to-VCA connections. The separate Examples page has five lessons: single oscillator, LFO → VCO, oscillator → low-pass, oscillator → VCA controlled by an envelope, and envelope → filter cutoff.
 
 [Open the live sound lab](https://georgekazakis.github.io/Synthi100/)
 
@@ -9,6 +9,8 @@ A small browser sound lab: learn synthesis by hearing and seeing one module at a
 [Try the oscillator + low-pass example](https://georgekazakis.github.io/Synthi100/examples.html#filter-example)
 
 [Try the oscillator + VCA + envelope example](https://georgekazakis.github.io/Synthi100/examples.html#envelope-example)
+
+[Try the envelope → filter cutoff example](https://georgekazakis.github.io/Synthi100/examples.html#cutoff-envelope-example)
 
 An educational prototype for incremental exploration in the context of SYNTHESIS WP3. **It is not yet calibrated to the Athens Synthi 100, is not a validated digital twin, and does not claim to reproduce its circuitry or sound.** This repository contains only the standalone demonstrator and general educational material; no confidential proposal documents, partner discussions, budgets, recordings, or measurement data are included.
 
@@ -50,7 +52,7 @@ In a VCA's editor, choose manual control or **Envelope 1/2/3**. Choosing an enve
 
 Start audio to trigger all connected envelopes once. Press **Παίξε envelopes** to retrigger them together, or a particular envelope's Play button to trigger only that source. The VCA closes after Decay while its oscillator continues. Unassigned envelopes do not trigger. A selected envelope shows its scheduled curve and real sampled CV. Changing assignment or topology stops audio. Removing an envelope disconnects its assigned VCA and resets their manual gain to zero, avoiding an unexpected sustained tone. Clear and presets reset the control rack as well as the signal path. Stop, Escape and tab changes end both audio and CV sources.
 
-These are ideal linear gain stages and single-output, single-trigger DAOD controls, not measured Synthi 100 circuitry. The real output channels' panning, tone controls, and muting facilities, and the shapers' dual outputs, integrated audio-shaping facilities, triggering modes and voltage/time calibration are not reproduced. Cutoff and pitch modulation from the envelope are not patched separately in this version. All previous lessons remain available in Examples.
+These are ideal linear gain stages and single-output, single-trigger DAOD controls, not measured Synthi 100 circuitry. The real output channels' panning, tone controls, and muting facilities, and the shapers' dual outputs, integrated audio-shaping facilities, triggering modes and voltage/time calibration are not reproduced. Envelope connections to cutoff and pitch are not yet available in the main workshop; Examples includes a separate fixed cutoff lesson. All previous lessons remain available in Examples.
 
 ## Play the original examples
 
@@ -102,6 +104,18 @@ The orange plot is the scheduled control curve, with the cursor positioned by th
 
 This is a simple, single-trigger, linear teaching model inspired by the four-section trapezoid cycle listed in the [EMS 1977 specification](https://whitefiles.org/rwz/zxe/1977_synthi_100_sheet.pdf#page=2). It does not reproduce the analogue envelope/VCA circuitry, all triggering modes, measured response, or physical voltage scaling. It is not calibrated to the Athens instrument. The main workshop also offers selectable VCA and envelope modules; this fixed lesson remains available independently.
 
+## Envelope → filter cutoff example
+
+The fifth lesson keeps a sawtooth source at **440 Hz and 25% amplitude** and changes a low-pass filter's cutoff over time. Choose **Αργό άνοιγμα** (slow opening), then **Παίξε το φίλτρο** (play the filter): cutoff moves from **500 → 5,000 → 500 Hz**, letting more high harmonics through as it rises. The source pitch and amplitude remain fixed. Unlike the VCA lesson, the sound continues after the envelope ends: the filter returns to its initial cutoff. Filtering may also change loudness.
+
+Set **Αρχικό cutoff** (initial/return cutoff) and **Κορυφή cutoff** (peak), each within 50–12,000 Hz, with peak at least as high as the initial value. Equal values produce a static filter. The Delay / Attack / On / Decay controls use the same simplified time ranges as the VCA lesson. **Γρήγορο wah** uses 0 / 0.02 / 0.1 / 0.35 s; **Αργό άνοιγμα** uses 0 / 1.2 / 0.4 / 2 s. Presets restore the 500–5,000 Hz endpoints. Settings, presets, and connection changes stop playback; press Play again. Pressing Play while running retriggers the envelope. Stop, Escape, leaving the tab, or starting another example ends the sound.
+
+Turn off **Envelope στο cutoff**, then play again to compare against a fixed filter at the initial cutoff. This disables modulation, not the filter. Resonance stays at 20%, with the reusable filter's resonance compensation, so the experiment focuses on cutoff movement. The orange curve previews the scheduled normalized CV; its moving dot and percentage read actual CV samples. The current cutoff display is inferred from that sample with display latency. Two audio scopes show the actual source and filtered output at the same scale while playing. Reduced-motion mode suppresses animation while audio automation continues.
+
+Audio follows `IdealVCO → before analyser → IdealFilter → after analyser → master (0.18) → speakers`. Control follows `TrapezoidEnvelope → depth GainNode → filter.detune AudioParam`. The filter's base frequency is the initial cutoff, and its intrinsic detune is zero. Depth is `1200 × log2(peak / initial)` cents, giving **`cutoff(t) = initial × (peak / initial)^CV(t)`**, where CV rises linearly from 0 to 1 and returns to 0 on the audio clock. Cutoff therefore moves logarithmically between the chosen endpoints. No animation frame sets filter frequency. Endpoints are bounded below Nyquist for the actual context.
+
+This is an ideal, two-pole digital low-pass and a simplified single-trigger envelope. It is not a calibrated model of the Athens Synthi 100's filter, control voltages, or timing. The main workshop's envelope assignments currently target VCA gain; this lesson keeps cutoff control as a separate, understandable patch.
+
 ## Run locally
 
 No package installation or build step. Requires Node.js 20+ for the optional local server and tests.
@@ -116,18 +130,19 @@ Open the printed `http://127.0.0.1:4173/` URL in a modern browser. Serve over HT
 node --test
 ```
 
-Tests cover the original examples plus catalogue families/ranges, duplicate/invalid chain rejection, all-31 routing, CV/audio processor placement, independent envelopes, shared envelope connections, bypass, graph cleanup, start/stop races, restart, and master gain limiting using a small Web Audio test double. To check real Web Audio nodes without playing through speakers, open `http://127.0.0.1:4173/test/audio-browser.html` for offline renders, including LP/HP spectral effects, CV filtering, exact bypass, all eight filters in series at maximum resonance, and sample-level VCA/envelope multiplication in both the lesson and main workshop. They do not replace listening on a real device.
+Tests cover the examples plus catalogue families/ranges, duplicate/invalid chain rejection, all-31 routing, CV/audio processor placement, independent envelopes, shared envelope connections, cutoff mapping, bypass, graph cleanup, start/stop races, restart, and master gain limiting using a small Web Audio test double. To check real Web Audio nodes without playing through speakers, open `http://127.0.0.1:4173/test/audio-browser.html` for offline renders, including LP/HP spectral effects, CV filtering, exact bypass, all eight filters in series at maximum resonance, sample-level VCA/envelope multiplication, and cutoff-envelope brightening, return to base cutoff, and static comparison. They do not replace listening on a real device.
 
 ## Keep it simple
 
 ```text
 index.html             31-module catalogue, signal chain, envelope controls, editor
-examples.html          Four independent lessons: VCO, LFO, LP, and VCA/envelope
+examples.html          Five lessons: VCO, LFO, LP, VCA/envelope, and cutoff/envelope
 styles.css             Responsive instrument panel
 src/bank-app.js        Catalogue/chain/editor state and interactions
 src/app.js             Original examples' state and interactions
 src/filter-app.js      Fixed oscillator + filter lesson and playback coordination
 src/envelope-app.js    VCA/envelope controls, single triggers, lesson coordination
+src/cutoff-envelope-app.js  Cutoff endpoints, envelope controls, and comparison
 src/audio/vco.js       IdealVCO module and AudioEngine
 src/audio/catalog.js   31 IDs, nominal ranges, types, signal route plan, validation
 src/audio/chain-engine.js  Ordered audio/CV graph and playback lifecycle
@@ -135,6 +150,7 @@ src/audio/filter.js    Reusable LP/HP module, resonance compensation, smooth byp
 src/audio/lfo.js       Sine LFO, normalized CV, and pitch mapping
 src/audio/filter-example.js  Low-pass lesson graph and smooth dry/wet bypass
 src/audio/envelope-example.js  Fixed source, CV-driven VCA, audio-clock envelope
+src/audio/cutoff-envelope-example.js  Fixed saw, CV-driven cutoff, playback lifecycle
 src/audio/dynamics.js  Reusable VCA and independently triggerable envelope sources
 src/ui/scope.js        Canvas scope: preview and live analyser samples
 src/ui/control-monitor.js  Last-link CV trace for slow and audio-rate sources
@@ -150,7 +166,7 @@ test/vco.test.js       Audio behavior tests (Node built-in runner)
 
 The original examples' signal path: `IdealVCO (OscillatorNode → amplitude GainNode) → AnalyserNode → master GainNode → speakers`.
 
-The bank uses the same `IdealVCO` module with a catalogue-supplied frequency range. Each control edge connects `source output → optional filters/VCA → normalized-CV limiter → analyser → depth gain in cents → target detune`. The final oscillator connects through trailing processors to the audio analyser and conservative master gain. Each `IdealFilter` exposes an `input`, `output`, and cutoff/resonance AudioParams; parallel dry/wet paths implement bypass. Source and edge nodes disconnect when their oscillators end; processors disconnect after the final source ends, allowing the stop fade to finish. Envelope control sources stop on the same audio-clock deadline and their nodes are then disconnected.
+The bank uses the same `IdealVCO` module with a catalogue-supplied frequency range. Each control edge connects `source output → optional filters/VCA → normalized-CV limiter → analyser → depth gain in cents → target detune`. The final oscillator connects through trailing processors to the audio analyser and conservative master gain. Each `IdealFilter` exposes an `input`, `output`, and cutoff/detune/resonance AudioParams; parallel dry/wet paths implement bypass. Source and edge nodes disconnect when their oscillators end; processors disconnect after the final source ends, allowing the stop fade to finish. Envelope control sources stop on the same audio-clock deadline and their nodes are then disconnected.
 
 Control path: `LFO OscillatorNode → AnalyserNode → depth GainNode (semitones × 100) → VCO detune AudioParam`. Bypass smoothly brings the depth gain to zero. Rate and depth changes are smoothed. Stop schedules both oscillators to end after the output fade, and disconnects their graphs when they end.
 
@@ -160,7 +176,7 @@ The master gain is capped at **0.18** of digital full-scale gain, with 25 ms sta
 
 ## Next modules, as we learn
 
-Add filter-cutoff modulation and more flexible patch connections when we can explain what each does. Validate each step by listening and by checking its signal. Any later instrument-specific emulator needs verified schematics, provenance-cleared measurements, parameter identification, and comparisons against the actual Athens instrument. Keep those claims separate from ideal educational modules.
+Extend the cutoff-envelope lesson to selectable connections in the main workshop, then add more flexible patch connections when we can explain what each does. Validate each step by listening and by checking its signal. Any later instrument-specific emulator needs verified schematics, provenance-cleared measurements, parameter identification, and comparisons against the actual Athens instrument. Keep those claims separate from ideal educational modules.
 
 ## GitHub Pages
 
@@ -173,6 +189,7 @@ This is a static site with relative paths and `.nojekyll`. In repository **Setti
 - [MDN: Connecting an AudioNode to an AudioParam](https://developer.mozilla.org/en-US/docs/Web/API/AudioNode/connect)
 - [MDN: OscillatorNode detune in cents](https://developer.mozilla.org/en-US/docs/Web/API/OscillatorNode/detune)
 - [MDN: BiquadFilterNode](https://developer.mozilla.org/en-US/docs/Web/API/BiquadFilterNode)
+- [MDN: BiquadFilterNode detune in cents](https://developer.mozilla.org/en-US/docs/Web/API/BiquadFilterNode/detune)
 - [GitHub: Creating a Pages site](https://docs.github.com/en/pages/getting-started-with-github-pages/creating-a-github-pages-site)
 
 No third-party images, fonts, libraries, or analytics are loaded. Educational text, diagrams, and waveform icons are part of this source. An open-source license has not yet been selected; public visibility alone does not grant a general reuse license.

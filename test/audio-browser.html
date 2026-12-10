@@ -4,6 +4,7 @@ import { ChainEngine } from '../src/audio/chain-engine.js';
 import { defaultSettings, defaultModuleSettings, FILTERS } from '../src/audio/catalog.js';
 import { FilterExampleEngine } from '../src/audio/filter-example.js';
 import { EnvelopeExampleEngine, ENVELOPE_DEFAULTS, envelopeLevel } from '../src/audio/envelope-example.js';
+import { CutoffEnvelopeEngine, CUTOFF_ENV_DEFAULTS } from '../src/audio/cutoff-envelope-example.js';
 const results = document.querySelector('#results');
 let failures = 0;
 async function check(name, run) {
@@ -165,6 +166,42 @@ await check('one envelope can drive two serial VCA and their gains multiply', as
   const shaped = await render([defaultSettings(1), { ...defaultModuleSettings('vca1'), envelope: 'env1' }, { ...defaultModuleSettings('vca2'), envelope: 'env1', gain: 0.5 }], 2, [control]);
   let error = 0;for (let i = 4800; i < dry.length; i++) error = Math.max(error, Math.abs(shaped[i] - dry[i] * envelopeLevel(i / 48000, control) ** 2 * 0.5));
   assert(error < 2e-5, `Shared envelope gain error ${error}`);
+});
+async function renderCutoffEnvelope(settings) {
+  const { offline, context } = makeOffline(2, 2);
+  const engine = new CutoffEnvelopeEngine(() => context);await engine.start(settings);
+  const merge = offline.createChannelMerger(2);
+  engine.master.disconnect();engine.master.connect(merge, 0, 0);engine.before.connect(merge, 0, 1);merge.connect(offline.destination);
+  const buffer = await offline.startRendering();return { after: buffer.getChannelData(0), before: buffer.getChannelData(1) };
+}
+function amplitudeAt(samples, hz, start, duration = 0.2) {
+  let real = 0, imaginary = 0;const begin = Math.round(start * 48000), count = Math.round(duration * 48000);
+  for (let i = begin; i < begin + count; i++) { const phase = 2 * Math.PI * hz * i / 48000;real += samples[i] * Math.cos(phase);imaginary += samples[i] * Math.sin(phase); }
+  return 2 * Math.hypot(real, imaginary) / count;
+}
+const cutoffSweepSettings = { ...CUTOFF_ENV_DEFAULTS, delay: 0.25, attack: 0.25, on: 0.5, decay: 0.4 };
+let cutoffSweep;
+await check('a real cutoff envelope brightens the saw spectrum while its oscillator remains at 440 Hz', async () => {
+  cutoffSweep = await renderCutoffEnvelope(cutoffSweepSettings);
+  const closed = amplitudeAt(cutoffSweep.after, 1320, 0.05, 0.15) / amplitudeAt(cutoffSweep.after, 440, 0.05, 0.15);
+  const open = amplitudeAt(cutoffSweep.after, 1320, 0.65) / amplitudeAt(cutoffSweep.after, 440, 0.65);
+  assert(open > closed * 3, `Insufficient spectrum change: ${closed} → ${open}`);
+  assert(Math.abs(pitch(cutoffSweep.before, 0.6, 0.5) - 440) <= 4, 'Source pitch changed');
+  let peak = 0;for (const sample of cutoffSweep.after) { assert(Number.isFinite(sample), 'Non-finite sample');peak = Math.max(peak, Math.abs(sample)); }
+  assert(peak < 0.1, `Unexpected output peak ${peak}`);
+});
+await check('after the envelope ends, the cutoff returns to base and filtered audio continues', async () => {
+  const sweep = cutoffSweep ?? await renderCutoffEnvelope(cutoffSweepSettings);
+  const fixed = await renderCutoffEnvelope({ ...cutoffSweepSettings, enabled: false });
+  let error = 0, peak = 0;
+  for (let i = 76800; i < sweep.after.length; i++) { error = Math.max(error, Math.abs(sweep.after[i] - fixed.after[i]));peak = Math.max(peak, Math.abs(sweep.after[i])); }
+  assert(error < 3e-6, `Cutoff did not settle to base: ${error}`);assert(peak > 0.01, 'The filter incorrectly muted the tone');
+});
+await check('disabling cutoff modulation keeps the same filtered sound regardless of peak and timing settings', async () => {
+  const a = await renderCutoffEnvelope({ ...CUTOFF_ENV_DEFAULTS, enabled: false });
+  const b = await renderCutoffEnvelope({ ...CUTOFF_ENV_DEFAULTS, enabled: false, peak: 12000, attack: 1.5, decay: 3 });
+  let difference = 0;for (let i = 0; i < a.after.length; i++) difference = Math.max(difference, Math.abs(a.after[i] - b.after[i]));
+  assert(difference < 1e-6, `Static comparison changed: ${difference}`);
 });
 document.querySelector('#status').textContent = failures ? `${failures} checks failed` : `${results.children.length} checks passed`;
 </script></body></html>

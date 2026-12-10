@@ -10,6 +10,10 @@
 .env-times legend{font-size:12px;letter-spacing:1px;color:var(--orange);padding:0 0 2px}
 .envelope-example output{font-size:25px;white-space:nowrap}
 .envelope-example #env-start-label{font-size:inherit;margin:0}
+.envelope-example #ce-start-label{font-size:inherit;margin:0}
+.ce-readouts{flex-direction:column;gap:14px}
+.ce-listen-note{border-left:2px solid var(--orange);padding-left:14px;color:var(--text);font-size:14px;line-height:1.8;margin-top:22px}
+#ce-diagram.inactive .env-cv-wire{opacity:.25}
 .env-times:disabled,.env-manual:has(input:disabled){opacity:.5}
 .env-presets{display:flex;flex-wrap:wrap;gap:10px;margin-top:24px}
 .env-vis{justify-content:flex-start}
