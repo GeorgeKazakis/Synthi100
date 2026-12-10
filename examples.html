@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#101513">
-  <meta name="description" content="Πέντε παραδείγματα σύνθεσης ήχου: oscillator, LFO, φίλτρο, VCA με envelope και envelope που ελέγχει το cutoff στον χρόνο.">
+  <meta name="description" content="Έξι παραδείγματα σύνθεσης ήχου: oscillator, LFO, φίλτρο, VCA, envelopes και γεννήτρια θορύβου με φίλτρο και envelope.">
   <title>Synthi100 · Απλά παραδείγματα</title>
   <link rel="icon" href="./favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="./styles.css">
@@ -15,6 +15,7 @@
   <script type="module" src="./src/filter-app.js"></script>
   <script type="module" src="./src/envelope-app.js"></script>
   <script type="module" src="./src/cutoff-envelope-app.js"></script>
+  <script type="module" src="./src/noise-app.js"></script>
 </head>
 <body>
   <header class="topbar wrap">
@@ -25,7 +26,7 @@
     <section class="intro" aria-labelledby="page-title">
       <p class="eyebrow">ΤΑ ΠΡΩΤΑ ΜΑΣ ΠΑΡΑΔΕΙΓΜΑΤΑ</p>
       <h1 id="page-title">Ο ήχος ξεκινά<br>από μια <em>ταλάντωση.</em></h1>
-      <p class="lede">Πέντε απλά βήματα: oscillator, LFO, φίλτρο, envelope στη στάθμη και envelope στο cutoff. Κάθε παράδειγμα απομονώνει μία ιδέα.</p><nav class="examples-jumps" aria-label="Παραδείγματα"><a href="#module-title">Ένας oscillator</a><a href="#lfo-module">LFO και VCO</a><a href="#filter-example">Oscillator και φίλτρο</a><a href="#envelope-example">VCA και envelope</a><a href="#cutoff-envelope-example">Envelope στο cutoff</a></nav><p><a href="./">Άνοιξε το εργαστήριο των modules</a></p>
+      <p class="lede">Έξι απλά βήματα: oscillator, LFO, φίλτρο, envelope στη στάθμη, envelope στο cutoff και θόρυβος. Κάθε παράδειγμα απομονώνει μία ιδέα.</p><nav class="examples-jumps" aria-label="Παραδείγματα"><a href="#module-title">Ένας oscillator</a><a href="#lfo-module">LFO και VCO</a><a href="#filter-example">Oscillator και φίλτρο</a><a href="#envelope-example">VCA και envelope</a><a href="#cutoff-envelope-example">Envelope στο cutoff</a><a href="#noise-example">Θόρυβος, φίλτρο και envelope</a></nav><p><a href="./">Άνοιξε το εργαστήριο των modules</a></p>
     </section>
     <section class="instrument" aria-labelledby="module-title">
       <div class="panel-heading"><div><p class="eyebrow">Η ΠΗΓΗ ΤΟΥ ΗΧΟΥ</p><h2 id="module-title">Oscillator 1 <span>VCO</span></h2></div><span class="tag">Ιδανικό μοντέλο</span></div>
@@ -192,6 +193,53 @@
         </div>
         <p class="ce-listen-note">Στο τέλος του envelope, το cutoff επιστρέφει στην αρχική τιμή και ο ήχος συνεχίζεται. Το φιλτράρισμα μπορεί να μεταβάλλει και τη στάθμη, καθώς εξασθενεί διαφορετικές αρμονικές.</p>
         <p class="env-model-note">Εκπαιδευτικό low-pass 12 dB/οκτάβα, με σταθερό resonance 20% και αντιστάθμιση στάθμης. Ένας γραμμικός κύκλος CV 0–1 ελέγχει λογαριθμικά το cutoff. Δεν έχει βαθμονομηθεί ως προς τις τάσεις ή το κύκλωμα του αθηναϊκού Synthi 100. Παίζει ένα παράδειγμα κάθε φορά.</p>
+      </div></div>
+    </section>
+    <section class="instrument envelope-example noise-example" id="noise-example" aria-labelledby="noise-title">
+      <div class="panel-heading"><div><p class="eyebrow">ΑΠΟ ΤΟΝ ΘΟΡΥΒΟ ΣΤΟ ΦΥΣΗΜΑ ΚΑΙ ΤΟ ΚΡΟΥΣΤΟ</p><h2 id="noise-title">Θόρυβος + φίλτρο + VCA</h2></div><span class="tag">Envelope στη στάθμη</span></div>
+      <div class="workbench"><div class="controls">
+        <p class="env-source">Μια διαφορετική πηγή:<strong>Λευκός θόρυβος · πλάτος 25%</strong>Τυχαίες μεταβολές που περιέχουν πολλές συχνότητες, χωρίς συγκεκριμένη νότα. Η γεννήτρια παράγει συνεχώς· το φίλτρο δίνει χρώμα και το envelope ανοίγει και κλείνει το VCA.</p>
+        <label class="env-toggle"><input id="noise-filter-enabled" type="checkbox" checked><span>Ενεργό φίλτρο<small>Κλείσε για bypass και σύγκρινε με τον αφιλτράριστο θόρυβο.</small></span></label>
+        <fieldset id="noise-filter-controls" class="env-times"><legend>ΤΟ ΧΡΩΜΑ ΤΟΥ ΘΟΡΥΒΟΥ</legend>
+          <label for="noise-type" class="noise-select-label">Τύπος φίλτρου</label><select id="noise-type"><option value="lowpass">Low-pass · μειώνει τα ψηλά</option><option value="highpass">High-pass · μειώνει τα χαμηλά</option></select>
+          <div class="parameter"><div class="parameter-heading"><label for="noise-cutoff">Συχνότητα αποκοπής <span>Cutoff</span></label><output id="noise-cutoff-value" for="noise-cutoff">1.200 Hz</output></div><input id="noise-cutoff" type="range" min="0" max="1000" value="580"><div class="range-labels"><span>50 Hz</span><span>12.000 Hz</span></div><p class="hint">LP: χαμήλωσε για πιο σκοτεινό φύσημα. HP: ανέβασε για πιο λεπτό, συριστικό ήχο. Το cutoff μένει σταθερό σε αυτό το παράδειγμα.</p></div>
+          <div class="parameter"><div class="parameter-heading"><label for="noise-resonance">Συντονισμός <span>Resonance</span></label><output id="noise-resonance-value" for="noise-resonance">0%</output></div><input id="noise-resonance" type="range" min="0" max="100" value="0"><div class="range-labels"><span>0% · ήπιο</span><span>100% · έντονη κορυφή</span></div><p class="hint">Τονίζει την περιοχή γύρω από το cutoff. Η στάθμη αντισταθμίζεται όπως στα φίλτρα του εργαστηρίου.</p></div>
+        </fieldset>
+        <label class="env-toggle noise-env-toggle"><input id="noise-envelope-enabled" type="checkbox" checked><span>Envelope στο VCA<small>Κλείσε και πάτησε αναπαραγωγή για συνεχή θόρυβο με το VCA ανοιχτό στο 100%.</small></span></label>
+        <fieldset id="noise-times" class="env-times"><legend>Η ΔΙΑΡΚΕΙΑ ΚΑΙ ΤΟ ΣΧΗΜΑ ΤΟΥ ΗΧΟΥ</legend>
+          <div class="parameter"><div class="parameter-heading"><label for="noise-delay">Αναμονή <span>Delay</span></label><output id="noise-delay-value" for="noise-delay">0 s</output></div><input id="noise-delay" type="range" min="0" max="2" step="0.05" value="0"><div class="range-labels"><span>0 s</span><span>2 s</span></div></div>
+          <div class="parameter"><div class="parameter-heading"><label for="noise-attack">Εμφάνιση <span>Attack</span></label><output id="noise-attack-value" for="noise-attack">1,2 s</output></div><input id="noise-attack" type="range" min="0.01" max="2" step="0.01" value="1.2"><div class="range-labels"><span>0,01 s · χτύπημα</span><span>2 s · αργή εμφάνιση</span></div></div>
+          <div class="parameter"><div class="parameter-heading"><label for="noise-on">Παραμονή <span>On</span></label><output id="noise-on-value" for="noise-on">0,8 s</output></div><input id="noise-on" type="range" min="0.05" max="2" step="0.01" value="0.8"><div class="range-labels"><span>0,05 s</span><span>2 s</span></div></div>
+          <div class="parameter"><div class="parameter-heading"><label for="noise-decay">Σβήσιμο <span>Decay</span></label><output id="noise-decay-value" for="noise-decay">2 s</output></div><input id="noise-decay" type="range" min="0.02" max="3" step="0.01" value="2"><div class="range-labels"><span>0,02 s · σύντομα</span><span>3 s · απαλά</span></div></div>
+        </fieldset>
+        <div class="env-presets"><button class="experiment" data-noise-preset="breath" type="button">Φύσημα</button><button class="experiment" data-noise-preset="hit" type="button">Σύντομο κρουστό</button></div>
+        <div class="transport"><button id="noise-start" class="primary" type="button"><span aria-hidden="true">▶</span> <span id="noise-start-label">Παίξε τον θόρυβο</span></button><button id="noise-stop" class="secondary" type="button" disabled><span aria-hidden="true">■</span> Διακοπή</button></div>
+        <p id="noise-status" class="hint" role="status">Ο ήχος του παραδείγματος είναι κλειστός.</p><p class="volume-note">Οι ρυθμίσεις και τα presets σταματούν τον ήχο. Πάτησε ξανά για να ακούσεις. Διακοπή ή Escape για σιωπή. Ξεκίνα με χαμηλή ένταση.</p>
+      </div><div class="scope-section env-vis">
+        <svg id="noise-diagram" class="env-diagram" viewBox="0 0 640 148" role="img" aria-label="Ήχος: θόρυβος προς φίλτρο προς VCA προς ηχείο. Έλεγχος: envelope προς το gain του VCA.">
+          <rect x="333" y="4" width="130" height="42" rx="4" class="env-control-box"/><text x="398" y="30" class="env-control-text" id="noise-diagram-control">ENVELOPE</text>
+          <path d="M398 46V96m-5-7 5 7 5-7" class="env-cv-wire"/><text x="428" y="72" class="env-control-text">CV</text>
+          <rect x="4" y="97" width="140" height="42" rx="4"/><text x="74" y="123">ΘΟΡΥΒΟΣ</text>
+          <rect x="166" y="97" width="140" height="42" rx="4"/><text x="236" y="123" id="noise-filter-box">LOW-PASS</text>
+          <rect x="328" y="97" width="140" height="42" rx="4" class="env-control-box"/><text x="398" y="123">VCA</text>
+          <rect x="490" y="97" width="140" height="42" rx="4"/><text x="560" y="123">ΗΧΕΙΟ</text>
+          <path d="M144 118h21m-7-5 7 5-7 5M306 118h21m-7-5 7 5-7 5M468 118h21m-7-5 7 5-7 5" class="env-audio-wire"/>
+        </svg>
+        <div class="scope-heading"><span id="noise-control-label">ENVELOPE → GAIN ΤΟΥ VCA</span><span id="noise-curve-mode">ΠΡΟΕΠΙΣΚΟΠΗΣΗ · ΧΩΡΙΣ ΗΧΟ</span></div>
+        <canvas id="noise-curve" class="env-curve" role="img" aria-label="Καμπύλη envelope που ελέγχει τη στάθμη του θορύβου.">Καμπύλη ελέγχου VCA.</canvas>
+        <div class="env-readouts ce-readouts" aria-live="off"><div><span id="noise-level-label">ΠΡΑΓΜΑΤΙΚΟ CV</span><strong id="noise-level">—</strong></div><div><span>ΣΤΑΔΙΟ</span><strong id="noise-phase">Χωρίς ήχο</strong></div></div>
+        <p class="hint" id="noise-control-help">Η καμπύλη είναι ο προγραμματισμένος έλεγχος. Η κουκκίδα και το CV διαβάζουν πραγματικά δείγματα, με καθυστέρηση απεικόνισης. Το envelope ελέγχει μόνο το gain του VCA· το cutoff μένει σταθερό.</p>
+        <div id="noise-idle" class="env-idle"><strong>Η ίδια αλυσίδα, δύο χαρακτήρες.</strong>Δοκίμασε «Φύσημα» και μετά «Σύντομο κρουστό». Στη συνέχεια κλείσε μόνο το envelope και άκου πώς η πηγή συνεχίζεται. Οι κυματομορφές εμφανίζονται όταν παίζει ο ήχος.</div>
+        <div id="noise-live" hidden>
+          <div class="scope-heading env-audio-heading"><span>1 · ΠΗΓΗ · ΛΕΥΚΟΣ ΘΟΡΥΒΟΣ</span><span>ΠΡΑΓΜΑΤΙΚΑ ΔΕΙΓΜΑΤΑ · 10 ms</span></div>
+          <div class="scope-display"><canvas id="noise-raw" role="img" aria-label="Συνεχής λευκός θόρυβος πριν από το φίλτρο.">Η πηγή συνεχίζει.</canvas><span class="scope-axis top">+1</span><span class="scope-axis middle">0</span><span class="scope-axis bottom">−1</span><div class="scope-time"><span>0 ms</span><span>5 ms</span><span>10 ms</span></div></div>
+          <div class="scope-heading env-audio-heading"><span>2 · ΜΕΤΑ ΤΟ ΦΙΛΤΡΟ · ΠΡΙΝ ΤΟ VCA</span><span id="noise-filter-state">LOW-PASS · 1.200 Hz</span></div>
+          <div class="scope-display"><canvas id="noise-filtered" role="img" aria-label="Θόρυβος μετά το φίλτρο, πριν από το VCA.">Το φίλτρο αλλάζει το χρώμα.</canvas><span class="scope-axis top">+1</span><span class="scope-axis middle">0</span><span class="scope-axis bottom">−1</span><div class="scope-time"><span>0 ms</span><span>5 ms</span><span>10 ms</span></div></div>
+          <div class="scope-heading env-audio-heading"><span>3 · ΜΕΤΑ ΤΟ VCA · ΑΥΤΟ ΑΚΟΥΜΕ</span><span>ΙΔΙΑ ΚΛΙΜΑΚΑ · 10 ms</span></div>
+          <div class="scope-display"><canvas id="noise-after" role="img" aria-label="Η έξοδος του VCA εμφανίζεται και σβήνει με το envelope.">Το VCA δίνει αρχή και τέλος.</canvas><span class="scope-axis top">+1</span><span class="scope-axis middle">0</span><span class="scope-axis bottom">−1</span><div class="scope-time"><span>0 ms</span><span>5 ms</span><span>10 ms</span></div></div>
+        </div>
+        <p class="ce-listen-note">Στο τέλος του envelope, η πηγή και το φιλτραρισμένο σήμα συνεχίζονται. Η έξοδος σιωπά επειδή το VCA έκλεισε. Κάθε νέα εκκίνηση δημιουργεί νέο τυχαίο δείγμα· η επανάληψη του envelope κρατά την ίδια πηγή.</p>
+        <p class="env-model-note">Ιδανικός λευκός θόρυβος από βρόχο 4 δευτερολέπτων, πλάτος 25%, ψηφιακό LP/HP 12 dB/οκτάβα, ιδανικό VCA και απλοποιημένο γραμμικό envelope. Δεν αναπαριστά τις χρωματιστές πηγές θορύβου ή τα αναλογικά κυκλώματα του Synthi 100 και δεν έχει βαθμονομηθεί στο αθηναϊκό όργανο. Οι παλμογράφοι έχουν ίδια κλίμακα και ανεξάρτητο trigger· δεν συγκρίνουν απόλυτη φάση. Παίζει ένα παράδειγμα κάθε φορά.</p>
       </div></div>
     </section>
     <section id="learn" class="learn" aria-labelledby="learn-title">
