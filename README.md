@@ -1,12 +1,14 @@
 # Synthi100
 
-A small browser sound lab: learn synthesis by hearing and seeing one module at a time, with Greek explanations and familiar English synthesis terms. The main page offers **12 oscillators, 8 filters, and an ordered audio/control chain**. The original single-oscillator, LFO → VCO, and oscillator → low-pass lessons remain on a separate Examples page.
+A small browser sound lab: learn synthesis by hearing and seeing one module at a time, with Greek explanations and familiar English synthesis terms. The main page offers **12 oscillators, 8 filters, and an ordered audio/control chain**. The separate Examples page has four lessons: single oscillator, LFO → VCO, oscillator → low-pass, and oscillator → VCA controlled by an envelope.
 
 [Open the live sound lab](https://georgekazakis.github.io/Synthi100/)
 
 [Open the two original examples](https://georgekazakis.github.io/Synthi100/examples.html)
 
 [Try the oscillator + low-pass example](https://georgekazakis.github.io/Synthi100/examples.html#filter-example)
+
+[Try the oscillator + VCA + envelope example](https://georgekazakis.github.io/Synthi100/examples.html#envelope-example)
 
 An educational prototype for incremental exploration in the context of SYNTHESIS WP3. **It is not yet calibrated to the Athens Synthi 100, is not a validated digital twin, and does not claim to reproduce its circuitry or sound.** This repository contains only the standalone demonstrator and general educational material; no confidential proposal documents, partner discussions, budgets, recordings, or measurement data are included.
 
@@ -78,6 +80,18 @@ This example uses a standard Web Audio `BiquadFilterNode` low-pass (two poles / 
 
 Audio path: `fixed IdealVCO → before analyser → (dry gain OR low-pass → wet gain) → after analyser → master gain → speakers`. Both branches remain connected; complementary gains implement smooth bypass. All per-playback nodes disconnect when the source ends.
 
+## Oscillator + VCA + envelope example
+
+The fourth lesson holds a sine oscillator at 440 Hz and 25% source amplitude. Audio follows `IdealVCO → before analyser → VCA GainNode → after analyser → master (0.18) → speakers`. A separate `ConstantSourceNode → CV analyser → VCA.gain AudioParam` supplies normalized control from 0 to 1. The VCA's intrinsic gain is zero: its gain comes entirely from the control signal. The control is not mixed into the speaker path.
+
+With **Envelope στο VCA** enabled, press **Παίξε νότα** (play a note) for one cycle of **Delay → Attack → On → Decay**. Delay waits at zero, Attack rises linearly to 1, On holds at 1, and Decay falls linearly to zero. At the end the oscillator still runs; the closed VCA makes the output silent. Press again to trigger another cycle. Retriggering mid-cycle fades control to zero over 5 ms before starting the new cycle, avoiding a discontinuous reset. **Διακοπή** (Stop), Escape, leaving the tab, or starting another lesson ends both audio and CV sources after a short master fade. Returning to the tab never restarts sound.
+
+Try **Σύντομο χτύπημα** (short hit: 0 / 0.02 / 0.08 / 0.2 s) and **Αργή εμφάνιση** (slow entrance: 0 / 1.2 / 0.5 / 2 s). Timing changes and presets stop playback; press Play again. The simplified controls span Delay 0–2 s, Attack 0.01–2 s, On 0.05–2 s, and Decay 0.02–3 s. Turn off the envelope connection to choose **manual VCA control**, then press **Άκουσε συνεχή τόνο**. Its 0–100% slider changes gain live with a 15 ms ramp, without changing oscillator frequency or source amplitude. A 50% VCA halves waveform amplitude; it does not imply half the perceived loudness.
+
+The orange plot is the scheduled control curve, with the cursor positioned by the audio clock; its dot and numeric CV readout are actual analyser samples with display latency. While stopped it is explicitly a silent preview. The two 10 ms audio scopes display actual signals before and after the VCA at the same fixed scale, only while the lesson is active. The before signal remains continuous as the after signal fades. Reduced-motion mode suppresses moving traces; a display-only completion timer still updates the final state. Envelope timing runs in Web Audio automation, independently of frames or UI timers.
+
+This is a simple, single-trigger, linear teaching model inspired by the four-section trapezoid cycle listed in the [EMS 1977 specification](https://whitefiles.org/rwz/zxe/1977_synthi_100_sheet.pdf#page=2). It does not reproduce the analogue envelope/VCA circuitry, all triggering modes, measured response, or physical voltage scaling. It is not calibrated to the Athens instrument. These components have not yet been added to the main chain builder.
+
 ## Run locally
 
 No package installation or build step. Requires Node.js 20+ for the optional local server and tests.
@@ -98,23 +112,27 @@ Tests cover the original examples plus catalogue families/ranges, duplicate/inva
 
 ```text
 index.html             Twelve oscillators, eight filters, chain builder, parameter editor
-examples.html          Original VCO/LFO lessons and fixed oscillator → LP lesson
+examples.html          Four independent lessons: VCO, LFO, LP, and VCA/envelope
 styles.css             Responsive instrument panel
 src/bank-app.js        Catalogue/chain/editor state and interactions
 src/app.js             Original examples' state and interactions
 src/filter-app.js      Fixed oscillator + filter lesson and playback coordination
+src/envelope-app.js    VCA/envelope controls, single triggers, lesson coordination
 src/audio/vco.js       IdealVCO module and AudioEngine
 src/audio/catalog.js   Twenty IDs, nominal ranges, types, route plan, validation
 src/audio/chain-engine.js  Ordered audio/CV graph and playback lifecycle
 src/audio/filter.js    Reusable LP/HP module, resonance compensation, smooth bypass
 src/audio/lfo.js       Sine LFO, normalized CV, and pitch mapping
 src/audio/filter-example.js  Low-pass lesson graph and smooth dry/wet bypass
+src/audio/envelope-example.js  Fixed source, CV-driven VCA, audio-clock envelope
 src/ui/scope.js        Canvas scope: preview and live analyser samples
 src/ui/control-monitor.js  Last-link CV trace for slow and audio-rate sources
 src/ui/bank.css        Catalogue and chain-builder layout
 src/ui/lfo-monitor.js  Four-second LFO trace and sampled pitch readout
 src/ui/lfo.css         LFO panel layout
 src/ui/filter.css      Filter lesson layout
+src/ui/envelope-monitor.js  Scheduled envelope curve with real CV sample marker
+src/ui/envelope.css    Envelope lesson layout and audio/control diagram
 tools/serve.mjs        Dependency-free development server
 test/vco.test.js       Audio behavior tests (Node built-in runner)
 ```
@@ -131,7 +149,7 @@ The master gain is capped at **0.18** of digital full-scale gain, with 25 ms sta
 
 ## Next modules, as we learn
 
-Add an envelope/VCA and filter-cutoff modulation, then more connections when we can explain what each does. Validate each step by listening and by checking its signal. Any later instrument-specific emulator needs verified schematics, provenance-cleared measurements, parameter identification, and comparisons against the actual Athens instrument. Keep those claims separate from ideal educational modules.
+Bring the VCA/envelope into the main chain builder and add filter-cutoff modulation, then more connections when we can explain what each does. Validate each step by listening and by checking its signal. Any later instrument-specific emulator needs verified schematics, provenance-cleared measurements, parameter identification, and comparisons against the actual Athens instrument. Keep those claims separate from ideal educational modules.
 
 ## GitHub Pages
 
