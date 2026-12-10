@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { OSCILLATORS, FILTERS, MODULES, defaultSettings, normalizeSettings, validateChain, frequencyAtCV, defaultModuleSettings, normalizeModuleSettings } from '../src/audio/catalog.js';
+import { OSCILLATORS, FILTERS, VCAS, ENVELOPES, CHAIN_MODULES, MODULES, defaultSettings, normalizeSettings, validateChain, frequencyAtCV, defaultModuleSettings, normalizeModuleSettings } from '../src/audio/catalog.js';
 import { ChainEngine, MASTER_GAIN } from '../src/audio/chain-engine.js';
 import { resonanceGain } from '../src/audio/filter.js';
 
@@ -13,7 +13,7 @@ class Param {
   linearRampToValueAtTime(value) { this.value = value; }
 }
 class Node {
-  constructor() { this.connections = [];this.frequency = new Param();this.detune = new Param();this.Q = new Param();this.gain = new Param();this.sample = 0;this.stopTimes = []; }
+  constructor() { this.connections = [];this.frequency = new Param();this.detune = new Param();this.Q = new Param();this.gain = new Param();this.offset = new Param();this.sample = 0;this.stopTimes = []; }
   connect(node) { this.connections.push(node);return node; }
   disconnect() { this.connections = []; }
   start() { this.started = true; }
@@ -27,6 +27,7 @@ class Context {
   createAnalyser() { return new Node(); }
   createWaveShaper() { return new Node(); }
   createBiquadFilter() { return new Node(); }
+  createConstantSource() { return new Node(); }
   async resume() { this.state = 'running'; }
 }
 
@@ -132,7 +133,7 @@ test('eight fixed filter types have independent bounded settings and require an 
   assert.equal(FILTERS.length, 8);
   assert.equal(FILTERS.filter(item => item.type === 'lowpass').length, 4);
   assert.equal(FILTERS.filter(item => item.type === 'highpass').length, 4);
-  assert.equal(new Set(MODULES.map(item => item.id)).size, 20);
+  assert.equal(new Set(MODULES.map(item => item.id)).size, 31);
   assert.deepEqual(normalizeModuleSettings({ id: 'hp4', cutoff: Infinity, resonance: -1 }), { id: 'hp4', cutoff: 200, resonance: 0, enabled: true });
   assert.equal(normalizeModuleSettings({ id: 'lp1', cutoff: 0, resonance: 200 }).cutoff, 5);
   assert.equal(normalizeModuleSettings({ id: 'lp1', cutoff: 1e6, resonance: 200 }).resonance, 100);
@@ -169,9 +170,54 @@ test('filters between oscillators process CV; filters after the last oscillator 
 
 test('all twenty unique modules can coexist without creating extra CV links for filters', async () => {
   const engine = new ChainEngine(() => new Context());
-  await engine.start(MODULES.map(spec => defaultModuleSettings(spec.id)));
+  await engine.start([...OSCILLATORS, ...FILTERS].map(spec => defaultModuleSettings(spec.id)));
   assert.equal(engine.voices.size, 12);assert.equal(engine.filters.size, 8);assert.equal(engine.links.length, 11);
   assert.deepEqual(engine.voices.get(12).output.connections, [engine.filters.get('lp1').input]);
   assert.deepEqual(engine.filters.get('hp4').output.connections, [engine.analyser]);
   assert.equal(engine.readModulation().frequency, 5);engine.stop();
+});
+
+test('eight VCA and three envelopes use separate signal and control connections across all 31 modules', async () => {
+  assert.equal(VCAS.length, 8);assert.equal(ENVELOPES.length, 3);assert.equal(CHAIN_MODULES.length, 28);
+  assert.throws(() => validateChain([defaultModuleSettings('env1')]), /ξεχωριστές/);
+  assert.throws(() => validateChain([defaultModuleSettings('vca1')]), /oscillator/);
+  const context = new Context(), engine = new ChainEngine(() => context);
+  const chain = CHAIN_MODULES.map(spec => ({ ...defaultModuleSettings(spec.id), ...(spec.id.startsWith?.('vca') ? { envelope: `env${(Number(spec.id.slice(3)) - 1) % 3 + 1}` } : {}) }));
+  await engine.start(chain, ENVELOPES.map(spec => defaultModuleSettings(spec.id)));
+  assert.equal(engine.voices.size, 12);assert.equal(engine.filters.size, 8);assert.equal(engine.vcas.size, 8);assert.equal(engine.envelopes.size, 3);
+  assert.equal(engine.links.length, 11);
+  assert.deepEqual(engine.filters.get('hp4').output.connections, [engine.vcas.get('vca1').input]);
+  assert.deepEqual(engine.vcas.get('vca8').output.connections, [engine.analyser]);
+  for (const [id, vca] of engine.vcas) {
+    assert.equal(vca.output.gain.value, 0);
+    assert.deepEqual(vca.control.connections, [vca.inputs.gain]);
+    assert.ok(engine.envelopes.get(vca.settings.envelope).output.connections.includes(vca.control));
+  }
+  const sources = [...engine.envelopes.values()], processors = [...engine.vcas.values()], voices = [...engine.voices.values()];
+  assert.ok(sources.every(source => source.note));
+  engine.stop();assert.equal(engine.envelopes.size, 0);assert.equal(engine.vcas.size, 0);
+  for (const source of sources) assert.ok(Math.abs(source.source.stopTimes[0] - 1.03) < 1e-8);
+  for (const voice of voices) voice.oscillator.onended();
+  for (const source of sources) { assert.deepEqual(source.output.connections, []);assert.deepEqual(source.source.connections, []); }
+  for (const vca of processors) { assert.deepEqual(vca.output.connections, []);assert.deepEqual(vca.control.connections, []); }
+});
+
+test('envelopes stay independent, share across VCA, and new timings take effect on the next trigger', async () => {
+  const context = new Context(), engine = new ChainEngine(() => context);
+  const chain = [defaultSettings(1), { ...defaultModuleSettings('vca1'), envelope: 'env1' }, { ...defaultModuleSettings('vca2'), envelope: 'env2' }];
+  await engine.start(chain, [defaultModuleSettings('env1'), defaultModuleSettings('env2')]);
+  const first = engine.envelopes.get('env1'), second = engine.envelopes.get('env2'), secondNote = second.note;
+  engine.update({ ...defaultModuleSettings('env1'), attack: 1.5 });
+  assert.equal(first.note.settings.attack, 0.15);assert.equal(first.settings.attack, 1.5);
+  engine.triggerEnvelope('env1');assert.equal(first.note.settings.attack, 1.5);assert.equal(second.note, secondNote);
+  first.output.sample = 0.4;assert.ok(Math.abs(engine.readEnvelope('env1').level - 0.4) < 1e-6);
+  engine.update({ ...chain[1], gain: 0.25 });assert.equal(engine.vcas.get('vca1').control.gain.value, 0.25);
+  assert.equal(engine.voices.get(1).oscillator.frequency.value, 440);engine.stop();
+});
+
+test('a missing envelope is rejected before creating audio, and reassignment stops the graph', async () => {
+  const engine = new ChainEngine(() => new Context()), vca = { ...defaultModuleSettings('vca1'), envelope: 'env1' };
+  await assert.rejects(engine.start([defaultSettings(1), vca]), /envelope/);assert.equal(engine.context, null);
+  await engine.start([defaultSettings(1), vca], [defaultModuleSettings('env1')]);
+  engine.update({ ...vca, envelope: null });assert.equal(engine.playing, false);assert.equal(engine.envelopes.size, 0);
 });

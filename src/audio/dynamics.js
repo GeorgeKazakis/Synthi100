@@ -1,0 +1,47 @@
+import { normalizeModuleSettings } from './catalog.js';
+import { envelopeLevel } from './envelope-example.js';
+
+export class TrapezoidEnvelope {
+  constructor(context, settings) {
+    this.context = context;this.settings = normalizeModuleSettings(settings);this.note = null;
+    this.source = context.createConstantSource();this.source.offset.setValueAtTime(0, context.currentTime);
+    this.output = context.createAnalyser();this.output.fftSize = 256;this.samples = new Float32Array(256);
+    this.source.connect(this.output);this.source.start();
+  }
+  trigger() {
+    const now = this.context.currentTime, param = this.source.offset;
+    const current = this.note ? envelopeLevel(now - this.note.start, this.note.settings) : 0;
+    param.cancelScheduledValues(now);param.setValueAtTime(current, now);
+    const start = now + (current > 0.0001 ? 0.005 : 0);
+    param.linearRampToValueAtTime(0, start);
+    this.note = { start, settings: { ...this.settings } };
+    const { delay, attack, on, decay } = this.settings;
+    param.setValueAtTime(0, start + delay);param.linearRampToValueAtTime(1, start + delay + attack);
+    param.setValueAtTime(1, start + delay + attack + on);param.linearRampToValueAtTime(0, start + delay + attack + on + decay);
+  }
+  setParameters(settings) { this.settings = normalizeModuleSettings(settings); }
+  readControl() {
+    this.output.getFloatTimeDomainData(this.samples);
+    return { level: Math.min(1, Math.max(0, this.samples.at(-1))), elapsed: this.note ? this.context.currentTime - this.note.start : null,
+      settings: { ...(this.note?.settings ?? this.settings), enabled: true } };
+  }
+  stop(time) { this.source.stop(time); }
+  dispose() { this.source.disconnect();this.output.disconnect(); }
+}
+
+export class IdealVCA {
+  constructor(context, settings, envelope = null) {
+    this.context = context;this.input = context.createGain();this.output = context.createGain();this.input.connect(this.output);
+    this.control = envelope ? context.createGain() : null;
+    this.inputs = { gain: this.output.gain };
+    if (envelope) { this.output.gain.setValueAtTime(0, context.currentTime);envelope.output.connect(this.control);this.control.connect(this.output.gain); }
+    this.setParameters(settings, true);
+  }
+  setParameters(settings, immediate = false) {
+    this.settings = normalizeModuleSettings(settings);
+    const now = this.context.currentTime, param = this.control?.gain ?? this.output.gain;
+    param.cancelScheduledValues(now);
+    if (immediate) param.setValueAtTime(this.settings.gain, now);else param.setTargetAtTime(this.settings.gain, now, 0.015);
+  }
+  dispose() { this.input.disconnect();this.output.disconnect();this.control?.disconnect(); }
+}

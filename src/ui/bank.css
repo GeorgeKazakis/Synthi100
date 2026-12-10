@@ -3,6 +3,16 @@
 .bank-page .topbar nav a[aria-current=page]{color:var(--green)}
 .bank-catalog{border:1px solid var(--line);border-radius:10px;padding:24px;background:var(--panel)}
 .filter-catalog{margin-top:18px}
+.catalog-group-title{font-size:17px;font-weight:500;margin:24px 0 14px}
+.envelope-rack{margin-top:22px;padding-top:20px;border-top:1px dashed #715d43}
+.envelope-rack>h3{font-size:18px;font-weight:500;color:var(--orange);margin:0 0 10px}
+.envelope-rack>.chain-list{margin-top:14px}
+.bank-trigger{margin-top:18px}
+.bank-select-label{display:block;font-size:15px;margin-top:24px}
+#vca-envelope{display:block;width:100%;max-width:100%;min-width:0;background:#141e17;color:var(--text);border:1px solid #536447;border-radius:4px;padding:12px;font:inherit;margin-top:10px}
+.bank-env-curve{margin-top:24px;height:170px}
+.bank-env-readout{font:14px ui-monospace,Consolas,monospace;color:var(--orange);line-height:1.8;overflow-wrap:anywhere}
+.patch-heading{flex-wrap:wrap}
 .filter-item .catalog-name>span{color:#9bc9e0}
 .filter-route{border-left:2px solid #9bc9e0;padding-left:14px;color:#c3dfec;font-size:14px;line-height:1.8}
 .chain-role{overflow-wrap:anywhere;line-height:1.6}
