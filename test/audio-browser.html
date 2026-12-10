@@ -3,6 +3,7 @@
 import { ChainEngine } from '../src/audio/chain-engine.js';
 import { defaultSettings, defaultModuleSettings, FILTERS } from '../src/audio/catalog.js';
 import { FilterExampleEngine } from '../src/audio/filter-example.js';
+import { EnvelopeExampleEngine, ENVELOPE_DEFAULTS, envelopeLevel } from '../src/audio/envelope-example.js';
 const results = document.querySelector('#results');
 let failures = 0;
 async function check(name, run) {
@@ -11,12 +12,12 @@ async function check(name, run) {
   catch (error) { failures++;row.textContent = `FAIL: ${name}: ${error.message}`; }
 }
 function assert(value, message) { if (!value) throw new Error(message); }
-function makeOffline(seconds) {
-  const offline = new OfflineAudioContext(1, 48000 * seconds, 48000);
+function makeOffline(seconds, channels = 1) {
+  const offline = new OfflineAudioContext(channels, 48000 * seconds, 48000);
   // Real Web Audio nodes, with only the playback-context lifecycle adapted for offline use.
   const context = { destination: offline.destination, sampleRate: offline.sampleRate,
     state: 'running', get currentTime() { return offline.currentTime; }, resume: async () => {} };
-  for (const method of ['createOscillator', 'createAnalyser', 'createGain', 'createWaveShaper', 'createBiquadFilter']) context[method] = offline[method].bind(offline);
+  for (const method of ['createOscillator', 'createAnalyser', 'createGain', 'createWaveShaper', 'createBiquadFilter', 'createConstantSource']) context[method] = offline[method].bind(offline);
   return { offline, context };
 }
 async function render(chain, seconds = 4) {
@@ -107,6 +108,43 @@ await check('all eight filters at maximum resonance render finite bounded output
   const samples = await render([defaultSettings(1), ...FILTERS.map(spec => ({ ...defaultModuleSettings(spec.id), cutoff: 440, resonance: 100 }))], 2);
   let peak = 0;for (const value of samples) { assert(Number.isFinite(value), 'Non-finite audio sample');peak = Math.max(peak, Math.abs(value)); }
   assert(peak > 0.01 && peak < 0.2, `Unexpected resonant-chain peak: ${peak}`);
+});
+async function renderEnvelope(settings) {
+  const { offline, context } = makeOffline(2, 2);
+  const engine = new EnvelopeExampleEngine(() => context);await engine.start(settings);
+  const merge = offline.createChannelMerger(2);
+  engine.master.disconnect();engine.master.connect(merge, 0, 0);engine.before.connect(merge, 0, 1);merge.connect(offline.destination);
+  const buffer = await offline.startRendering();
+  return { after: buffer.getChannelData(0), before: buffer.getChannelData(1) };
+}
+await check('a real DAOD control signal multiplies the audio through the VCA at every stage', async () => {
+  const settings = { ...ENVELOPE_DEFAULTS, delay: 0.2, attack: 0.2, on: 0.3, decay: 0.4 };
+  const { before, after } = await renderEnvelope(settings);
+  let error = 0;
+  for (let i = 4800; i < after.length; i++) {
+    const expected = before[i] * 0.18 * envelopeLevel(i / 48000, settings);
+    error = Math.max(error, Math.abs(after[i] - expected));
+  }
+  assert(error < 2e-5, `The VCA did not follow its CV: max error ${error}`);
+  assert(Math.abs(pitch(after, 0.45, 0.2) - 440) <= 5, 'The envelope changed pitch');
+});
+await check('the VCA becomes silent after decay while its oscillator continues unchanged', async () => {
+  const { before, after } = await renderEnvelope({ ...ENVELOPE_DEFAULTS, attack: 0.02, on: 0.08, decay: 0.2 });
+  let beforePeak = 0, afterPeak = 0;
+  for (let i = 48000; i < 72000; i++) { beforePeak = Math.max(beforePeak, Math.abs(before[i]));afterPeak = Math.max(afterPeak, Math.abs(after[i])); }
+  assert(beforePeak > 0.24 && beforePeak < 0.26, 'The source stopped or changed amplitude');
+  assert(afterPeak < 1e-8, `The closed VCA leaks audio: ${afterPeak}`);
+});
+await check('manual VCA quarter gain scales the tone and zero gain closes it without changing the source', async () => {
+  const quarter = await renderEnvelope({ ...ENVELOPE_DEFAULTS, enabled: false, manualGain: 0.25 });
+  const zero = await renderEnvelope({ ...ENVELOPE_DEFAULTS, enabled: false, manualGain: 0 });
+  let error = 0, closed = 0;
+  for (let i = 4800; i < quarter.after.length; i++) {
+    error = Math.max(error, Math.abs(quarter.after[i] - quarter.before[i] * 0.18 * 0.25));
+    closed = Math.max(closed, Math.abs(zero.after[i]));
+  }
+  assert(error < 1e-6 && closed < 1e-8, `Incorrect manual VCA gain: ${error}, ${closed}`);
+  assert(Math.abs(pitch(quarter.after, 0.4, 0.5) - 440) <= 4, 'Manual gain changed pitch');
 });
 document.querySelector('#status').textContent = failures ? `${failures} checks failed` : `${results.children.length} checks passed`;
 </script></body></html>
