@@ -21,7 +21,17 @@ function refreshLive() {
     $('noise-status').textContent = 'Ο κύκλος τελείωσε. Η γεννήτρια συνεχίζει, αλλά το VCA είναι κλειστό. Πάτησε ξανά για νέο χτύπημα.';
   }
 }
+function renderSource() {
+  const amount = Math.round(Math.abs(settings.colour) * 100);
+  const colourName = settings.colour < 0 ? `Σκοτεινό ${amount}%` : settings.colour > 0 ? `Φωτεινό ${amount}%` : 'Λευκό · κέντρο';
+  $('noise-colour').value = Math.round(settings.colour * 100);$('noise-colour').style.setProperty('--progress', `${(settings.colour + 1) * 50}%`);
+  $('noise-colour').setAttribute('aria-valuetext', colourName);$('noise-colour-value').textContent = colourName;
+  $('noise-source-level').value = Math.round(settings.level * 100);$('noise-source-level').style.setProperty('--progress', `${settings.level * 100}%`);
+  $('noise-source-level-value').textContent = `${Math.round(settings.level * 100)}%`;
+  $('noise-source-state').textContent = `${colourName} · Level ${Math.round(settings.level * 100)}%`;
+}
 function render() {
+  renderSource();
   $('noise-type').value = settings.type;
   const position = Math.log(settings.cutoff / 50) / Math.log(12000 / 50) * 1000;
   $('noise-cutoff').value = Math.round(position);$('noise-cutoff').style.setProperty('--progress', `${position / 10}%`);
@@ -66,6 +76,11 @@ function update(value) {
   stop('Οι ρυθμίσεις άλλαξαν. Πάτησε ξανά για να ακούσεις.');
   Object.assign(settings, normalizeNoise({ ...settings, ...value }));render();
 }
+function updateSource(value) {
+  Object.assign(settings, normalizeNoise({ ...settings, ...value }));engine.updateSource(value);renderSource();
+  // Manual changes also redraw when reduced motion disables ongoing animation.
+  for (const scope of scopes) scope.update();
+}
 engine.onStateChange = playing => {
   if (!playing) { starting = false;clearTimeout(endTimer); }
   $('noise-status').textContent = playing ? settings.envelopeEnabled ? 'Συνεχής θόρυβος στην πηγή· το envelope ανοίγει και κλείνει το VCA.' : 'Συνεχής θόρυβος με το VCA ανοιχτό. Διακοπή ή Escape για σιωπή.' : 'Ο ήχος του παραδείγματος είναι κλειστός.';
@@ -81,6 +96,8 @@ $('noise-start').addEventListener('click', async () => {
   finally { starting = false;render(); }
 });
 $('noise-stop').addEventListener('click', () => stop());
+$('noise-colour').addEventListener('input', event => updateSource({ colour: Number(event.target.value) / 100 }));
+$('noise-source-level').addEventListener('input', event => updateSource({ level: Number(event.target.value) / 100 }));
 $('noise-type').addEventListener('change', event => update({ type: event.target.value }));
 $('noise-filter-enabled').addEventListener('change', event => update({ filterEnabled: event.target.checked }));
 $('noise-envelope-enabled').addEventListener('change', event => update({ envelopeEnabled: event.target.checked }));

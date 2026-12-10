@@ -241,13 +241,15 @@ await check('all eight filters can share cutoff CV at maximum resonance with fin
   let peak = 0;for (const value of samples) { assert(Number.isFinite(value), 'Non-finite swept filter sample');peak = Math.max(peak, Math.abs(value)); }
   assert(peak > 0.001 && peak < 0.2, `Unexpected swept-filter peak ${peak}`);
 });
-async function renderNoise(settings) {
+async function renderNoise(settings, sourceChange = null) {
   const { offline, context } = makeOffline(2, 3);let seed = 123;
   const random = () => { seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;return seed / 4294967296; };
   const engine = new NoiseExampleEngine(() => context, random);await engine.start(settings);
   const merge = offline.createChannelMerger(3);
   engine.master.disconnect();engine.master.connect(merge, 0, 0);engine.raw.connect(merge, 0, 1);engine.filtered.connect(merge, 0, 2);merge.connect(offline.destination);
-  const buffer = await offline.startRendering();return { after: buffer.getChannelData(0), raw: buffer.getChannelData(1), filtered: buffer.getChannelData(2) };
+  const updated = sourceChange ? offline.suspend(0.5).then(async () => { engine.updateSource(sourceChange);await offline.resume(); }) : null;
+  const rendering = offline.startRendering();await updated;
+  const buffer = await rendering;return { after: buffer.getChannelData(0), raw: buffer.getChannelData(1), filtered: buffer.getChannelData(2) };
 }
 const noiseEnvelope = { ...NOISE_DEFAULTS, delay: 0.2, attack: 0.2, on: 0.3, decay: 0.4 };
 let noiseRender;
@@ -278,6 +280,37 @@ await check('maximum-resonance filtered noise stays finite with conservative out
   const samples = await renderNoise({ ...NOISE_DEFAULTS, resonance: 100, envelopeEnabled: false });let peak = 0;
   for (const value of samples.after) { assert(Number.isFinite(value), 'Non-finite noise sample');peak = Math.max(peak, Math.abs(value)); }
   assert(peak > 0.005 && peak < 0.2, `Unexpected resonant noise peak ${peak}`);
+});
+await check('source Colour changes the spectrum before the external filter, with neutral white at centre', async () => {
+  const config = { ...NOISE_DEFAULTS, filterEnabled: false, envelopeEnabled: false };
+  const white = await renderNoise({ ...config, colour: 0 }), dark = await renderNoise({ ...config, colour: -1 }), bright = await renderNoise({ ...config, colour: 1 });
+  const band = (samples, hz) => hz.reduce((sum, f) => sum + amplitudeAt(samples, f, 0.3, 0.5) ** 2, 0);
+  const low = [100, 200, 300], high = [4000, 6000, 8000];
+  assert(band(dark.raw, low) / band(white.raw, low) > 0.5 && band(dark.raw, high) / band(white.raw, high) < 0.03, 'Dark Colour did not remove highs in the source');
+  assert(band(bright.raw, low) / band(white.raw, low) < 0.03 && band(bright.raw, high) / band(white.raw, high) > 0.5, 'Bright Colour did not remove lows in the source');
+  for (const samples of [white, dark, bright]) {
+    let error = 0;for (let i = 4800; i < samples.raw.length; i++) error = Math.max(error, Math.abs(samples.raw[i] - samples.filtered[i]));
+    assert(error < 1e-6, 'The external filter was not bypassed');
+  }
+});
+await check('live source Level scales the same running noise while Colour returns smoothly to white', async () => {
+  const config = { ...NOISE_DEFAULTS, filterEnabled: false, envelopeEnabled: false };
+  const white = await renderNoise(config);
+  const changed = await renderNoise({ ...config, colour: -1, level: 0.5 }, { colour: 0, level: 0.125 });
+  let error = 0;for (let i = 48000; i < changed.raw.length; i++) error = Math.max(error, Math.abs(changed.raw[i] - white.raw[i] * 0.5));
+  assert(error < 1e-6, `Live Colour/Level reset or changed the source: ${error}`);
+});
+await check('zero source Level silences the entire patch while the VCA remains open', async () => {
+  const samples = await renderNoise({ ...NOISE_DEFAULTS, filterEnabled: false, envelopeEnabled: false }, { level: 0 });
+  let peak = 0;for (let i = 48000; i < samples.after.length; i++) peak = Math.max(peak, Math.abs(samples.raw[i]), Math.abs(samples.after[i]));
+  assert(peak < 1e-8, `Zero source Level leaks audio: ${peak}`);
+});
+await check('all source Colour extremes at maximum Level and resonance stay finite without digital clipping', async () => {
+  for (const colour of [-1, 0, 1]) for (const type of ['lowpass', 'highpass']) {
+    const samples = await renderNoise({ ...NOISE_DEFAULTS, colour, level: 1, type, resonance: 100, envelopeEnabled: false });let peak = 0;
+    for (const value of samples.after) { assert(Number.isFinite(value), 'Non-finite source-coloured noise');peak = Math.max(peak, Math.abs(value)); }
+    assert(peak > 0.001 && peak < 0.5, `Unexpected full-Level coloured-noise peak: ${peak}`);
+  }
 });
 document.querySelector('#status').textContent = failures ? `${failures} checks failed` : `${results.children.length} checks passed`;
 </script></body></html>
