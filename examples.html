@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#101513">
-  <meta name="description" content="Τέσσερα παραδείγματα σύνθεσης ήχου: oscillator, LFO, φίλτρο και VCA με envelope για τη στάθμη του ήχου στον χρόνο.">
+  <meta name="description" content="Πέντε παραδείγματα σύνθεσης ήχου: oscillator, LFO, φίλτρο, VCA με envelope και envelope που ελέγχει το cutoff στον χρόνο.">
   <title>Synthi100 · Απλά παραδείγματα</title>
   <link rel="icon" href="./favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="./styles.css">
@@ -14,6 +14,7 @@
   <script type="module" src="./src/app.js"></script>
   <script type="module" src="./src/filter-app.js"></script>
   <script type="module" src="./src/envelope-app.js"></script>
+  <script type="module" src="./src/cutoff-envelope-app.js"></script>
 </head>
 <body>
   <header class="topbar wrap">
@@ -24,7 +25,7 @@
     <section class="intro" aria-labelledby="page-title">
       <p class="eyebrow">ΤΑ ΠΡΩΤΑ ΜΑΣ ΠΑΡΑΔΕΙΓΜΑΤΑ</p>
       <h1 id="page-title">Ο ήχος ξεκινά<br>από μια <em>ταλάντωση.</em></h1>
-      <p class="lede">Τέσσερα απλά βήματα: ένας oscillator μόνος του, ένας LFO που τον ελέγχει, ένα φίλτρο και ένα VCA με envelope. Κάθε παράδειγμα απομονώνει μία ιδέα.</p><nav class="examples-jumps" aria-label="Παραδείγματα"><a href="#module-title">Ένας oscillator</a><a href="#lfo-module">LFO και VCO</a><a href="#filter-example">Oscillator και φίλτρο</a><a href="#envelope-example">VCA και envelope</a></nav><p><a href="./">Άνοιξε το εργαστήριο με 12 oscillators και 8 φίλτρα</a></p>
+      <p class="lede">Πέντε απλά βήματα: oscillator, LFO, φίλτρο, envelope στη στάθμη και envelope στο cutoff. Κάθε παράδειγμα απομονώνει μία ιδέα.</p><nav class="examples-jumps" aria-label="Παραδείγματα"><a href="#module-title">Ένας oscillator</a><a href="#lfo-module">LFO και VCO</a><a href="#filter-example">Oscillator και φίλτρο</a><a href="#envelope-example">VCA και envelope</a><a href="#cutoff-envelope-example">Envelope στο cutoff</a></nav><p><a href="./">Άνοιξε το εργαστήριο των modules</a></p>
     </section>
     <section class="instrument" aria-labelledby="module-title">
       <div class="panel-heading"><div><p class="eyebrow">Η ΠΗΓΗ ΤΟΥ ΗΧΟΥ</p><h2 id="module-title">Oscillator 1 <span>VCO</span></h2></div><span class="tag">Ιδανικό μοντέλο</span></div>
@@ -151,6 +152,46 @@
           <div class="scope-display"><canvas id="env-after" role="img" aria-label="Σήμα μετά το VCA: αλλάζει το πλάτος, ενώ η συχνότητα παραμένει 440 Hz.">Η έξοδος του VCA προς το ηχείο.</canvas><span class="scope-axis top">+1</span><span class="scope-axis middle">0</span><span class="scope-axis bottom">−1</span><div class="scope-time"><span>0 ms</span><span>5 ms</span><span>10 ms</span></div></div>
         </div>
         <p class="env-model-note">Ένας κύκλος Delay → Attack → On → Decay, εμπνευσμένος από τα τραπεζοειδή envelopes του <a href="https://whitefiles.org/rwz/zxe/1977_synthi_100_sheet.pdf#page=2" target="_blank" rel="noopener noreferrer">Synthi 100</a>. Γραμμική εκπαιδευτική καμπύλη με απλοποιημένα εύρη χρόνων και ένα μόνο trigger. Δεν αναπαριστά το αναλογικό κύκλωμα ή όλους τους τρόπους ενεργοποίησης του πραγματικού οργάνου. Παίζει ένα παράδειγμα κάθε φορά.</p>
+      </div></div>
+    </section>
+    <section class="instrument envelope-example cutoff-envelope-example" id="cutoff-envelope-example" aria-labelledby="ce-title">
+      <div class="panel-heading"><div><p class="eyebrow">ΤΟ ΗΧΟΧΡΩΜΑ ΑΛΛΑΖΕΙ ΣΤΟΝ ΧΡΟΝΟ</p><h2 id="ce-title">Envelope → cutoff φίλτρου</h2></div><span class="tag">Low-pass · κίνηση του cutoff</span></div>
+      <div class="workbench"><div class="controls">
+        <p class="env-source">Η πηγή παραμένει σταθερή:<strong>Sawtooth · 440 Hz · πλάτος 25%</strong>Το envelope ανεβάζει το cutoff του low-pass και μετά το επιστρέφει στην αρχική τιμή. Καθώς ανοίγει το φίλτρο περνούν περισσότερες υψηλές αρμονικές.</p>
+        <label class="env-toggle"><input id="ce-enabled" type="checkbox" checked><span>Envelope στο cutoff<small>Κλείσε τη σύνδεση για να συγκρίνεις με σταθερό cutoff στην αρχική τιμή. Το φίλτρο παραμένει ενεργό.</small></span></label>
+        <div class="parameter"><div class="parameter-heading"><label for="ce-base">Αρχικό cutoff <span>Αφετηρία και επιστροφή</span></label><output id="ce-base-value" for="ce-base">500 Hz</output></div><input id="ce-base" type="range" min="0" max="1000" value="420"><div class="range-labels"><span>50 Hz</span><span>12.000 Hz</span></div><p class="hint">Η ρύθμιση του φίλτρου πριν και μετά τον κύκλο του envelope.</p></div>
+        <div class="parameter"><div class="parameter-heading"><label for="ce-peak">Κορυφή cutoff <span>Μέγιστο άνοιγμα</span></label><output id="ce-peak-value" for="ce-peak">5.000 Hz</output></div><input id="ce-peak" type="range" min="0" max="1000" value="840"><div class="range-labels"><span>50 Hz</span><span>12.000 Hz</span></div><p class="hint">Τουλάχιστον όσο το αρχικό cutoff. Ίδιες τιμές δίνουν σταθερό cutoff, ακόμη κι όταν κινείται το envelope.</p></div>
+        <fieldset id="ce-times" class="env-times"><legend>ΟΙ ΧΡΟΝΟΙ ΤΗΣ ΚΙΝΗΣΗΣ</legend>
+          <div class="parameter"><div class="parameter-heading"><label for="ce-delay">Αναμονή <span>Delay</span></label><output id="ce-delay-value" for="ce-delay">0 s</output></div><input id="ce-delay" type="range" min="0" max="2" step="0.05" value="0"><div class="range-labels"><span>0 s</span><span>2 s</span></div><p class="hint">Το φίλτρο περιμένει στο αρχικό cutoff.</p></div>
+          <div class="parameter"><div class="parameter-heading"><label for="ce-attack">Άνοιγμα <span>Attack</span></label><output id="ce-attack-value" for="ce-attack">0,25 s</output></div><input id="ce-attack" type="range" min="0.01" max="2" step="0.01" value="0.25"><div class="range-labels"><span>0,01 s · γρήγορα</span><span>2 s · αργά</span></div><p class="hint">Πόσο γρήγορα ανεβαίνει το cutoff προς την κορυφή.</p></div>
+          <div class="parameter"><div class="parameter-heading"><label for="ce-on">Παραμονή <span>On</span></label><output id="ce-on-value" for="ce-on">0,4 s</output></div><input id="ce-on" type="range" min="0.05" max="2" step="0.01" value="0.4"><div class="range-labels"><span>0,05 s</span><span>2 s</span></div><p class="hint">Πόσο μένει το cutoff στην κορυφή του.</p></div>
+          <div class="parameter"><div class="parameter-heading"><label for="ce-decay">Κλείσιμο <span>Decay</span></label><output id="ce-decay-value" for="ce-decay">1,2 s</output></div><input id="ce-decay" type="range" min="0.02" max="3" step="0.01" value="1.2"><div class="range-labels"><span>0,02 s · σύντομα</span><span>3 s · αργά</span></div><p class="hint">Το cutoff επιστρέφει στην αρχική τιμή και ο ήχος γίνεται ξανά πιο σκοτεινός.</p></div>
+        </fieldset>
+        <div class="env-presets"><button class="experiment" data-ce-preset="quick" type="button">Γρήγορο wah</button><button class="experiment" data-ce-preset="slow" type="button">Αργό άνοιγμα</button></div>
+        <div class="transport"><button id="ce-start" class="primary" type="button"><span aria-hidden="true">▶</span> <span id="ce-start-label">Παίξε το φίλτρο</span></button><button id="ce-stop" class="secondary" type="button" disabled><span aria-hidden="true">■</span> Διακοπή</button></div>
+        <p id="ce-status" class="hint" role="status">Ο ήχος του παραδείγματος είναι κλειστός.</p><p class="volume-note">Οι ρυθμίσεις και τα presets σταματούν τον ήχο. Πάτησε ξανά για νέο κύκλο. Escape για διακοπή.</p>
+      </div><div class="scope-section env-vis">
+        <svg id="ce-diagram" class="env-diagram" viewBox="0 0 440 142" role="img" aria-label="Ήχος: oscillator προς low-pass προς ηχείο. Έλεγχος: envelope προς το cutoff του φίλτρου.">
+          <rect x="155" y="4" width="130" height="42" rx="4" class="env-control-box"/><text x="220" y="30" class="env-control-text" id="ce-diagram-control">ENVELOPE</text>
+          <path d="M220 46V91m-5-7 5 7 5-7" class="env-cv-wire"/><text x="253" y="70" class="env-control-text">CV</text>
+          <rect x="4" y="92" width="124" height="42" rx="4"/><text x="66" y="118">OSC · 440 Hz</text>
+          <rect x="164" y="92" width="112" height="42" rx="4" class="env-control-box"/><text x="220" y="118">LP · CUTOFF</text>
+          <rect x="312" y="92" width="124" height="42" rx="4"/><text x="374" y="118">ΗΧΕΙΟ</text>
+          <path d="M128 113h35m-7-5 7 5-7 5M276 113h35m-7-5 7 5-7 5" class="env-audio-wire"/>
+        </svg>
+        <div class="scope-heading"><span id="ce-control-label">ENVELOPE → CUTOFF</span><span id="ce-curve-mode">ΠΡΟΕΠΙΣΚΟΠΗΣΗ · ΧΩΡΙΣ ΗΧΟ</span></div>
+        <canvas id="ce-curve" class="env-curve" role="img" aria-label="Envelope που κινεί το cutoff, προεπισκόπηση χωρίς ήχο.">Η καμπύλη ελέγχου του cutoff.</canvas>
+        <div class="env-readouts ce-readouts" aria-live="off"><div><span>CUTOFF ΤΩΡΑ</span><strong id="ce-current-cutoff">500 Hz</strong></div><div><span>ΠΡΑΓΜΑΤΙΚΟ CV</span><strong id="ce-level">—</strong></div><div><span>ΣΤΑΔΙΟ</span><strong id="ce-phase">Χωρίς ήχο</strong></div></div>
+        <p class="hint">Η καμπύλη είναι το προγραμματισμένο CV. Η κουκκίδα και το ποσοστό διαβάζουν πραγματικά δείγματα. Το cutoff υπολογίζεται από το τελευταίο δείγμα CV, με καθυστέρηση απεικόνισης· η διαδρομή του ανάμεσα στις δύο τιμές είναι λογαριθμική.</p>
+        <div id="ce-idle" class="env-idle"><strong>Άκου πώς ανοίγει και κλείνει το φίλτρο.</strong>Ξεκίνα με «Αργό άνοιγμα» και μετά πάτησε «Παίξε το φίλτρο». Παρατήρησε τις λεπτομέρειες που εμφανίζονται στην κυματομορφή καθώς περνούν περισσότερες υψηλές αρμονικές.</div>
+        <div id="ce-live" hidden>
+          <div class="scope-heading env-audio-heading"><span>ΠΡΙΝ ΤΟ ΦΙΛΤΡΟ · ΣΤΑΘΕΡΟ SAW</span><span>ΠΡΑΓΜΑΤΙΚΑ ΔΕΙΓΜΑΤΑ · 10 ms</span></div>
+          <div class="scope-display"><canvas id="ce-before" role="img" aria-label="Σταθερό sawtooth 440 Hz πριν από το φίλτρο.">Η σταθερή πηγή.</canvas><span class="scope-axis top">+1</span><span class="scope-axis middle">0</span><span class="scope-axis bottom">−1</span><div class="scope-time"><span>0 ms</span><span>5 ms</span><span>10 ms</span></div></div>
+          <div class="scope-heading env-audio-heading"><span>ΜΕΤΑ ΤΟ ΦΙΛΤΡΟ · ΑΥΤΟ ΑΚΟΥΜΕ</span><span>ΙΔΙΑ ΚΛΙΜΑΚΑ · 10 ms</span></div>
+          <div class="scope-display"><canvas id="ce-after" role="img" aria-label="Ήχος μετά το low-pass: μεταβαλλόμενο φάσμα με σταθερό oscillator 440 Hz.">Η έξοδος του φίλτρου.</canvas><span class="scope-axis top">+1</span><span class="scope-axis middle">0</span><span class="scope-axis bottom">−1</span><div class="scope-time"><span>0 ms</span><span>5 ms</span><span>10 ms</span></div></div>
+        </div>
+        <p class="ce-listen-note">Στο τέλος του envelope, το cutoff επιστρέφει στην αρχική τιμή και ο ήχος συνεχίζεται. Το φιλτράρισμα μπορεί να μεταβάλλει και τη στάθμη, καθώς εξασθενεί διαφορετικές αρμονικές.</p>
+        <p class="env-model-note">Εκπαιδευτικό low-pass 12 dB/οκτάβα, με σταθερό resonance 20% και αντιστάθμιση στάθμης. Ένας γραμμικός κύκλος CV 0–1 ελέγχει λογαριθμικά το cutoff. Δεν έχει βαθμονομηθεί ως προς τις τάσεις ή το κύκλωμα του αθηναϊκού Synthi 100. Παίζει ένα παράδειγμα κάθε φορά.</p>
       </div></div>
     </section>
     <section id="learn" class="learn" aria-labelledby="learn-title">

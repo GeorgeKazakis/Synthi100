@@ -18,7 +18,7 @@ export class IdealFilter {
     this.dry = context.createGain();this.wet = context.createGain();this.output = context.createGain();
     this.input.connect(this.filter);this.filter.connect(this.wet);this.wet.connect(this.output);
     this.input.connect(this.dry);this.dry.connect(this.output);
-    this.inputs = { cutoff: this.filter.frequency, resonance: this.filter.Q };
+    this.inputs = { cutoff: this.filter.frequency, detune: this.filter.detune, resonance: this.filter.Q };
     this.setParameters(settings, true);
   }
 
