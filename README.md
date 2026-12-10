@@ -1,6 +1,6 @@
 # Synthi100
 
-A small browser sound lab: learn synthesis by hearing and seeing one module at a time, with Greek explanations and familiar English synthesis terms. The main page offers **12 oscillators, 8 filters, and an ordered audio/control chain**. The separate Examples page has four lessons: single oscillator, LFO → VCO, oscillator → low-pass, and oscillator → VCA controlled by an envelope.
+A small browser sound lab: learn synthesis by hearing and seeing one module at a time, with Greek explanations and familiar English synthesis terms. The main page offers **12 oscillators, 8 filters, 8 VCA, and 3 envelopes**, with an ordered signal chain and separate envelope-to-VCA connections. The separate Examples page has four lessons: single oscillator, LFO → VCO, oscillator → low-pass, and oscillator → VCA controlled by an envelope.
 
 [Open the live sound lab](https://georgekazakis.github.io/Synthi100/)
 
@@ -26,13 +26,13 @@ The real instrument has waveform-shaping facilities, including pulse and symmetr
 
 The eight main VCFs follow the same EMS specification: **four low-pass and four high-pass**, with nominal cutoff 5 Hz–20 kHz. The catalogue labels LP 1–4 and HP 1–4 identify teaching modules, not physical rack/socket numbering. These are separate from the instrument's octave filter bank, which is not included here.
 
-1. Add an oscillator from the catalogue. It is inserted before the final sound-generating oscillator, leaving that source's downstream filters in place. If there is no source yet, it goes first. Each of the 20 module IDs can appear once.
+1. Add an oscillator from the catalogue. It is inserted before the final sound-generating oscillator, leaving that source's downstream processors in place. If there is no source yet, it goes first. Each of the 31 catalogue IDs can appear once: up to 28 signal-path modules and 3 separate envelope controls.
 2. Add a filter. It appends to the audible path. Select it to adjust **cutoff** (numeric field or logarithmic slider), **resonance** (0–100%), or bypass. Each filter has independent settings and a fixed LP/HP type.
 3. Use **Πριν / Μετά** (before/after) to reorder, or remove individual units. The chain must start with an oscillator; an inline explanation disables Start if a filter is first. The last oscillator generates the audible signal, which passes through all filters after it.
 4. An earlier oscillator controls the next oscillator's pitch. Filters between them process the **CV**, not the audible output. Set outgoing control **Depth** on the source oscillator (±0–12 semitones for normalized CV ±1), or disable that connection. Source amplitude and intervening filters affect the CV before depth. Disabling control sets its gain to zero without changing the order.
 5. Press Start to listen. Adding, removing, clearing, reordering, or loading a preset stops playback. Parameter changes can be heard while playing. Nothing starts sound automatically. Filter bypass smoothly restores the incoming signal; it does not remove a module.
 
-Presets: one oscillator `[1]`, LFO and sound `[10, 1]`, a three-oscillator chain `[11, 10, 1]`, saw → LP `[1, lp1]`, and saw → HP `[1, hp1]`. Both filter presets use the same 440 Hz saw and 700 Hz cutoff, so they can be compared directly. All twenty modules can coexist. The permitted topology is a linear chain with no feedback, fan-out, mixers, or arbitrary matrix patching yet.
+Presets: one oscillator `[1]`, LFO and sound `[10, 1]`, a three-oscillator chain `[11, 10, 1]`, saw → LP `[1, lp1]`, saw → HP `[1, hp1]`, and oscillator → VCA with Envelope 1 `[1, vca1]`. Both filter presets use the same 440 Hz saw and 700 Hz cutoff. All 31 modules can coexist. The signal path stays linear, with no feedback, audio fan-out, mixers, or arbitrary matrix patching. Envelope CV may fan out to several VCA through explicit assignments.
 
 For example, `Osc 10 → LP 1 → Osc 1 → HP 1` means LP 1 processes the control signal from Osc 10, which controls Osc 1's pitch; HP 1 processes Osc 1's audible output. Cutoff on a CV-path filter is in **Hz of the control signal**, not the carrier note: a high-pass at its minimum 5 Hz substantially removes a slow 0.5 Hz LFO.
 
@@ -41,6 +41,16 @@ Each main-chain filter is a Web Audio `BiquadFilterNode` (two poles / 12 dB per 
 The final control link applies `frequency(t) = targetBaseHz × 2^(sourceCV(t) × depthSemitones / 12)`. Source CV is the actual waveform **after source amplitude and intervening filters**, limited to normalized ±1 to bound digital edge overshoot. Each incoming connection may modulate its receiving oscillator, which in turn generates the next CV waveform. This is audio-rate Web Audio processing, not animation-driven frequency updates. No physical volts-per-octave scaling is claimed. Modulation can extend instantaneous pitch outside the nominal **base** range.
 
 The upper scope reads the actual audio after the final filters, in a 10 ms window. The lower scope reads the final CV link after its filters: a four-second history for a source base frequency up to 10 Hz, or a 10 ms trace for faster sources. Frequency readouts describe the sound-generating oscillator, inferred from its latest incoming CV sample with display latency; a filter may attenuate its fundamental. While stopped, unfiltered mathematical previews use base frequencies without upstream modulation. Paths with active filters show a flat trace and an explicit instruction to Start for real filtered samples. Reduced-motion mode stops moving traces; manual changes still redraw. Very low output frequencies may not be heard as a pitched tone.
+
+## VCA and envelopes in the main workshop
+
+The catalogue includes eight educational VCA corresponding to the Synthi 100's voltage-controlled output amplifiers, and three control sources inspired by its trapezoid envelope shapers. A VCA appends to the audible path and can be moved anywhere after the first oscillator. Between oscillators, it scales the CV signal before pitch depth; after the final oscillator, it scales the audible signal. Manual **Gain** ranges from 0 to 100%, with smoothed changes.
+
+In a VCA's editor, choose manual control or **Envelope 1/2/3**. Choosing an envelope adds it automatically to the separate **Πηγές ελέγχου** rack, where it can be selected, edited, triggered, or removed. Each envelope has independent Delay, Attack, On and Decay settings using the same simplified ranges as the fixed lesson. Timing edits affect the next trigger, leaving an active cycle intact. One envelope may control several VCA. With an envelope, `output = input × VCA gain × envelope(t)`; serial VCA multiply their gain curves. Envelope CV is connected to the gain AudioParam and never mixed into speaker audio.
+
+Start audio to trigger all connected envelopes once. Press **Παίξε envelopes** to retrigger them together, or a particular envelope's Play button to trigger only that source. The VCA closes after Decay while its oscillator continues. Unassigned envelopes do not trigger. A selected envelope shows its scheduled curve and real sampled CV. Changing assignment or topology stops audio. Removing an envelope disconnects its assigned VCA and resets their manual gain to zero, avoiding an unexpected sustained tone. Clear and presets reset the control rack as well as the signal path. Stop, Escape and tab changes end both audio and CV sources.
+
+These are ideal linear gain stages and single-output, single-trigger DAOD controls, not measured Synthi 100 circuitry. The real output channels' panning, tone controls, and muting facilities, and the shapers' dual outputs, integrated audio-shaping facilities, triggering modes and voltage/time calibration are not reproduced. Cutoff and pitch modulation from the envelope are not patched separately in this version. All previous lessons remain available in Examples.
 
 ## Play the original examples
 
@@ -90,7 +100,7 @@ Try **Σύντομο χτύπημα** (short hit: 0 / 0.02 / 0.08 / 0.2 s) and *
 
 The orange plot is the scheduled control curve, with the cursor positioned by the audio clock; its dot and numeric CV readout are actual analyser samples with display latency. While stopped it is explicitly a silent preview. The two 10 ms audio scopes display actual signals before and after the VCA at the same fixed scale, only while the lesson is active. The before signal remains continuous as the after signal fades. Reduced-motion mode suppresses moving traces; a display-only completion timer still updates the final state. Envelope timing runs in Web Audio automation, independently of frames or UI timers.
 
-This is a simple, single-trigger, linear teaching model inspired by the four-section trapezoid cycle listed in the [EMS 1977 specification](https://whitefiles.org/rwz/zxe/1977_synthi_100_sheet.pdf#page=2). It does not reproduce the analogue envelope/VCA circuitry, all triggering modes, measured response, or physical voltage scaling. It is not calibrated to the Athens instrument. These components have not yet been added to the main chain builder.
+This is a simple, single-trigger, linear teaching model inspired by the four-section trapezoid cycle listed in the [EMS 1977 specification](https://whitefiles.org/rwz/zxe/1977_synthi_100_sheet.pdf#page=2). It does not reproduce the analogue envelope/VCA circuitry, all triggering modes, measured response, or physical voltage scaling. It is not calibrated to the Athens instrument. The main workshop also offers selectable VCA and envelope modules; this fixed lesson remains available independently.
 
 ## Run locally
 
@@ -106,12 +116,12 @@ Open the printed `http://127.0.0.1:4173/` URL in a modern browser. Serve over HT
 node --test
 ```
 
-Tests cover the original examples plus catalogue families/ranges, duplicate/invalid chain rejection, all-20 routing, CV/audio filter placement, independent settings, bypass, graph cleanup, start/stop races, restart, and master gain limiting using a small Web Audio test double. To check real Web Audio nodes without playing through speakers, open `http://127.0.0.1:4173/test/audio-browser.html` for offline renders, including LP/HP spectral effects, CV filtering, exact bypass, and all eight filters in series at maximum resonance. They do not replace listening on a real device.
+Tests cover the original examples plus catalogue families/ranges, duplicate/invalid chain rejection, all-31 routing, CV/audio processor placement, independent envelopes, shared envelope connections, bypass, graph cleanup, start/stop races, restart, and master gain limiting using a small Web Audio test double. To check real Web Audio nodes without playing through speakers, open `http://127.0.0.1:4173/test/audio-browser.html` for offline renders, including LP/HP spectral effects, CV filtering, exact bypass, all eight filters in series at maximum resonance, and sample-level VCA/envelope multiplication in both the lesson and main workshop. They do not replace listening on a real device.
 
 ## Keep it simple
 
 ```text
-index.html             Twelve oscillators, eight filters, chain builder, parameter editor
+index.html             31-module catalogue, signal chain, envelope controls, editor
 examples.html          Four independent lessons: VCO, LFO, LP, and VCA/envelope
 styles.css             Responsive instrument panel
 src/bank-app.js        Catalogue/chain/editor state and interactions
@@ -119,12 +129,13 @@ src/app.js             Original examples' state and interactions
 src/filter-app.js      Fixed oscillator + filter lesson and playback coordination
 src/envelope-app.js    VCA/envelope controls, single triggers, lesson coordination
 src/audio/vco.js       IdealVCO module and AudioEngine
-src/audio/catalog.js   Twenty IDs, nominal ranges, types, route plan, validation
+src/audio/catalog.js   31 IDs, nominal ranges, types, signal route plan, validation
 src/audio/chain-engine.js  Ordered audio/CV graph and playback lifecycle
 src/audio/filter.js    Reusable LP/HP module, resonance compensation, smooth bypass
 src/audio/lfo.js       Sine LFO, normalized CV, and pitch mapping
 src/audio/filter-example.js  Low-pass lesson graph and smooth dry/wet bypass
 src/audio/envelope-example.js  Fixed source, CV-driven VCA, audio-clock envelope
+src/audio/dynamics.js  Reusable VCA and independently triggerable envelope sources
 src/ui/scope.js        Canvas scope: preview and live analyser samples
 src/ui/control-monitor.js  Last-link CV trace for slow and audio-rate sources
 src/ui/bank.css        Catalogue and chain-builder layout
@@ -139,17 +150,17 @@ test/vco.test.js       Audio behavior tests (Node built-in runner)
 
 The original examples' signal path: `IdealVCO (OscillatorNode → amplitude GainNode) → AnalyserNode → master GainNode → speakers`.
 
-The bank uses the same `IdealVCO` module with a catalogue-supplied frequency range. Each control edge connects `source output → optional filters → normalized-CV limiter → analyser → depth gain in cents → target detune`. The final oscillator connects through any trailing filters to the audio analyser and conservative master gain. Each `IdealFilter` exposes an `input`, `output`, and cutoff/resonance AudioParams; parallel dry/wet paths implement bypass. Source and edge nodes disconnect when their oscillators end; filters disconnect after the final source has ended, allowing the stop fade to finish.
+The bank uses the same `IdealVCO` module with a catalogue-supplied frequency range. Each control edge connects `source output → optional filters/VCA → normalized-CV limiter → analyser → depth gain in cents → target detune`. The final oscillator connects through trailing processors to the audio analyser and conservative master gain. Each `IdealFilter` exposes an `input`, `output`, and cutoff/resonance AudioParams; parallel dry/wet paths implement bypass. Source and edge nodes disconnect when their oscillators end; processors disconnect after the final source ends, allowing the stop fade to finish. Envelope control sources stop on the same audio-clock deadline and their nodes are then disconnected.
 
 Control path: `LFO OscillatorNode → AnalyserNode → depth GainNode (semitones × 100) → VCO detune AudioParam`. Bypass smoothly brings the depth gain to zero. Rate and depth changes are smoothed. Stop schedules both oscillators to end after the output fade, and disconnects their graphs when they end.
 
-`IdealVCO` exposes `output` and `inputs.frequency` / `inputs.detune` / `inputs.amplitude` AudioParams. The main lab builds linear audio/control chains from twenty catalogue IDs; the Examples page keeps its explicit fixed patches. There is no arbitrary patch matrix, framework, backend, or physical V/oct calibration.
+`IdealVCO` exposes `output` and `inputs.frequency` / `inputs.detune` / `inputs.amplitude` AudioParams. `IdealVCA` exposes `input`, `output`, and `inputs.gain`; its envelope control branch scales normalized CV by the VCA's gain setting. `TrapezoidEnvelope` exposes a sampled CV output and single trigger. The main lab builds linear signal chains from 28 IDs, with 3 separately assignable envelope sources; the Examples page keeps its fixed patches. There is no arbitrary patch matrix, framework, backend, or physical V/oct calibration.
 
 The master gain is capped at **0.18** of digital full-scale gain, with 25 ms start/stop ramps; default amplitude is 25%. Frequency and amplitude changes are smoothed. This is conservative output attenuation, not a guarantee of listening volume: browser, operating system, amplifier, headphones, and waveform all affect perceived loudness. Switching waveform can still produce a transient. Reduced-motion preference disables the moving scope trace; manual changes still redraw it.
 
 ## Next modules, as we learn
 
-Bring the VCA/envelope into the main chain builder and add filter-cutoff modulation, then more connections when we can explain what each does. Validate each step by listening and by checking its signal. Any later instrument-specific emulator needs verified schematics, provenance-cleared measurements, parameter identification, and comparisons against the actual Athens instrument. Keep those claims separate from ideal educational modules.
+Add filter-cutoff modulation and more flexible patch connections when we can explain what each does. Validate each step by listening and by checking its signal. Any later instrument-specific emulator needs verified schematics, provenance-cleared measurements, parameter identification, and comparisons against the actual Athens instrument. Keep those claims separate from ideal educational modules.
 
 ## GitHub Pages
 

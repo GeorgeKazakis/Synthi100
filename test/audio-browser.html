@@ -20,9 +20,9 @@ function makeOffline(seconds, channels = 1) {
   for (const method of ['createOscillator', 'createAnalyser', 'createGain', 'createWaveShaper', 'createBiquadFilter', 'createConstantSource']) context[method] = offline[method].bind(offline);
   return { offline, context };
 }
-async function render(chain, seconds = 4) {
+async function render(chain, seconds = 4, envelopes = []) {
   const { offline, context } = makeOffline(seconds);
-  const engine = new ChainEngine(() => context);await engine.start(chain);
+  const engine = new ChainEngine(() => context);await engine.start(chain, envelopes);
   const buffer = await offline.startRendering();return buffer.getChannelData(0);
 }
 async function renderFilter(settings) {
@@ -145,6 +145,26 @@ await check('manual VCA quarter gain scales the tone and zero gain closes it wit
   }
   assert(error < 1e-6 && closed < 1e-8, `Incorrect manual VCA gain: ${error}, ${closed}`);
   assert(Math.abs(pitch(quarter.after, 0.4, 0.5) - 440) <= 4, 'Manual gain changed pitch');
+});
+await check('a main-chain VCA at quarter gain scales audio exactly without changing pitch', async () => {
+  const dry = await render([defaultSettings(1)], 1);
+  const scaled = await render([defaultSettings(1), { ...defaultModuleSettings('vca1'), gain: 0.25 }], 1);
+  let error = 0;for (let i = 4800; i < dry.length; i++) error = Math.max(error, Math.abs(scaled[i] - dry[i] * 0.25));
+  assert(error < 1e-6, `VCA gain error ${error}`);
+});
+await check('an assigned envelope controls main-chain VCA gain and closes the audible output', async () => {
+  const control = { ...defaultModuleSettings('env1'), delay: 0.2, attack: 0.2, on: 0.3, decay: 0.4 };
+  const dry = await render([defaultSettings(1)], 2);
+  const shaped = await render([defaultSettings(1), { ...defaultModuleSettings('vca1'), envelope: 'env1' }], 2, [control]);
+  let error = 0;for (let i = 4800; i < dry.length; i++) error = Math.max(error, Math.abs(shaped[i] - dry[i] * envelopeLevel(i / 48000, control)));
+  assert(error < 2e-5, `Envelope-to-VCA routing error ${error}`);
+});
+await check('one envelope can drive two serial VCA and their gains multiply', async () => {
+  const control = { ...defaultModuleSettings('env1'), attack: 0.2, on: 0.3, decay: 0.4 };
+  const dry = await render([defaultSettings(1)], 2);
+  const shaped = await render([defaultSettings(1), { ...defaultModuleSettings('vca1'), envelope: 'env1' }, { ...defaultModuleSettings('vca2'), envelope: 'env1', gain: 0.5 }], 2, [control]);
+  let error = 0;for (let i = 4800; i < dry.length; i++) error = Math.max(error, Math.abs(shaped[i] - dry[i] * envelopeLevel(i / 48000, control) ** 2 * 0.5));
+  assert(error < 2e-5, `Shared envelope gain error ${error}`);
 });
 document.querySelector('#status').textContent = failures ? `${failures} checks failed` : `${results.children.length} checks passed`;
 </script></body></html>

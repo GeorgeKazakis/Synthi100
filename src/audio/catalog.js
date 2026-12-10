@@ -17,8 +17,15 @@ export const FILTERS = Object.freeze(['lowpass', 'highpass'].flatMap(type =>
     description: type === 'lowpass' ? 'Μειώνει τις συχνότητες πάνω από το cutoff.' : 'Μειώνει τις συχνότητες κάτω από το cutoff.',
     min: 5, max: 20000, range: '5–20.000 Hz'
   }))));
-export const MODULES = Object.freeze([...OSCILLATORS, ...FILTERS]);
-export const isFilter = id => typeof id === 'string';
+import { ENVELOPE_DEFAULTS, normalizeEnvelope } from './envelope-example.js';
+export const VCAS = Object.freeze(Array.from({ length: 8 }, (_, i) => Object.freeze({ id: `vca${i + 1}`, name: `VCA ${i + 1}`, family: 'Στάθμη / gain', description: 'Πολλαπλασιάζει το σήμα με χειροκίνητη στάθμη ή envelope.', range: 'Gain 0–100%' })));
+export const ENVELOPES = Object.freeze(Array.from({ length: 3 }, (_, i) => Object.freeze({ id: `env${i + 1}`, name: `Envelope ${i + 1}`, family: 'Πηγή ελέγχου / CV', description: 'Ένας κύκλος Delay → Attack → On → Decay.', range: 'CV 0–1' })));
+export const CHAIN_MODULES = Object.freeze([...OSCILLATORS, ...FILTERS, ...VCAS]);
+export const MODULES = Object.freeze([...CHAIN_MODULES, ...ENVELOPES]);
+export const isFilter = id => typeof id === 'string' && /^(lp|hp)[1-4]$/.test(id);
+export const isVCA = id => typeof id === 'string' && /^vca[1-8]$/.test(id);
+export const isEnvelope = id => typeof id === 'string' && /^env[1-3]$/.test(id);
+export const isOscillator = id => typeof id === 'number';
 export function moduleSpec(id) {
   const spec = MODULES.find(item => item.id === id);
   if (!spec) throw new RangeError('Άγνωστη μονάδα. Διάλεξε από τη λίστα.');
@@ -26,10 +33,15 @@ export function moduleSpec(id) {
 }
 export function defaultModuleSettings(id) {
   const spec = moduleSpec(id);
+  if (isVCA(id)) return { id, gain: 1, envelope: null };
+  if (isEnvelope(id)) { const { delay, attack, on, decay } = ENVELOPE_DEFAULTS;return { id, delay, attack, on, decay }; }
   return isFilter(id) ? { id, cutoff: spec.type === 'lowpass' ? 5000 : 200, resonance: 0, enabled: true } : defaultSettings(id);
 }
 export function normalizeModuleSettings(value) {
   const spec = moduleSpec(value.id);
+  if (isVCA(value.id)) return { id: value.id, gain: Number.isFinite(value.gain) ? Math.min(1, Math.max(0, value.gain)) : 1,
+    envelope: ENVELOPES.some(item => item.id === value.envelope) ? value.envelope : null };
+  if (isEnvelope(value.id)) { const { delay, attack, on, decay } = normalizeEnvelope(value);return { id: value.id, delay, attack, on, decay }; }
   if (!isFilter(value.id)) return normalizeSettings(value);
   const defaults = defaultModuleSettings(value.id);
   const bounded = (number, fallback, min, max) => Number.isFinite(number) ? Math.min(max, Math.max(min, number)) : fallback;
@@ -42,9 +54,12 @@ export function normalizeModuleSettings(value) {
 export function chainRoutes(ids) {
   const routes = [];
   for (const id of ids) {
-    if (isFilter(id)) { routes.at(-1)?.filters.push(id);continue; }
+    if (!isOscillator(id)) {
+      if (routes.length && !isEnvelope(id)) { routes.at(-1).processors.push(id);if (isFilter(id)) routes.at(-1).filters.push(id); }
+      continue;
+    }
     if (routes.length) routes.at(-1).target = id;
-    routes.push({ source: id, filters: [], target: null });
+    routes.push({ source: id, filters: [], processors: [], target: null });
   }
   return routes;
 }
@@ -73,10 +88,11 @@ export function normalizeSettings(value) {
 }
 
 export function validateChain(chain) {
-  if (!Array.isArray(chain) || chain.length < 1 || chain.length > 20) throw new RangeError('Η αλυσίδα χρειάζεται 1 έως 20 μονάδες.');
+  if (!Array.isArray(chain) || chain.length < 1 || chain.length > 28) throw new RangeError('Η αλυσίδα χρειάζεται 1 έως 28 μονάδες ήχου.');
   const normalized = chain.map(normalizeModuleSettings);
   if (new Set(normalized.map(item => item.id)).size !== normalized.length) throw new RangeError('Κάθε μονάδα μπορεί να χρησιμοποιηθεί μία φορά.');
-  if (isFilter(normalized[0].id)) throw new RangeError('Βάλε έναν oscillator στην αρχή: το φίλτρο επεξεργάζεται σήμα, δεν παράγει δικό του.');
+  if (normalized.some(item => isEnvelope(item.id))) throw new RangeError('Τα envelopes είναι ξεχωριστές πηγές ελέγχου των VCA.');
+  if (!isOscillator(normalized[0].id)) throw new RangeError('Βάλε έναν oscillator στην αρχή: φίλτρα και VCA επεξεργάζονται σήμα.');
   return normalized;
 }
 
