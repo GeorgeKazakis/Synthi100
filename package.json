@@ -1,0 +1,9 @@
+{
+  "name": "synthi100",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Learn synthesis one module at a time with an ideal Web Audio oscillator.",
+  "scripts": { "start": "node tools/serve.mjs", "test": "node --test" },
+  "engines": { "node": ">=20" }
+}

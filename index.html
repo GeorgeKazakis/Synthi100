@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="el">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101513">
+  <meta name="description" content="Ένα διαδραστικό εργαστήριο σύνθεσης ήχου. Άκου, δες και εξερεύνησε έναν oscillator, μία παράμετρο τη φορά.">
+  <title>Synthi100 · Εργαστήριο ήχου</title>
+  <link rel="icon" href="./favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="./styles.css">
+  <script type="module" src="./src/app.js"></script>
+</head>
+<body>
+  <header class="topbar wrap">
+    <a class="brand" href="./" aria-label="Synthi100 αρχική"><svg viewBox="0 0 36 36" aria-hidden="true"><path d="M2 18c6-20 10-20 16 0s10 20 16 0"/></svg><span>Synthi<span class="brand-light">100</span><small>SOUND EXPLORATIONS</small></span></a>
+    <nav aria-label="Κύρια πλοήγηση"><a href="#learn">Πώς λειτουργεί</a><a href="https://github.com/GeorgeKazakis/Synthi100" target="_blank" rel="noopener noreferrer">GitHub <span aria-hidden="true">↗</span></a></nav>
+  </header>
+  <main class="wrap">
+    <section class="intro" aria-labelledby="page-title">
+      <p class="eyebrow">ΕΝΑ ΟΡΓΑΝΟ. ΚΟΜΜΑΤΙ ΚΟΜΜΑΤΙ.</p>
+      <h1 id="page-title">Ο ήχος ξεκινά<br>από μια <em>ταλάντωση.</em></h1>
+      <p class="lede">Άλλαξε τις ρυθμίσεις. Άκου τη διαφορά. Δες τι συμβαίνει.<br class="desktop-break"> Το πρώτο μας βήμα στον κόσμο του Synthi 100.</p>
+    </section>
+    <section class="instrument" aria-labelledby="module-title">
+      <div class="panel-heading"><div><p class="eyebrow">ΤΟ ΠΡΩΤΟ ΜΑΣ MODULE</p><h2 id="module-title">Oscillator <span>VCO</span></h2></div><span class="tag">Ιδανικό μοντέλο</span></div>
+      <div class="workbench">
+        <div class="controls">
+          <fieldset class="waveforms"><legend>Κυματομορφή <span>Waveform</span></legend>
+            <div class="wave-options">
+              <label><input type="radio" name="waveform" value="sine" checked><span><svg viewBox="0 0 64 28" aria-hidden="true"><path d="M2 14C12-2 20-2 32 14S52 30 62 14"/></svg>Sine</span></label>
+              <label><input type="radio" name="waveform" value="sawtooth"><span><svg viewBox="0 0 64 28" aria-hidden="true"><path d="M2 24 22 4v20L42 4v20L62 4"/></svg>Sawtooth</span></label>
+              <label><input type="radio" name="waveform" value="square"><span><svg viewBox="0 0 64 28" aria-hidden="true"><path d="M2 24V4h20v20h20V4h20v20"/></svg>Square</span></label>
+              <label><input type="radio" name="waveform" value="triangle"><span><svg viewBox="0 0 64 28" aria-hidden="true"><path d="M2 24 17 4l15 20L47 4l15 20"/></svg>Triangle</span></label>
+            </div>
+          </fieldset>
+          <p id="wave-description" class="wave-description">Sine · Καθαρός τόνος, με μία μόνο συχνότητα.</p>
+          <div class="parameter">
+            <div class="parameter-heading"><label for="frequency">Συχνότητα <span>Frequency</span></label><div class="number-unit"><input id="frequency-number" type="number" min="20" max="2000" step="1" value="440" aria-label="Συχνότητα σε Hz"><span>Hz</span></div></div>
+            <input id="frequency" type="range" min="0" max="1000" step="1" value="671" aria-describedby="frequency-help">
+            <div class="range-labels"><span>20 Hz · χαμηλά</span><span>2.000 Hz · ψηλά</span></div>
+            <p id="frequency-help" class="hint">Πόσες ταλαντώσεις γίνονται κάθε δευτερόλεπτο.</p>
+          </div>
+          <div class="parameter">
+            <div class="parameter-heading"><label for="amplitude">Πλάτος <span>Amplitude</span></label><output id="amplitude-value" for="amplitude">25 <small>%</small></output></div>
+            <input id="amplitude" type="range" min="0" max="100" step="1" value="25" aria-describedby="amplitude-help">
+            <div class="range-labels"><span>0% · σιωπή</span><span>100%</span></div>
+            <p id="amplitude-help" class="hint">Το μέγεθος της ταλάντωσης. Επηρεάζει την ένταση.</p>
+          </div>
+          <div class="transport"><button id="start" class="primary" type="button"><span aria-hidden="true">▶</span> Έναρξη ήχου</button><button id="stop" class="secondary" type="button" disabled><span aria-hidden="true">■</span> Διακοπή</button></div>
+          <div class="transport-meta"><p id="audio-status" role="status">Ο ήχος είναι κλειστός.</p><button id="reset" class="text-button" type="button">Επαναφορά</button></div>
+          <p class="volume-note">Ξεκίνα με χαμηλή ένταση στα ηχεία ή τα ακουστικά σου.</p>
+          <noscript><p class="error">Για να παίξει ο oscillator, χρειάζεται JavaScript.</p></noscript>
+        </div>
+        <div class="scope-section">
+          <div class="scope-heading"><span>ΠΑΛΜΟΓΡΑΦΟΣ</span><span id="scope-mode">ΠΡΟΕΠΙΣΚΟΠΗΣΗ · ΧΩΡΙΣ ΗΧΟ</span></div>
+          <div class="scope-display"><canvas id="scope" role="img" aria-label="Κυματομορφή: sine, 440 Hz, πλάτος 25%. Προεπισκόπηση χωρίς ήχο.">Η κυματομορφή του oscillator σε παράθυρο 10 χιλιοστών του δευτερολέπτου.</canvas><span class="scope-axis top">+1</span><span class="scope-axis middle">0</span><span class="scope-axis bottom">−1</span><div class="scope-time"><span>0 ms</span><span>5 ms</span><span>10 ms</span></div></div>
+          <div class="scope-readouts"><div><span>ΣΥΧΝΟΤΗΤΑ</span><strong id="frequency-value">440 <small>Hz</small></strong></div><div><span>ΠΕΡΙΟΔΟΣ</span><strong id="period-value">2,27 <small>ms</small></strong></div><div><span>ΚΥΜΑΤΟΜΟΡΦΗ</span><strong id="wave-value">Sine</strong></div></div>
+          <p class="scope-caption" id="scope-caption">Ιδανική προεπισκόπηση 10 ms. Πάτησε «Έναρξη ήχου» για να δεις δείγματα του πραγματικού σήματος.</p>
+          <div class="signal-path" aria-label="Διαδρομή σήματος"><span class="path-module">OSCILLATOR</span><span class="path-wire" aria-hidden="true"></span><span class="path-module">ΠΛΑΤΟΣ</span><span class="path-wire" aria-hidden="true"></span><span class="path-module">ΗΧΕΙΟ</span></div>
+          <p class="path-caption">Ο oscillator παράγει το σήμα. Το ηχείο το μετατρέπει σε ήχο.</p>
+        </div>
+      </div>
+    </section>
+    <section id="learn" class="learn" aria-labelledby="learn-title">
+      <div class="section-heading"><p class="eyebrow">ΜΑΘΑΙΝΟΥΜΕ ΠΑΙΖΟΝΤΑΣ</p><h2 id="learn-title">Τρία πράγματα. Αμέτρητοι ήχοι.</h2><p>Πάτησε ένα πείραμα και μετά «Έναρξη ήχου». Κάθε πείραμα ξεκινά χωρίς ήχο.</p></div>
+      <div class="lessons">
+        <article><span class="lesson-symbol" aria-hidden="true">f</span><h3>Συχνότητα = ύψος</h3><p>Στα 440 Hz το σήμα επαναλαμβάνεται 440 φορές το δευτερόλεπτο. Διπλασίασέ τα: ακούς μία οκτάβα ψηλότερα και βλέπεις διπλάσιους κύκλους.</p><button class="experiment" data-experiment="frequency" type="button">Δοκίμασε 440 → 880 Hz</button></article>
+        <article><span class="lesson-symbol" aria-hidden="true">A</span><h3>Πλάτος = μέγεθος</h3><p>Χαμήλωσε το πλάτος. Το κύμα γίνεται μικρότερο και ο ήχος πιο σιγανός. Οι κύκλοι του παραμένουν ίδιοι: η συχνότητα δεν αλλάζει.</p><button class="experiment" data-experiment="amplitude" type="button">Δοκίμασε 25% → 10%</button></article>
+        <article><span class="lesson-symbol wave-symbol" aria-hidden="true">∿</span><h3>Μορφή = ηχόχρωμα</h3><p>Κράτησε ίδια συχνότητα και πλάτος. Άλλαξε από sine σε sawtooth: οι επιπλέον αρμονικές αλλάζουν τον χαρακτήρα και την αντιληπτή ένταση.</p><button class="experiment" data-experiment="waveform" type="button">Δοκίμασε sine → sawtooth</button></article>
+      </div>
+      <p id="experiment-status" class="experiment-status" role="status">Μία αλλαγή τη φορά, για να ξεχωρίζεις τι ακούς.</p>
+    </section>
+    <details class="explanation"><summary>Τι σημαίνει VCO και τι προσομοιώνουμε εδώ;</summary><div><p>VCO σημαίνει Voltage Controlled Oscillator: ταλαντωτής του οποίου η συχνότητα ελέγχεται από ηλεκτρική τάση. Εδώ ορίζεις απευθείας τη συχνότητα με τα χειριστήρια. Δεν έχουμε ακόμη είσοδο τάσης ελέγχου ή patching.</p><p>Για ένα ιδανικό ημιτονοειδές σήμα: <code>x(t) = A · sin(2πft)</code>. Το <strong>f</strong> είναι η συχνότητα σε Hz, το <strong>A</strong> το πλάτος και το <strong>t</strong> ο χρόνος σε δευτερόλεπτα. Το πλάτος εδώ είναι αδιάστατο, δεν είναι μετρημένη τάση σε volt.</p><p>Το Web Audio δημιουργεί τον ψηφιακό τόνο. Οι μη ημιτονοειδείς κυματομορφές περιορίζονται από το εύρος ζώνης του ψηφιακού συστήματος· οι ακμές τους στον παλμογράφο μπορεί να φαίνονται στρογγυλεμένες.</p></div></details>
+    <footer><p><strong>Synthi100</strong> · Ένα ανοιχτό εργαστήριο σύνθεσης ήχου.</p><p>Εκπαιδευτικό πρωτότυπο για σταδιακή εξερεύνηση στο πλαίσιο του SYNTHESIS WP3.<br>Δεν έχει βαθμονομηθεί ως προς το αθηναϊκό Synthi 100.</p><a href="https://github.com/GeorgeKazakis/Synthi100">Κώδικας & επόμενα βήματα στο GitHub</a></footer>
+  </main>
+</body>
+</html>
