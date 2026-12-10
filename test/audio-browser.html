@@ -203,5 +203,42 @@ await check('disabling cutoff modulation keeps the same filtered sound regardles
   let difference = 0;for (let i = 0; i < a.after.length; i++) difference = Math.max(difference, Math.abs(a.after[i] - b.after[i]));
   assert(difference < 1e-6, `Static comparison changed: ${difference}`);
 });
+const bankSweepEnvelope = { ...defaultModuleSettings('env1'), delay: 0.25, attack: 0.25, on: 0.5, decay: 0.4 };
+const bankSweepFilter = { ...defaultModuleSettings('lp1'), cutoff: 500, envelopePeak: 5000, resonance: 20, envelope: 'env1' };
+const bankSaw = { ...defaultSettings(1), waveform: 'sawtooth' };
+let bankSweepAudio;
+await check('a workshop filter-only envelope brightens the saw and then restores its base-filter sound', async () => {
+  bankSweepAudio = await render([bankSaw, bankSweepFilter], 2, [bankSweepEnvelope]);
+  const closed = amplitudeAt(bankSweepAudio, 1320, 0.05, 0.15) / amplitudeAt(bankSweepAudio, 440, 0.05, 0.15);
+  const open = amplitudeAt(bankSweepAudio, 1320, 0.65) / amplitudeAt(bankSweepAudio, 440, 0.65);
+  assert(open > closed * 3, `No cutoff movement: ${closed} → ${open}`);
+  const fixed = await render([bankSaw, { ...bankSweepFilter, envelope: null }], 2);
+  let error = 0, peak = 0;
+  for (let i = 76800; i < fixed.length; i++) { error = Math.max(error, Math.abs(bankSweepAudio[i] - fixed[i]));peak = Math.max(peak, Math.abs(bankSweepAudio[i])); }
+  assert(error < 3e-6 && peak > 0.01, `Did not return to audible base-filter output: ${error}, ${peak}`);
+});
+await check('one real envelope drives filter cutoff and VCA gain simultaneously without mixing CV into audio', async () => {
+  const filtered = bankSweepAudio ?? await render([bankSaw, bankSweepFilter], 2, [bankSweepEnvelope]);
+  const shaped = await render([bankSaw, bankSweepFilter, { ...defaultModuleSettings('vca1'), envelope: 'env1' }], 2, [bankSweepEnvelope]);
+  let error = 0;
+  for (let i = 4800; i < shaped.length; i++) error = Math.max(error, Math.abs(shaped[i] - filtered[i] * envelopeLevel(i / 48000, bankSweepEnvelope)));
+  assert(error < 2e-5, `Shared cutoff/gain control error: ${error}`);
+});
+await check('a high-pass cutoff envelope removes more low-frequency energy as cutoff rises', async () => {
+  const samples = await render([bankSaw, { ...bankSweepFilter, id: 'hp1', cutoff: 100, envelopePeak: 2000 }], 2, [bankSweepEnvelope]);
+  const low = amplitudeAt(samples, 440, 0.05, 0.15), high = amplitudeAt(samples, 440, 0.65);
+  assert(high < low * 0.15, `HP cutoff did not attenuate the fundamental: ${low} → ${high}`);
+});
+await check('bypassing an envelope-controlled filter restores exact dry audio while its envelope runs', async () => {
+  const dry = await render([bankSaw], 2);
+  const bypass = await render([bankSaw, { ...bankSweepFilter, enabled: false }], 2, [bankSweepEnvelope]);
+  let error = 0;for (let i = 0; i < dry.length; i++) error = Math.max(error, Math.abs(dry[i] - bypass[i]));
+  assert(error < 1e-6, `Envelope changed the bypass signal: ${error}`);
+});
+await check('all eight filters can share cutoff CV at maximum resonance with finite conservative output', async () => {
+  const samples = await render([bankSaw, ...FILTERS.map(spec => ({ ...defaultModuleSettings(spec.id), cutoff: 440, envelopePeak: 5000, resonance: 100, envelope: 'env1' }))], 2, [bankSweepEnvelope]);
+  let peak = 0;for (const value of samples) { assert(Number.isFinite(value), 'Non-finite swept filter sample');peak = Math.max(peak, Math.abs(value)); }
+  assert(peak > 0.001 && peak < 0.2, `Unexpected swept-filter peak ${peak}`);
+});
 document.querySelector('#status').textContent = failures ? `${failures} checks failed` : `${results.children.length} checks passed`;
 </script></body></html>

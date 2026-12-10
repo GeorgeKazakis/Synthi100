@@ -29,8 +29,8 @@ export class ChainEngine {
     if (!Array.isArray(envelopeSettings) || envelopeSettings.length > 3) throw new RangeError('Διάλεξε έως 3 envelopes.');
     const controls = envelopeSettings.map(normalizeModuleSettings);
     if (controls.some(item => !isEnvelope(item.id)) || new Set(controls.map(item => item.id)).size !== controls.length) throw new RangeError('Κάθε envelope χρησιμοποιείται μία φορά.');
-    for (const item of settings.filter(item => isVCA(item.id))) {
-      if (item.envelope && !controls.some(source => source.id === item.envelope)) throw new RangeError('Πρόσθεσε πρώτα το envelope που ελέγχει το VCA.');
+    for (const item of settings.filter(item => isVCA(item.id) || isFilter(item.id))) {
+      if (item.envelope && !controls.some(source => source.id === item.envelope)) throw new RangeError('Πρόσθεσε πρώτα το envelope που ελέγχει τη μονάδα.');
     }
     const generation = ++this.generation;
     this.playing = false;
@@ -52,7 +52,7 @@ export class ChainEngine {
     try {
       for (const item of controls) this.envelopes.set(item.id, new TrapezoidEnvelope(this.context, item));
       for (const item of settings) {
-        if (isFilter(item.id)) this.filters.set(item.id, new IdealFilter(this.context, item));
+        if (isFilter(item.id)) this.filters.set(item.id, new IdealFilter(this.context, item, this.envelopes.get(item.envelope)));
         else if (isVCA(item.id)) this.vcas.set(item.id, new IdealVCA(this.context, item, this.envelopes.get(item.envelope)));
         else this.voices.set(item.id, new IdealVCO(this.context, item, oscillatorSpec(item.id)));
       }
@@ -90,8 +90,8 @@ export class ChainEngine {
 
   update(value) {
     const setting = normalizeModuleSettings(value);
-    const vca = this.vcas.get(setting.id);
-    if (vca && vca.settings.envelope !== setting.envelope) { this.stop();return; }
+    const vca = this.vcas.get(setting.id), filter = this.filters.get(setting.id);
+    if ((vca ?? filter) && (vca ?? filter).settings.envelope !== setting.envelope) { this.stop();return; }
     this.voices.get(setting.id)?.setParameters(setting);
     this.filters.get(setting.id)?.setParameters(setting);
     vca?.setParameters(setting);this.envelopes.get(setting.id)?.setParameters(setting);
@@ -122,10 +122,16 @@ export class ChainEngine {
   readModulation() { return this.playing ? this.readOscillator(this.outputId) : null; }
   get controlSource() { return this.links.at(-1) ?? null; }
   readEnvelope(id) { return this.playing ? this.envelopes.get(id)?.readControl() ?? null : null; }
+  readFilter(id) {
+    const filter = this.playing ? this.filters.get(id) : null;
+    if (!filter) return null;
+    const cv = this.readEnvelope(filter.settings.envelope)?.level ?? 0;
+    return { cv, cutoff: filter.filter.frequency.value * 2 ** (cv * (filter.control?.gain.value ?? 0) / 1200), enabled: filter.settings.enabled };
+  }
   triggerEnvelope(id) { if (this.playing) this.envelopes.get(id)?.trigger(); }
   triggerEnvelopes() {
     if (!this.playing) return;
-    for (const [id, source] of this.envelopes) if (this.chain.some(item => isVCA(item.id) && item.envelope === id)) source.trigger();
+    for (const [id, source] of this.envelopes) if (this.chain.some(item => (isVCA(item.id) || isFilter(item.id)) && item.envelope === id)) source.trigger();
   }
 
   mute() {

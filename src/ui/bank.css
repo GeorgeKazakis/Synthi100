@@ -9,7 +9,7 @@
 .envelope-rack>.chain-list{margin-top:14px}
 .bank-trigger{margin-top:18px}
 .bank-select-label{display:block;font-size:15px;margin-top:24px}
-#vca-envelope{display:block;width:100%;max-width:100%;min-width:0;background:#141e17;color:var(--text);border:1px solid #536447;border-radius:4px;padding:12px;font:inherit;margin-top:10px}
+#vca-envelope,#filter-envelope{display:block;width:100%;max-width:100%;min-width:0;background:#141e17;color:var(--text);border:1px solid #536447;border-radius:4px;padding:12px;font:inherit;margin-top:10px}
 .bank-env-curve{margin-top:24px;height:170px}
 .bank-env-readout{font:14px ui-monospace,Consolas,monospace;color:var(--orange);line-height:1.8;overflow-wrap:anywhere}
 .patch-heading{flex-wrap:wrap}
