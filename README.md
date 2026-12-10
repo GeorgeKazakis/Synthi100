@@ -6,6 +6,8 @@ A small browser sound lab: learn synthesis by hearing and seeing one module at a
 
 [Open the two original examples](https://georgekazakis.github.io/Synthi100/examples.html)
 
+[Try the oscillator + low-pass example](https://georgekazakis.github.io/Synthi100/examples.html#filter-example)
+
 An educational prototype for incremental exploration in the context of SYNTHESIS WP3. **It is not yet calibrated to the Athens Synthi 100, is not a validated digital twin, and does not claim to reproduce its circuitry or sound.** This repository contains only the standalone demonstrator and general educational material; no confidential proposal documents, partner discussions, budgets, recordings, or measurement data are included.
 
 ## Build a chain with the twelve oscillators
@@ -58,6 +60,18 @@ Pitch modulation runs in the Web Audio graph, independently of drawing speed. Th
 
 The scope always shows a **10 ms** time window and a fixed amplitude scale. When stopped it is an explicitly labelled mathematical preview. When playing it reads the actual `AnalyserNode` signal after the amplitude control and before the output attenuation. The preview has ideal edges; the browser's band-limited digital waveforms may have rounded edges and overshoot. The scope is a teaching aid, not calibrated measurement equipment.
 
+## Oscillator + low-pass example
+
+The Examples page also has a third, independent lesson: a fixed 440 Hz sawtooth at 25% source amplitude routed through a low-pass filter. The original two lessons remain intact. Starting either lesson stops the other, so their sounds do not overlap; presets and bypass never start audio.
+
+Start **Άκουσε το φίλτρο** (listen to the filter), compare **5,000 Hz** and **700 Hz**, and switch **Ενεργό φίλτρο** off for bypass. Cutoff ranges from 50 to 12,000 Hz on a logarithmic slider. Resonance has a bounded educational 0–100% control. The oscillator settings stay fixed while the filter settings change. The filter can also change loudness, especially below the 440 Hz fundamental or when resonance is raised.
+
+The two scopes show actual audio before and after the filter, at the same fixed amplitude scale and 10 ms time window. They are shown only while this example plays. The after scope becomes the dry output in bypass. Each trace uses its own rising-zero-crossing trigger, so this view compares waveform shape and amplitude, not absolute phase delay.
+
+This example uses a standard Web Audio `BiquadFilterNode` low-pass (two poles / 12 dB per octave), **not the original Synthi 100 filter circuit or Response behaviour**. Web Audio low/high-pass `Q` is in dB; the resonance slider maps from approximately −3.01 dB (Q≈0.707) to +11.99 dB (Q≈3.98). Dry/wet gain changes and parameter changes are smoothed. The fixed source attenuation and conservative master gain are retained. Filters have not yet been added as nodes in the main twelve-oscillator chain builder.
+
+Audio path: `fixed IdealVCO → before analyser → (dry gain OR low-pass → wet gain) → after analyser → master gain → speakers`. Both branches remain connected; complementary gains implement smooth bypass. All per-playback nodes disconnect when the source ends.
+
 ## Run locally
 
 No package installation or build step. Requires Node.js 20+ for the optional local server and tests.
@@ -82,15 +96,18 @@ examples.html          The two original single-oscillator and LFO → VCO lesson
 styles.css             Responsive instrument panel
 src/bank-app.js        Catalogue/chain/editor state and interactions
 src/app.js             Original examples' state and interactions
+src/filter-app.js      Fixed oscillator + filter lesson and playback coordination
 src/audio/vco.js       IdealVCO module and AudioEngine
 src/audio/catalog.js   Twelve IDs, waveform families, nominal ranges, validation
 src/audio/chain-engine.js  Ordered CV graph and playback lifecycle
 src/audio/lfo.js       Sine LFO, normalized CV, and pitch mapping
+src/audio/filter-example.js  Low-pass lesson graph and smooth dry/wet bypass
 src/ui/scope.js        Canvas scope: preview and live analyser samples
 src/ui/control-monitor.js  Last-link CV trace for slow and audio-rate sources
 src/ui/bank.css        Catalogue and chain-builder layout
 src/ui/lfo-monitor.js  Four-second LFO trace and sampled pitch readout
 src/ui/lfo.css         LFO panel layout
+src/ui/filter.css      Filter lesson layout
 tools/serve.mjs        Dependency-free development server
 test/vco.test.js       Audio behavior tests (Node built-in runner)
 ```
@@ -107,7 +124,7 @@ The master gain is capped at **0.18** of digital full-scale gain, with 25 ms sta
 
 ## Next modules, as we learn
 
-Add a filter, an envelope/VCA, then more patch connections when we can explain what each connection does. Validate each step by listening and by checking its signal. Any later instrument-specific emulator needs verified schematics, provenance-cleared measurements, parameter identification, and comparisons against the actual Athens instrument. Keep those claims separate from ideal educational modules.
+Extend filter patching beyond the fixed lesson, add an envelope/VCA, then more connections when we can explain what each does. Validate each step by listening and by checking its signal. Any later instrument-specific emulator needs verified schematics, provenance-cleared measurements, parameter identification, and comparisons against the actual Athens instrument. Keep those claims separate from ideal educational modules.
 
 ## GitHub Pages
 
@@ -119,6 +136,7 @@ This is a static site with relative paths and `.nojekyll`. In repository **Setti
 - [MDN: Web Audio API](https://developer.mozilla.org/en-US/docs/Web/API/Web_Audio_API)
 - [MDN: Connecting an AudioNode to an AudioParam](https://developer.mozilla.org/en-US/docs/Web/API/AudioNode/connect)
 - [MDN: OscillatorNode detune in cents](https://developer.mozilla.org/en-US/docs/Web/API/OscillatorNode/detune)
+- [MDN: BiquadFilterNode](https://developer.mozilla.org/en-US/docs/Web/API/BiquadFilterNode)
 - [GitHub: Creating a Pages site](https://docs.github.com/en/pages/getting-started-with-github-pages/creating-a-github-pages-site)
 
 No third-party images, fonts, libraries, or analytics are loaded. Educational text, diagrams, and waveform icons are part of this source. An open-source license has not yet been selected; public visibility alone does not grant a general reuse license.

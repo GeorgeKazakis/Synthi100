@@ -2,6 +2,7 @@
 <html lang="en"><meta charset="utf-8"><title>Synthi100 offline audio checks</title><body><h1>Offline Web Audio checks</h1><p>These checks render into memory without playing through speakers.</p><ol id="results"></ol><p id="status" role="status">Running…</p><script type="module">
 import { ChainEngine } from '../src/audio/chain-engine.js';
 import { defaultSettings } from '../src/audio/catalog.js';
+import { FilterExampleEngine } from '../src/audio/filter-example.js';
 const results = document.querySelector('#results');
 let failures = 0;
 async function check(name, run) {
@@ -10,14 +11,32 @@ async function check(name, run) {
   catch (error) { failures++;row.textContent = `FAIL: ${name}: ${error.message}`; }
 }
 function assert(value, message) { if (!value) throw new Error(message); }
-async function render(chain, seconds = 4) {
+function makeOffline(seconds) {
   const offline = new OfflineAudioContext(1, 48000 * seconds, 48000);
   // Real Web Audio nodes, with only the playback-context lifecycle adapted for offline use.
   const context = { destination: offline.destination, sampleRate: offline.sampleRate,
     state: 'running', get currentTime() { return offline.currentTime; }, resume: async () => {} };
-  for (const method of ['createOscillator', 'createAnalyser', 'createGain', 'createWaveShaper']) context[method] = offline[method].bind(offline);
+  for (const method of ['createOscillator', 'createAnalyser', 'createGain', 'createWaveShaper', 'createBiquadFilter']) context[method] = offline[method].bind(offline);
+  return { offline, context };
+}
+async function render(chain, seconds = 4) {
+  const { offline, context } = makeOffline(seconds);
   const engine = new ChainEngine(() => context);await engine.start(chain);
   const buffer = await offline.startRendering();return buffer.getChannelData(0);
+}
+async function renderFilter(settings) {
+  const { offline, context } = makeOffline(2);
+  const engine = new FilterExampleEngine(() => context);await engine.start(settings);
+  return (await offline.startRendering()).getChannelData(0);
+}
+function harmonic(samples, hz) {
+  let real = 0, imaginary = 0;
+  const start = 14400, count = 24000;
+  for (let i = start; i < start + count; i++) {
+    const phase = 2 * Math.PI * hz * i / 48000;
+    real += samples[i] * Math.cos(phase);imaginary += samples[i] * Math.sin(phase);
+  }
+  return 2 * Math.hypot(real, imaginary) / count;
 }
 function pitch(samples, start, duration = 0.1) {
   let crossings = 0;
@@ -45,5 +64,19 @@ await check('all twelve real oscillators render finite output through eleven CV 
   let peak = 0;for (const value of samples) { assert(Number.isFinite(value), 'Non-finite audio sample');peak = Math.max(peak, Math.abs(value)); }
   assert(peak > 0.01 && peak < 0.06, `Unexpected final output peak: ${peak}`);
 });
-document.querySelector('#status').textContent = failures ? `${failures} checks failed` : '4 checks passed';
+await check('a 700 Hz low-pass attenuates upper saw harmonics while preserving the 440 Hz pitch', async () => {
+  const bright = await renderFilter({ cutoff: 5000, resonance: 0, enabled: true });
+  const dark = await renderFilter({ cutoff: 700, resonance: 0, enabled: true });
+  const brightRatio = harmonic(bright, 1320) / harmonic(bright, 440);
+  const darkRatio = harmonic(dark, 1320) / harmonic(dark, 440);
+  assert(darkRatio < brightRatio * 0.5, 'The third harmonic was not sufficiently reduced');
+  assert(Math.abs(pitch(dark, 0.4, 0.5) - 440) <= 4, 'Filtering changed the fundamental pitch');
+});
+await check('bypass produces the same dry audio regardless of filter settings', async () => {
+  const first = await renderFilter({ cutoff: 50, resonance: 100, enabled: false });
+  const second = await renderFilter({ cutoff: 12000, resonance: 0, enabled: false });
+  let difference = 0;for (let i = 0; i < first.length; i++) difference = Math.max(difference, Math.abs(first[i] - second[i]));
+  assert(difference < 1e-6, `Bypass differs: ${difference}`);
+});
+document.querySelector('#status').textContent = failures ? `${failures} checks failed` : '6 checks passed';
 </script></body></html>

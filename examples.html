@@ -4,12 +4,14 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#101513">
-  <meta name="description" content="Ένα διαδραστικό εργαστήριο σύνθεσης ήχου. Άκου έναν VCO και δες πώς ένας δεύτερος oscillator, ο LFO, ελέγχει τη συχνότητά του.">
+  <meta name="description" content="Τρία απλά παραδείγματα σύνθεσης ήχου: oscillator, LFO που ελέγχει συχνότητα και oscillator με φίλτρο low-pass.">
   <title>Synthi100 · Απλά παραδείγματα</title>
   <link rel="icon" href="./favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="./styles.css">
   <link rel="stylesheet" href="./src/ui/lfo.css">
+  <link rel="stylesheet" href="./src/ui/filter.css">
   <script type="module" src="./src/app.js"></script>
+  <script type="module" src="./src/filter-app.js"></script>
 </head>
 <body>
   <header class="topbar wrap">
@@ -20,7 +22,7 @@
     <section class="intro" aria-labelledby="page-title">
       <p class="eyebrow">ΤΑ ΠΡΩΤΑ ΜΑΣ ΠΑΡΑΔΕΙΓΜΑΤΑ</p>
       <h1 id="page-title">Ο ήχος ξεκινά<br>από μια <em>ταλάντωση.</em></h1>
-      <p class="lede">Δύο απλά βήματα: ένας ιδανικός oscillator μόνος του και ένας LFO που τον ελέγχει. Τα αρχικά παραδείγματα παραμένουν εδώ, με τα δικά τους απλοποιημένα εύρη.</p><p><a href="./">Άνοιξε το εργαστήριο των 12 oscillators</a></p>
+      <p class="lede">Τρία απλά βήματα: ένας oscillator μόνος του, ένας LFO που τον ελέγχει και ένας oscillator με φίλτρο. Τα δύο αρχικά παραδείγματα παραμένουν εδώ.</p><nav class="examples-jumps" aria-label="Παραδείγματα"><a href="#module-title">Ένας oscillator</a><a href="#lfo-module">LFO και VCO</a><a href="#filter-example">Oscillator και φίλτρο</a></nav><p><a href="./">Άνοιξε το εργαστήριο των 12 oscillators</a></p>
     </section>
     <section class="instrument" aria-labelledby="module-title">
       <div class="panel-heading"><div><p class="eyebrow">Η ΠΗΓΗ ΤΟΥ ΗΧΟΥ</p><h2 id="module-title">Oscillator 1 <span>VCO</span></h2></div><span class="tag">Ιδανικό μοντέλο</span></div>
@@ -94,6 +96,22 @@
           <p class="lfo-model-note">Το CV εδώ είναι εκπαιδευτικό και αδιάστατο. Το βάθος ορίζει την επίδρασή του σε ημιτόνια· δεν είναι βαθμονομημένη τάση σε Volt του Synthi 100.</p>
         </div>
       </div>
+    </section>
+    <section class="instrument filter-example" id="filter-example" aria-labelledby="filter-title">
+      <div class="panel-heading"><div><p class="eyebrow">ΤΟ ΣΗΜΑ ΠΕΡΝΑ ΜΕΣΑ ΑΠΟ ΤΟ ΦΙΛΤΡΟ</p><h2 id="filter-title">Oscillator + φίλτρο</h2></div><span class="tag">Low-pass · ιδανικό μοντέλο</span></div>
+      <div class="workbench"><div class="controls">
+        <p class="filter-source">Σταθερή πηγή για να ξεχωρίζει η επίδραση του φίλτρου:<strong>Sawtooth · 440 Hz</strong>Πλάτος πηγής 25% · ο oscillator παραμένει ίδιος.</p>
+        <label class="filter-toggle"><input id="filter-enabled" type="checkbox" checked><span>Ενεργό φίλτρο<small>Κλείσε το για bypass: ακούς την ίδια πηγή χωρίς φιλτράρισμα.</small></span></label>
+        <div class="parameter"><div class="parameter-heading"><label for="filter-cutoff">Συχνότητα αποκοπής <span>Cutoff</span></label><output id="filter-cutoff-value" for="filter-cutoff">5.000 Hz</output></div><input id="filter-cutoff" type="range" min="0" max="1000" value="840" aria-describedby="filter-cutoff-help"><div class="range-labels"><span>50 Hz · κλειστό</span><span>12.000 Hz · ανοιχτό</span></div><p id="filter-cutoff-help" class="hint">Κατεβάζοντας το cutoff εξασθενείς τις υψηλές αρμονικές. Κάτω από τα 440 Hz μειώνεται έντονα και η θεμελιώδης.</p></div>
+        <div class="parameter"><div class="parameter-heading"><label for="filter-resonance">Συντονισμός <span>Resonance</span></label><output id="filter-resonance-value" for="filter-resonance">0%</output></div><input id="filter-resonance" type="range" min="0" max="100" value="0" aria-describedby="filter-resonance-help"><div class="range-labels"><span>0% · ήπιο</span><span>100% · έντονο</span></div><p id="filter-resonance-help" class="hint">Τονίζει την περιοχή γύρω από το cutoff. Άφησέ το πρώτα στο 0% και άκου την αλλαγή μόνο από το cutoff.</p></div>
+        <div class="filter-presets"><button class="experiment" data-filter-preset="bright" type="button">Ανοιχτό · 5.000 Hz</button><button class="experiment" data-filter-preset="dark" type="button">Πιο σκοτεινό · 700 Hz</button></div>
+        <div class="transport"><button id="filter-start" class="primary" type="button"><span aria-hidden="true">▶</span> Άκουσε το φίλτρο</button><button id="filter-stop" class="secondary" type="button" disabled><span aria-hidden="true">■</span> Διακοπή</button></div><p id="filter-status" class="hint" role="status">Ο ήχος του φίλτρου είναι κλειστός.</p>
+      </div><div class="scope-section filter-vis">
+        <div class="filter-route" id="filter-route" aria-label="Διαδρομή ήχου: oscillator, low-pass φίλτρο, ηχείο"><span>OSC · 440 Hz</span><span aria-hidden="true"></span><span>LOW-PASS</span><span aria-hidden="true"></span><span>ΗΧΕΙΟ</span></div><p id="filter-state" class="filter-state">LOW-PASS ΕΝΕΡΓΟ</p>
+        <div class="filter-idle" id="filter-idle"><strong>Άκου τη διαφορά, δες το σήμα.</strong>Πάτησε «Άκουσε το φίλτρο» για πραγματικά δείγματα πριν και μετά το low-pass. Οι δύο παλμογράφοι έχουν ίδια κλίμακα.</div>
+        <div id="filter-live" hidden><div class="scope-heading"><span>ΠΡΙΝ ΤΟ ΦΙΛΤΡΟ</span><span>ΠΡΑΓΜΑΤΙΚΟ ΣΗΜΑ · 10 ms</span></div><div class="scope-display"><canvas id="filter-before" role="img" aria-label="Αρχικό sawtooth 440 Hz, πριν από το φίλτρο.">Σήμα πριν το φίλτρο.</canvas><span class="scope-axis top">+1</span><span class="scope-axis middle">0</span><span class="scope-axis bottom">−1</span><div class="scope-time"><span>0 ms</span><span>5 ms</span><span>10 ms</span></div></div><div class="scope-heading after-heading"><span id="filter-after-label">ΜΕΤΑ ΤΟ LOW-PASS</span><span>ΠΡΑΓΜΑΤΙΚΟ ΣΗΜΑ · 10 ms</span></div><div class="scope-display"><canvas id="filter-after" role="img" aria-label="Σήμα μετά το φίλτρο.">Σήμα μετά το φίλτρο.</canvas><span class="scope-axis top">+1</span><span class="scope-axis middle">0</span><span class="scope-axis bottom">−1</span><div class="scope-time"><span>0 ms</span><span>5 ms</span><span>10 ms</span></div></div></div>
+        <p class="filter-explanation">Ξεκίνα στα 5.000 Hz και σύγκρινε με τα 700 Hz. Η κυματομορφή γίνεται πιο ομαλή και ο ήχος πιο σκοτεινός. Οι ρυθμίσεις της πηγής μένουν ίδιες· το φίλτρο μπορεί να αλλάξει και την ένταση.</p><p class="filter-model-note">Εκπαιδευτικό ψηφιακό low-pass. Δεν εξομοιώνει ακόμη το αναλογικό κύκλωμα ή το Response του Synthi 100. Τα presets αλλάζουν μόνο τις ρυθμίσεις· ο ήχος ξεκινά με πάτημα. Παίζει ένα παράδειγμα κάθε φορά.</p>
+      </div></div>
     </section>
     <section id="learn" class="learn" aria-labelledby="learn-title">
       <div class="section-heading"><p class="eyebrow">ΜΑΘΑΙΝΟΥΜΕ ΠΑΙΖΟΝΤΑΣ</p><h2 id="learn-title">Τρία πράγματα. Αμέτρητοι ήχοι.</h2><p>Πάτησε ένα πείραμα και μετά «Έναρξη ήχου». Κάθε πείραμα ξεκινά χωρίς ήχο.</p></div>

@@ -89,6 +89,7 @@ engine.onStateChange = playing => {
 
 async function startAudio() {
   if (starting || engine.playing) return;
+  document.dispatchEvent(new CustomEvent('synthi:play', { detail: 'oscillator' }));
   starting = true;
   $('audio-status').classList.remove('error');
   $('audio-status').textContent = 'Ενεργοποίηση ήχου…';
@@ -159,6 +160,7 @@ document.addEventListener('visibilitychange', () => {
   if (document.hidden) stop('Ο ήχος σταμάτησε επειδή άλλαξες καρτέλα.');
   else render();
 });
+document.addEventListener('synthi:play', event => { if (event.detail !== 'oscillator') stop(); });
 globalThis.addEventListener('pagehide', () => stop());
 globalThis.addEventListener('keydown', event => {
   if (event.key === 'Escape') stop();
