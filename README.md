@@ -1,6 +1,6 @@
 # Synthi100
 
-A small browser sound lab: learn synthesis by hearing and seeing one module at a time, with Greek explanations and familiar English synthesis terms. The main page now offers a **12-oscillator catalogue and an ordered frequency-control chain**. The original single-oscillator and LFO → VCO demonstrations remain together on a separate Examples page.
+A small browser sound lab: learn synthesis by hearing and seeing one module at a time, with Greek explanations and familiar English synthesis terms. The main page offers **12 oscillators, 8 filters, and an ordered audio/control chain**. The original single-oscillator, LFO → VCO, and oscillator → low-pass lessons remain on a separate Examples page.
 
 [Open the live sound lab](https://georgekazakis.github.io/Synthi100/)
 
@@ -10,7 +10,7 @@ A small browser sound lab: learn synthesis by hearing and seeing one module at a
 
 An educational prototype for incremental exploration in the context of SYNTHESIS WP3. **It is not yet calibrated to the Athens Synthi 100, is not a validated digital twin, and does not claim to reproduce its circuitry or sound.** This repository contains only the standalone demonstrator and general educational material; no confidential proposal documents, partner discussions, budgets, recordings, or measurement data are included.
 
-## Build a chain with the twelve oscillators
+## Build a chain with oscillators and filters
 
 The catalogue follows the nominal manual-frequency ranges and waveform families in the [EMS 1977 specification sheet, page 2](https://whitefiles.org/rwz/zxe/1977_synthi_100_sheet.pdf#page=2):
 
@@ -22,17 +22,23 @@ The catalogue follows the nominal manual-frequency ranges and waveform families 
 
 The real instrument has waveform-shaping facilities, including pulse and symmetry variations, and separate outputs. This prototype selects **one ideal waveform output per oscillator**; continuous Shape, sync, simultaneous outputs, and instrument-specific circuitry are not implemented. The original examples retain their intentionally simplified ranges and waveform choices, and are labelled as generic learning examples.
 
-1. Add any unit from the catalogue. It is inserted before the final audible unit; an empty chain's first unit becomes the output. Each of the 12 IDs can appear once.
-2. Select a unit's settings in the catalogue or chain. Adjust its base frequency, amplitude, and one of its own waveform choices. The numeric frequency field and logarithmic slider use that unit's nominal range.
-3. Use **Πριν / Μετά** (before/after) to reorder, or remove individual units. The last unit is always the only audio output. Earlier units control the pitch of the next one; their audio is not mixed into the speaker path.
-4. For each non-final unit, set control **Depth** (±0–12 semitones for normalized CV ±1), or disable that connection. Source amplitude scales the CV before depth. Bypass retains the source in the chain with zero outgoing control gain; it does not skip a unit or change the order.
-5. Press Start to listen. Adding, removing, clearing, reordering, or loading a preset stops playback. Parameter changes can be heard while playing. Nothing starts sound automatically.
+The eight main VCFs follow the same EMS specification: **four low-pass and four high-pass**, with nominal cutoff 5 Hz–20 kHz. The catalogue labels LP 1–4 and HP 1–4 identify teaching modules, not physical rack/socket numbering. These are separate from the instrument's octave filter bank, which is not included here.
 
-Presets: one oscillator `[1]`, LFO and sound `[10, 1]`, or a three-unit chain `[11, 10, 1]`. All twelve can also be arranged in a single chain. The permitted topology is a linear chain with no feedback, fan-out, mixers, or arbitrary matrix patching yet.
+1. Add an oscillator from the catalogue. It is inserted before the final sound-generating oscillator, leaving that source's downstream filters in place. If there is no source yet, it goes first. Each of the 20 module IDs can appear once.
+2. Add a filter. It appends to the audible path. Select it to adjust **cutoff** (numeric field or logarithmic slider), **resonance** (0–100%), or bypass. Each filter has independent settings and a fixed LP/HP type.
+3. Use **Πριν / Μετά** (before/after) to reorder, or remove individual units. The chain must start with an oscillator; an inline explanation disables Start if a filter is first. The last oscillator generates the audible signal, which passes through all filters after it.
+4. An earlier oscillator controls the next oscillator's pitch. Filters between them process the **CV**, not the audible output. Set outgoing control **Depth** on the source oscillator (±0–12 semitones for normalized CV ±1), or disable that connection. Source amplitude and intervening filters affect the CV before depth. Disabling control sets its gain to zero without changing the order.
+5. Press Start to listen. Adding, removing, clearing, reordering, or loading a preset stops playback. Parameter changes can be heard while playing. Nothing starts sound automatically. Filter bypass smoothly restores the incoming signal; it does not remove a module.
 
-The final link applies `frequency(t) = targetBaseHz × 2^(sourceCV(t) × depthSemitones / 12)`. Source CV is the actual waveform **after source amplitude**, limited to normalized ±1 to bound digital edge overshoot. Each incoming connection may modulate its receiving oscillator, which in turn generates the next CV waveform. This is audio-rate Web Audio processing, not animation-driven frequency updates. No physical volts-per-octave scaling is claimed. Modulation can extend instantaneous pitch outside the nominal **base** range.
+Presets: one oscillator `[1]`, LFO and sound `[10, 1]`, a three-oscillator chain `[11, 10, 1]`, saw → LP `[1, lp1]`, and saw → HP `[1, hp1]`. Both filter presets use the same 440 Hz saw and 700 Hz cutoff, so they can be compared directly. All twenty modules can coexist. The permitted topology is a linear chain with no feedback, fan-out, mixers, or arbitrary matrix patching yet.
 
-The upper scope reads the actual final audio signal in a 10 ms window. The lower scope reads the final CV link: a four-second history for a source base frequency up to 10 Hz, or a 10 ms trace for faster sources. The current-frequency readouts are inferred from the latest incoming CV sample and have display latency. While stopped, the mathematical previews use base frequencies without upstream modulation. Reduced-motion mode stops moving traces; manual changes still redraw. Very low output frequencies may not be heard as a pitched tone.
+For example, `Osc 10 → LP 1 → Osc 1 → HP 1` means LP 1 processes the control signal from Osc 10, which controls Osc 1's pitch; HP 1 processes Osc 1's audible output. Cutoff on a CV-path filter is in **Hz of the control signal**, not the carrier note: a high-pass at its minimum 5 Hz substantially removes a slow 0.5 Hz LFO.
+
+Each main-chain filter is a Web Audio `BiquadFilterNode` (two poles / 12 dB per octave), not a reproduction of the Synthi 100 circuit, Response control, self-oscillation, or measured voltage scaling. Resonance maps to Web Audio's low/high-pass `Q` in dB, approximately −3.01 to +11.99 dB (Q≈0.707–3.98). A per-filter wet gain compensates the resonant response peak: for linear Q above 1/√2, gain is `sqrt(1 − 1/(4Q²)) / Q`, otherwise 1. This keeps cascaded resonant filters conservative; the resonance peak is heard relative to the reduced passband level. It is an educational design choice, not authentic analogue behaviour. Cutoff, Q, and bypass gains are smoothed over 15 ms. Physical cutoff CV inputs are not patched separately in this version.
+
+The final control link applies `frequency(t) = targetBaseHz × 2^(sourceCV(t) × depthSemitones / 12)`. Source CV is the actual waveform **after source amplitude and intervening filters**, limited to normalized ±1 to bound digital edge overshoot. Each incoming connection may modulate its receiving oscillator, which in turn generates the next CV waveform. This is audio-rate Web Audio processing, not animation-driven frequency updates. No physical volts-per-octave scaling is claimed. Modulation can extend instantaneous pitch outside the nominal **base** range.
+
+The upper scope reads the actual audio after the final filters, in a 10 ms window. The lower scope reads the final CV link after its filters: a four-second history for a source base frequency up to 10 Hz, or a 10 ms trace for faster sources. Frequency readouts describe the sound-generating oscillator, inferred from its latest incoming CV sample with display latency; a filter may attenuate its fundamental. While stopped, unfiltered mathematical previews use base frequencies without upstream modulation. Paths with active filters show a flat trace and an explicit instruction to Start for real filtered samples. Reduced-motion mode stops moving traces; manual changes still redraw. Very low output frequencies may not be heard as a pitched tone.
 
 ## Play the original examples
 
@@ -68,7 +74,7 @@ Start **Άκουσε το φίλτρο** (listen to the filter), compare **5,000
 
 The two scopes show actual audio before and after the filter, at the same fixed amplitude scale and 10 ms time window. They are shown only while this example plays. The after scope becomes the dry output in bypass. Each trace uses its own rising-zero-crossing trigger, so this view compares waveform shape and amplitude, not absolute phase delay.
 
-This example uses a standard Web Audio `BiquadFilterNode` low-pass (two poles / 12 dB per octave), **not the original Synthi 100 filter circuit or Response behaviour**. Web Audio low/high-pass `Q` is in dB; the resonance slider maps from approximately −3.01 dB (Q≈0.707) to +11.99 dB (Q≈3.98). Dry/wet gain changes and parameter changes are smoothed. The fixed source attenuation and conservative master gain are retained. Filters have not yet been added as nodes in the main twelve-oscillator chain builder.
+This example uses a standard Web Audio `BiquadFilterNode` low-pass (two poles / 12 dB per octave), **not the original Synthi 100 filter circuit or Response behaviour**. Web Audio low/high-pass `Q` is in dB; the resonance slider maps from approximately −3.01 dB (Q≈0.707) to +11.99 dB (Q≈3.98). Dry/wet gain changes and parameter changes are smoothed. The fixed source attenuation and conservative master gain are retained. Unlike the new mixed-module workshop, this fixed lesson retains unity wet gain to show the resonance boost directly.
 
 Audio path: `fixed IdealVCO → before analyser → (dry gain OR low-pass → wet gain) → after analyser → master gain → speakers`. Both branches remain connected; complementary gains implement smooth bypass. All per-playback nodes disconnect when the source ends.
 
@@ -86,20 +92,21 @@ Open the printed `http://127.0.0.1:4173/` URL in a modern browser. Serve over HT
 node --test
 ```
 
-Tests cover the original examples plus catalogue families/ranges, duplicate/invalid chain rejection, all-12 routing, bypass, graph cleanup, start/stop races, restart, and master gain limiting using a small Web Audio test double. To check real Web Audio nodes without playing through speakers, open `http://127.0.0.1:4173/test/audio-browser.html` for the offline-render smoke checks. They do not replace listening on a real device.
+Tests cover the original examples plus catalogue families/ranges, duplicate/invalid chain rejection, all-20 routing, CV/audio filter placement, independent settings, bypass, graph cleanup, start/stop races, restart, and master gain limiting using a small Web Audio test double. To check real Web Audio nodes without playing through speakers, open `http://127.0.0.1:4173/test/audio-browser.html` for offline renders, including LP/HP spectral effects, CV filtering, exact bypass, and all eight filters in series at maximum resonance. They do not replace listening on a real device.
 
 ## Keep it simple
 
 ```text
-index.html             Twelve-oscillator catalogue, chain builder, and parameter editor
-examples.html          The two original single-oscillator and LFO → VCO lessons
+index.html             Twelve oscillators, eight filters, chain builder, parameter editor
+examples.html          Original VCO/LFO lessons and fixed oscillator → LP lesson
 styles.css             Responsive instrument panel
 src/bank-app.js        Catalogue/chain/editor state and interactions
 src/app.js             Original examples' state and interactions
 src/filter-app.js      Fixed oscillator + filter lesson and playback coordination
 src/audio/vco.js       IdealVCO module and AudioEngine
-src/audio/catalog.js   Twelve IDs, waveform families, nominal ranges, validation
-src/audio/chain-engine.js  Ordered CV graph and playback lifecycle
+src/audio/catalog.js   Twenty IDs, nominal ranges, types, route plan, validation
+src/audio/chain-engine.js  Ordered audio/CV graph and playback lifecycle
+src/audio/filter.js    Reusable LP/HP module, resonance compensation, smooth bypass
 src/audio/lfo.js       Sine LFO, normalized CV, and pitch mapping
 src/audio/filter-example.js  Low-pass lesson graph and smooth dry/wet bypass
 src/ui/scope.js        Canvas scope: preview and live analyser samples
@@ -114,17 +121,17 @@ test/vco.test.js       Audio behavior tests (Node built-in runner)
 
 The original examples' signal path: `IdealVCO (OscillatorNode → amplitude GainNode) → AnalyserNode → master GainNode → speakers`.
 
-The bank uses the same `IdealVCO` module with a catalogue-supplied frequency range. Each control edge connects `source output → normalized-CV limiter → analyser → depth gain in cents → target detune`. Only the final oscillator connects to the audio analyser and conservative master gain. All source and edge nodes are disconnected when their oscillators end.
+The bank uses the same `IdealVCO` module with a catalogue-supplied frequency range. Each control edge connects `source output → optional filters → normalized-CV limiter → analyser → depth gain in cents → target detune`. The final oscillator connects through any trailing filters to the audio analyser and conservative master gain. Each `IdealFilter` exposes an `input`, `output`, and cutoff/resonance AudioParams; parallel dry/wet paths implement bypass. Source and edge nodes disconnect when their oscillators end; filters disconnect after the final source has ended, allowing the stop fade to finish.
 
 Control path: `LFO OscillatorNode → AnalyserNode → depth GainNode (semitones × 100) → VCO detune AudioParam`. Bypass smoothly brings the depth gain to zero. Rate and depth changes are smoothed. Stop schedules both oscillators to end after the output fade, and disconnects their graphs when they end.
 
-`IdealVCO` exposes `output` and `inputs.frequency` / `inputs.detune` / `inputs.amplitude` AudioParams. The main lab builds linear control chains from the twelve catalogue IDs; the original Examples page keeps its explicit fixed two-module control patch. There is no arbitrary patch matrix, framework, backend, or physical V/oct calibration.
+`IdealVCO` exposes `output` and `inputs.frequency` / `inputs.detune` / `inputs.amplitude` AudioParams. The main lab builds linear audio/control chains from twenty catalogue IDs; the Examples page keeps its explicit fixed patches. There is no arbitrary patch matrix, framework, backend, or physical V/oct calibration.
 
 The master gain is capped at **0.18** of digital full-scale gain, with 25 ms start/stop ramps; default amplitude is 25%. Frequency and amplitude changes are smoothed. This is conservative output attenuation, not a guarantee of listening volume: browser, operating system, amplifier, headphones, and waveform all affect perceived loudness. Switching waveform can still produce a transient. Reduced-motion preference disables the moving scope trace; manual changes still redraw it.
 
 ## Next modules, as we learn
 
-Extend filter patching beyond the fixed lesson, add an envelope/VCA, then more connections when we can explain what each does. Validate each step by listening and by checking its signal. Any later instrument-specific emulator needs verified schematics, provenance-cleared measurements, parameter identification, and comparisons against the actual Athens instrument. Keep those claims separate from ideal educational modules.
+Add an envelope/VCA and filter-cutoff modulation, then more connections when we can explain what each does. Validate each step by listening and by checking its signal. Any later instrument-specific emulator needs verified schematics, provenance-cleared measurements, parameter identification, and comparisons against the actual Athens instrument. Keep those claims separate from ideal educational modules.
 
 ## GitHub Pages
 

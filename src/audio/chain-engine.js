@@ -1,5 +1,6 @@
 import { IdealVCO } from './vco.js';
-import { oscillatorSpec, validateChain, normalizeSettings } from './catalog.js';
+import { oscillatorSpec, validateChain, normalizeModuleSettings, isFilter, chainRoutes } from './catalog.js';
+import { IdealFilter } from './filter.js';
 
 export const MASTER_GAIN = 0.18;
 const FADE = 0.025;
@@ -13,6 +14,7 @@ export class ChainEngine {
     this.createContext = createContext;
     this.context = null;
     this.voices = new Map();
+    this.filters = new Map();
     this.links = [];
     this.chain = [];
     this.playing = false;
@@ -40,9 +42,19 @@ export class ChainEngine {
     if (this.context.state !== 'running') throw new Error('Ο ήχος δεν ενεργοποιήθηκε. Δοκίμασε ξανά Έναρξη.');
     this.chain = settings;
     try {
-      for (const item of settings) this.voices.set(item.id, new IdealVCO(this.context, item, oscillatorSpec(item.id)));
-      for (let i = 0; i < settings.length - 1; i++) {
-        const source = settings[i], target = settings[i + 1];
+      for (const item of settings) {
+        if (isFilter(item.id)) this.filters.set(item.id, new IdealFilter(this.context, item));
+        else this.voices.set(item.id, new IdealVCO(this.context, item, oscillatorSpec(item.id)));
+      }
+      const routes = chainRoutes(settings.map(item => item.id));
+      this.outputId = routes.at(-1).source;
+      for (const route of routes) {
+        const source = settings.find(item => item.id === route.source);
+        let output = this.voices.get(source.id).output;
+        for (const id of route.filters) {
+          const filter = this.filters.get(id);output.connect(filter.input);output = filter.output;
+        }
+        if (route.target === null) { output.connect(this.analyser);continue; }
         const limiter = this.context.createWaveShaper();
         // Keep normalized control in ±1, including digital square/saw edge overshoot.
         limiter.curve = new Float32Array([-1, 0, 1]);
@@ -50,12 +62,11 @@ export class ChainEngine {
         analyser.fftSize = 1024;
         const gain = this.context.createGain();
         gain.gain.setValueAtTime(source.enabled ? source.depth * 100 : 0, this.context.currentTime);
-        this.voices.get(source.id).output.connect(limiter);
+        output.connect(limiter);
         limiter.connect(analyser);analyser.connect(gain);
-        gain.connect(this.voices.get(target.id).inputs.detune);
-        this.links.push({ source: source.id, target: target.id, limiter, analyser, gain, samples: new Float32Array(1024) });
+        gain.connect(this.voices.get(route.target).inputs.detune);
+        this.links.push({ source: source.id, target: route.target, filters: route.filters, limiter, analyser, gain, samples: new Float32Array(1024) });
       }
-      this.voices.get(settings.at(-1).id).output.connect(this.analyser);
       const now = this.context.currentTime;
       this.master.gain.cancelScheduledValues(now);
       this.master.gain.setValueAtTime(0, now);
@@ -67,8 +78,9 @@ export class ChainEngine {
   }
 
   update(value) {
-    const setting = normalizeSettings(value);
+    const setting = normalizeModuleSettings(value);
     this.voices.get(setting.id)?.setParameters(setting);
+    this.filters.get(setting.id)?.setParameters(setting);
     const index = this.chain.findIndex(item => item.id === setting.id);
     if (index >= 0) this.chain[index] = setting;
     const link = this.links.find(item => item.source === setting.id);
@@ -93,7 +105,7 @@ export class ChainEngine {
     return { cv, semitones, frequency: voice.oscillator.frequency.value * 2 ** (semitones / 12), time: this.context.currentTime };
   }
 
-  readModulation() { return this.playing ? this.readOscillator(this.chain.at(-1).id) : null; }
+  readModulation() { return this.playing ? this.readOscillator(this.outputId) : null; }
   get controlSource() { return this.links.at(-1) ?? null; }
 
   mute() {
@@ -102,11 +114,15 @@ export class ChainEngine {
     if (gain.cancelAndHoldAtTime) gain.cancelAndHoldAtTime(now);
     else { const value = gain.value;gain.cancelScheduledValues(now);gain.setValueAtTime(value, now); }
     gain.linearRampToValueAtTime(0, now + FADE);
-    const voices = this.voices, links = this.links;
-    this.voices = new Map();this.links = [];
+    const voices = this.voices, links = this.links, filters = this.filters;
+    this.voices = new Map();this.links = [];this.filters = new Map();
+    let remaining = voices.size;
+    const disposeFilters = () => { for (const filter of filters.values()) filter.dispose(); };
+    if (!remaining) disposeFilters();
     for (const [id, voice] of voices) {
       voice.oscillator.onended = () => {
         voice.dispose();
+        if (--remaining === 0) disposeFilters();
         for (const link of links.filter(item => item.source === id)) {
           link.limiter.disconnect();link.analyser.disconnect();link.gain.disconnect();
         }

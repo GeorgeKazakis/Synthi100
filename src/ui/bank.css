@@ -2,6 +2,11 @@
 .bank-page .lede{max-width:780px}
 .bank-page .topbar nav a[aria-current=page]{color:var(--green)}
 .bank-catalog{border:1px solid var(--line);border-radius:10px;padding:24px;background:var(--panel)}
+.filter-catalog{margin-top:18px}
+.filter-item .catalog-name>span{color:#9bc9e0}
+.filter-route{border-left:2px solid #9bc9e0;padding-left:14px;color:#c3dfec;font-size:14px;line-height:1.8}
+.chain-role{overflow-wrap:anywhere;line-height:1.6}
+.bank-scopes .scope-heading>span{overflow-wrap:anywhere;min-width:0}
 .bank-catalog summary{cursor:pointer;font-size:21px;font-weight:500;line-height:1.6}
 .bank-catalog summary small{display:inline-block;margin-left:20px;font-size:13px;font-weight:400;color:var(--muted)}
 .catalog-intro{font-size:15px;color:var(--muted);max-width:850px;margin:12px 0 20px}

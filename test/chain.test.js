@@ -1,7 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { OSCILLATORS, defaultSettings, normalizeSettings, validateChain, frequencyAtCV } from '../src/audio/catalog.js';
+import { OSCILLATORS, FILTERS, MODULES, defaultSettings, normalizeSettings, validateChain, frequencyAtCV, defaultModuleSettings, normalizeModuleSettings } from '../src/audio/catalog.js';
 import { ChainEngine, MASTER_GAIN } from '../src/audio/chain-engine.js';
+import { resonanceGain } from '../src/audio/filter.js';
 
 class Param {
   constructor(value = 0) { this.value = value; }
@@ -12,7 +13,7 @@ class Param {
   linearRampToValueAtTime(value) { this.value = value; }
 }
 class Node {
-  constructor() { this.connections = [];this.frequency = new Param();this.detune = new Param();this.gain = new Param();this.sample = 0;this.stopTimes = []; }
+  constructor() { this.connections = [];this.frequency = new Param();this.detune = new Param();this.Q = new Param();this.gain = new Param();this.sample = 0;this.stopTimes = []; }
   connect(node) { this.connections.push(node);return node; }
   disconnect() { this.connections = []; }
   start() { this.started = true; }
@@ -25,6 +26,7 @@ class Context {
   createGain() { return new Node(); }
   createAnalyser() { return new Node(); }
   createWaveShaper() { return new Node(); }
+  createBiquadFilter() { return new Node(); }
   async resume() { this.state = 'running'; }
 }
 
@@ -124,4 +126,52 @@ test('browser suspension stops all oscillators and returning never autoplays', a
   context.state = 'suspended';context.onstatechange();
   assert.equal(engine.playing, false);assert.equal(engine.voices.size, 0);
   context.state = 'running';context.onstatechange();assert.equal(engine.playing, false);
+});
+
+test('eight fixed filter types have independent bounded settings and require an upstream source', () => {
+  assert.equal(FILTERS.length, 8);
+  assert.equal(FILTERS.filter(item => item.type === 'lowpass').length, 4);
+  assert.equal(FILTERS.filter(item => item.type === 'highpass').length, 4);
+  assert.equal(new Set(MODULES.map(item => item.id)).size, 20);
+  assert.deepEqual(normalizeModuleSettings({ id: 'hp4', cutoff: Infinity, resonance: -1 }), { id: 'hp4', cutoff: 200, resonance: 0, enabled: true });
+  assert.equal(normalizeModuleSettings({ id: 'lp1', cutoff: 0, resonance: 200 }).cutoff, 5);
+  assert.equal(normalizeModuleSettings({ id: 'lp1', cutoff: 1e6, resonance: 200 }).resonance, 100);
+  assert.throws(() => validateChain([defaultModuleSettings('lp1')]), /oscillator/);
+  assert.throws(() => validateChain([1, 'lp1', 'lp1'].map(defaultModuleSettings)), /μία φορά/);
+});
+
+test('filters between oscillators process CV; filters after the last oscillator process audio', async () => {
+  const engine = new ChainEngine(() => new Context());
+  await engine.start([10, 'lp1', 'hp1', 1, 'lp2', 'hp2'].map(defaultModuleSettings));
+  const [cvLP, cvHP, audioLP, audioHP] = ['lp1', 'hp1', 'lp2', 'hp2'].map(id => engine.filters.get(id));
+  assert.equal(engine.links.length, 1);
+  assert.deepEqual(engine.links[0].filters, ['lp1', 'hp1']);
+  assert.deepEqual(engine.voices.get(10).output.connections, [cvLP.input]);
+  assert.deepEqual(cvLP.output.connections, [cvHP.input]);
+  assert.deepEqual(cvHP.output.connections, [engine.links[0].limiter]);
+  assert.deepEqual(engine.links[0].gain.connections, [engine.voices.get(1).inputs.detune]);
+  assert.deepEqual(engine.voices.get(1).output.connections, [audioLP.input]);
+  assert.deepEqual(audioLP.output.connections, [audioHP.input]);
+  assert.deepEqual(audioHP.output.connections, [engine.analyser]);
+  assert.equal(engine.readModulation().frequency, 440);
+  assert.equal(cvLP.filter.type, 'lowpass');assert.equal(cvHP.filter.type, 'highpass');
+  engine.update({ id: 'lp1', cutoff: 700, resonance: 100, enabled: false });
+  assert.equal(cvLP.filter.frequency.value, 700);assert.equal(cvLP.dry.gain.value, 1);assert.equal(cvLP.wet.gain.value, 0);
+  assert.equal(audioLP.filter.frequency.value, 5000);
+  engine.update({ id: 'lp1', cutoff: 800, resonance: 100, enabled: true });
+  assert.equal(cvLP.dry.gain.value, 0);assert.equal(cvLP.wet.gain.value, resonanceGain(100));
+  assert.ok(cvLP.wet.gain.value < 0.26);
+  const voices = [...engine.voices.values()], filters = [...engine.filters.values()];
+  engine.stop();assert.equal(engine.filters.size, 0);
+  for (const voice of voices) voice.oscillator.onended();
+  for (const filter of filters) for (const node of [filter.input, filter.output, filter.filter, filter.dry, filter.wet]) assert.deepEqual(node.connections, []);
+});
+
+test('all twenty unique modules can coexist without creating extra CV links for filters', async () => {
+  const engine = new ChainEngine(() => new Context());
+  await engine.start(MODULES.map(spec => defaultModuleSettings(spec.id)));
+  assert.equal(engine.voices.size, 12);assert.equal(engine.filters.size, 8);assert.equal(engine.links.length, 11);
+  assert.deepEqual(engine.voices.get(12).output.connections, [engine.filters.get('lp1').input]);
+  assert.deepEqual(engine.filters.get('hp4').output.connections, [engine.analyser]);
+  assert.equal(engine.readModulation().frequency, 5);engine.stop();
 });

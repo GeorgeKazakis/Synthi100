@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en"><meta charset="utf-8"><title>Synthi100 offline audio checks</title><body><h1>Offline Web Audio checks</h1><p>These checks render into memory without playing through speakers.</p><ol id="results"></ol><p id="status" role="status">Running…</p><script type="module">
 import { ChainEngine } from '../src/audio/chain-engine.js';
-import { defaultSettings } from '../src/audio/catalog.js';
+import { defaultSettings, defaultModuleSettings, FILTERS } from '../src/audio/catalog.js';
 import { FilterExampleEngine } from '../src/audio/filter-example.js';
 const results = document.querySelector('#results');
 let failures = 0;
@@ -78,5 +78,35 @@ await check('bypass produces the same dry audio regardless of filter settings', 
   let difference = 0;for (let i = 0; i < first.length; i++) difference = Math.max(difference, Math.abs(first[i] - second[i]));
   assert(difference < 1e-6, `Bypass differs: ${difference}`);
 });
-document.querySelector('#status').textContent = failures ? `${failures} checks failed` : '6 checks passed';
+await check('main-chain LP and HP have opposite effects on the same saw spectrum', async () => {
+  const source = { ...defaultSettings(1), waveform: 'sawtooth' };
+  const lp = await render([source, { ...defaultModuleSettings('lp1'), cutoff: 700 }], 1);
+  const hp = await render([source, { ...defaultModuleSettings('hp1'), cutoff: 700 }], 1);
+  assert(harmonic(lp, 440) > harmonic(hp, 440) * 2, 'HP did not attenuate the fundamental');
+  assert(harmonic(hp, 1320) > harmonic(lp, 1320) * 2, 'LP did not attenuate upper harmonics');
+});
+await check('a high-pass between LFO and carrier attenuates pitch modulation, not the carrier audio', async () => {
+  const source = { ...defaultSettings(10), depth: 12 };
+  const dry = await render([source, defaultSettings(1)]);
+  const filtered = await render([source, { ...defaultModuleSettings('hp1'), cutoff: 5 }, defaultSettings(1)]);
+  const range = samples => {
+    const values = Array.from({ length: 20 }, (_, i) => pitch(samples, 1 + i * 0.1));
+    return Math.max(...values) - Math.min(...values);
+  };
+  assert(range(dry) > 400, 'Dry LFO modulation is missing');
+  assert(range(filtered) < 40, 'Filtered CV still modulates too strongly');
+  assert(harmonic(filtered, 440) > 0.02, 'Filter was incorrectly placed in the audio path');
+});
+await check('main-chain filter bypass restores the exact source waveform', async () => {
+  const dry = await render([defaultSettings(1)], 1);
+  const bypass = await render([defaultSettings(1), { ...defaultModuleSettings('hp1'), cutoff: 20000, resonance: 100, enabled: false }], 1);
+  let difference = 0;for (let i = 0; i < dry.length; i++) difference = Math.max(difference, Math.abs(dry[i] - bypass[i]));
+  assert(difference < 1e-6, `Bypass differs: ${difference}`);
+});
+await check('all eight filters at maximum resonance render finite bounded output in series', async () => {
+  const samples = await render([defaultSettings(1), ...FILTERS.map(spec => ({ ...defaultModuleSettings(spec.id), cutoff: 440, resonance: 100 }))], 2);
+  let peak = 0;for (const value of samples) { assert(Number.isFinite(value), 'Non-finite audio sample');peak = Math.max(peak, Math.abs(value)); }
+  assert(peak > 0.01 && peak < 0.2, `Unexpected resonant-chain peak: ${peak}`);
+});
+document.querySelector('#status').textContent = failures ? `${failures} checks failed` : `${results.children.length} checks passed`;
 </script></body></html>

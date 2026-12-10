@@ -1,4 +1,6 @@
 import { IdealVCO, clamp } from './vco.js';
+import { resonanceToQ } from './filter.js';
+export { resonanceToQ } from './filter.js';
 
 export const FILTER_DEFAULTS = Object.freeze({ cutoff: 5000, resonance: 0, enabled: true });
 export const FILTER_SOURCE = Object.freeze({ frequency: 440, amplitude: 0.25, waveform: 'sawtooth' });
@@ -13,9 +15,6 @@ export function normalizeFilter(value) {
     enabled: typeof value.enabled === 'boolean' ? value.enabled : FILTER_DEFAULTS.enabled
   };
 }
-
-// For Web Audio low/high-pass filters Q is expressed in dB. The bottom is Butterworth Q≈0.707.
-export function resonanceToQ(value) { return -3.01029995664 + clamp(value, 0, 100) * 0.15; }
 
 export class FilterExampleEngine {
   constructor(createContext = () => {
