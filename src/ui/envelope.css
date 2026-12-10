@@ -16,6 +16,10 @@
 #noise-type{display:block;width:100%;max-width:100%;min-width:0;background:#141e17;color:var(--text);border:1px solid #536447;border-radius:4px;padding:12px;font:inherit}
 .noise-env-toggle{margin-top:30px}
 #noise-diagram.inactive .env-cv-wire{opacity:.25}
+#noise-colour-value{font-size:17px;white-space:normal;text-align:right;max-width:145px}
+.noise-source-controls{margin-top:0}
+.noise-source-tip{border-left:2px solid var(--orange);padding-left:12px;color:var(--text);font-size:13px;line-height:1.8;margin:0 0 25px}
+.noise-source-controls .range-labels{gap:8px;flex-wrap:wrap}
 .ce-readouts{flex-direction:column;gap:14px}
 .ce-listen-note{border-left:2px solid var(--orange);padding-left:14px;color:var(--text);font-size:14px;line-height:1.8;margin-top:22px}
 #ce-diagram.inactive .env-cv-wire{opacity:.25}

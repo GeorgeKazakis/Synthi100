@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createWhiteNoiseBuffer, NOISE_BUFFER_SECONDS } from '../src/audio/noise.js';
+import { createWhiteNoiseBuffer, NOISE_BUFFER_SECONDS, IdealNoise, normalizeNoiseSource } from '../src/audio/noise.js';
 import { NoiseExampleEngine, NOISE_DEFAULTS, NOISE_PRESETS, normalizeNoise } from '../src/audio/noise-example.js';
 
 function seeded(seed = 123) { return () => { seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;return seed / 4294967296; }; }
@@ -39,6 +39,9 @@ test('noise controls normalize to bounded independent filter and envelope settin
   assert.equal(normalizeNoise({ cutoff: 100000, attack: -1, decay: 100 }).cutoff, 12000);
   assert.equal(normalizeNoise({ attack: -1 }).attack, 0.01);assert.equal(normalizeNoise({ decay: 100 }).decay, 3);
   assert.equal(NOISE_PRESETS.hit.type, 'highpass');assert.equal(NOISE_PRESETS.hit.decay, 0.2);
+  assert.equal(NOISE_PRESETS.source.envelopeEnabled, false);assert.equal(NOISE_PRESETS.source.filterEnabled, false);
+  assert.deepEqual(normalizeNoiseSource({ colour: -10, level: 2 }), { colour: -1, level: 1 });
+  assert.deepEqual(normalizeNoiseSource({ colour: NaN, level: Infinity }), { colour: 0, level: 0.25 });
 });
 
 test('white-noise buffer contains bounded zero-mean uncorrelated samples at the context sample rate', () => {
@@ -62,7 +65,7 @@ test('noise flows through filter then CV-driven VCA, and retrigger preserves its
   envelope.output.sample = 0.4;assert.ok(Math.abs(engine.readControl().level - 0.4) < 1e-6);
   engine.trigger();assert.notEqual(engine.note, note);assert.equal(noise.source.buffer, buffer);assert.equal(context.sources.length, 1);
   engine.stop();noise.source.onended();
-  for (const node of [noise.source, noise.output, raw, filtered, filter.output, vca.output, vca.control, after, envelope.source, envelope.output]) assert.deepEqual(node.connections, []);
+  for (const node of [noise.source, noise.white, noise.dark, noise.bright, noise.lowpass, noise.highpass, noise.output, raw, filtered, filter.output, vca.output, vca.control, after, envelope.source, envelope.output]) assert.deepEqual(node.connections, []);
   assert.equal(noise.source.stopTimes[0], 1.03);assert.equal(envelope.source.stopTimes[0], 1.03);assert.equal(engine.readControl(), null);
 });
 
@@ -85,4 +88,36 @@ test('Stop wins during resume, failed resumes create no noise, and suspension ne
   context.resume = async () => { context.state = 'running'; };await engine.start(NOISE_DEFAULTS);
   context.state = 'suspended';context.onstatechange();assert.equal(engine.playing, false);assert.equal(engine.graph, null);
   context.state = 'running';context.onstatechange();assert.equal(engine.playing, false);
+});
+
+test('colour blends white with LP or HP inside the source, before its independent level gain', () => {
+  const context = new Context(), noise = new IdealNoise(context, { colour: -0.5, level: 0.4 }, seeded());
+  assert.deepEqual(noise.source.connections, [noise.white, noise.lowpass, noise.highpass]);
+  assert.deepEqual(noise.lowpass.connections, [noise.dark]);assert.deepEqual(noise.highpass.connections, [noise.bright]);
+  for (const node of [noise.white, noise.dark, noise.bright]) assert.deepEqual(node.connections, [noise.output]);
+  assert.equal(noise.lowpass.filter?.type ?? noise.lowpass.type, 'lowpass');assert.equal(noise.highpass.type, 'highpass');
+  assert.equal(noise.white.gain.value, 0.5);assert.equal(noise.dark.gain.value, 0.5);assert.equal(noise.bright.gain.value, 0);assert.equal(noise.output.gain.value, 0.4);
+  noise.setParameters({ colour: 1 });assert.equal(noise.white.gain.value, 0);assert.equal(noise.dark.gain.value, 0);assert.equal(noise.bright.gain.value, 1);assert.equal(noise.output.gain.value, 0.4);
+  noise.setParameters({ colour: 0, level: 0 });assert.equal(noise.white.gain.value, 1);assert.equal(noise.output.gain.value, 0);
+  noise.source.stop();noise.dispose();
+});
+
+test('live source edits keep the same buffer, filter and envelope cycle without starting audio', async () => {
+  const context = new Context();let creations = 0;
+  const engine = new NoiseExampleEngine(() => { creations++;return context; }, seeded());
+  engine.updateSource({ colour: -1, level: 0 });assert.equal(creations, 0);
+  await engine.start(NOISE_DEFAULTS);const graph = engine.graph, note = engine.note, buffer = graph.noise.source.buffer;
+  engine.updateSource({ colour: 0.8, level: 0.6 });
+  assert.equal(engine.playing, true);assert.equal(engine.graph, graph);assert.equal(engine.note, note);assert.equal(graph.noise.source.buffer, buffer);
+  assert.equal(context.sources.length, 1);assert.equal(graph.noise.bright.gain.value, 0.8);assert.equal(graph.noise.output.gain.value, 0.6);
+  assert.equal(graph.filter.settings.cutoff, 1200);assert.equal(graph.vca.settings.gain, 1);
+  engine.stop();
+});
+
+test('source changes made while audio resumes are used by the newly created graph', async () => {
+  const context = new Context();let finish;
+  context.resume = () => new Promise(resolve => { finish = () => { context.state = 'running';resolve(); }; });
+  const engine = new NoiseExampleEngine(() => context, seeded());
+  const pending = engine.start(NOISE_DEFAULTS);engine.updateSource({ colour: -1, level: 0.1 });finish();await pending;
+  assert.equal(engine.graph.noise.settings.colour, -1);assert.equal(engine.graph.noise.output.gain.value, 0.1);engine.stop();
 });
