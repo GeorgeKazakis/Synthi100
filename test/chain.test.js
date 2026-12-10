@@ -134,7 +134,7 @@ test('eight fixed filter types have independent bounded settings and require an 
   assert.equal(FILTERS.filter(item => item.type === 'lowpass').length, 4);
   assert.equal(FILTERS.filter(item => item.type === 'highpass').length, 4);
   assert.equal(new Set(MODULES.map(item => item.id)).size, 31);
-  assert.deepEqual(normalizeModuleSettings({ id: 'hp4', cutoff: Infinity, resonance: -1 }), { id: 'hp4', cutoff: 200, resonance: 0, enabled: true });
+  assert.deepEqual(normalizeModuleSettings({ id: 'hp4', cutoff: Infinity, resonance: -1 }), { id: 'hp4', cutoff: 200, resonance: 0, enabled: true, envelope: null, envelopePeak: 2000 });
   assert.equal(normalizeModuleSettings({ id: 'lp1', cutoff: 0, resonance: 200 }).cutoff, 5);
   assert.equal(normalizeModuleSettings({ id: 'lp1', cutoff: 1e6, resonance: 200 }).resonance, 100);
   assert.throws(() => validateChain([defaultModuleSettings('lp1')]), /oscillator/);
@@ -220,4 +220,59 @@ test('a missing envelope is rejected before creating audio, and reassignment sto
   await assert.rejects(engine.start([defaultSettings(1), vca]), /envelope/);assert.equal(engine.context, null);
   await engine.start([defaultSettings(1), vca], [defaultModuleSettings('env1')]);
   engine.update({ ...vca, envelope: null });assert.equal(engine.playing, false);assert.equal(engine.envelopes.size, 0);
+});
+
+test('filter envelope endpoints stay ordered and invalid assignments stay manual', () => {
+  const bounded = normalizeModuleSettings({ id: 'lp1', cutoff: 800, envelopePeak: 100, envelope: 'env2' });
+  assert.equal(bounded.envelopePeak, 800);assert.equal(bounded.envelope, 'env2');
+  const invalid = normalizeModuleSettings({ id: 'hp1', cutoff: 100000, envelopePeak: Infinity, envelope: 'vca1' });
+  assert.equal(invalid.cutoff, 20000);assert.equal(invalid.envelopePeak, 20000);assert.equal(invalid.envelope, null);
+  assert.equal(normalizeModuleSettings({ id: 'lp1', cutoff: 500, envelopePeak: 100000 }).envelopePeak, 20000);
+});
+
+test('filter-only envelopes trigger, move cutoff exponentially, and leave the oscillator unchanged', async () => {
+  const context = new Context(), engine = new ChainEngine(() => context);
+  const lp = { ...defaultModuleSettings('lp1'), cutoff: 500, envelopePeak: 5000, envelope: 'env1' };
+  await engine.start([defaultSettings(1), lp], [defaultModuleSettings('env1')]);
+  const source = engine.envelopes.get('env1'), filter = engine.filters.get('lp1');
+  assert.ok(source.note);assert.deepEqual(source.output.connections, [filter.control]);
+  assert.deepEqual(filter.control.connections, [filter.inputs.detune]);assert.equal(filter.inputs.detune.value, 0);
+  assert.equal(engine.voices.get(1).oscillator.frequency.value, 440);assert.equal(engine.voices.get(1).level.gain.value, 0.25);
+  source.output.sample = 0.5;
+  assert.ok(Math.abs(engine.readFilter('lp1').cutoff - Math.sqrt(500 * 5000)) < 0.001);
+  engine.update({ ...lp, envelopePeak: 2000, enabled: false });source.output.sample = 1;
+  assert.ok(Math.abs(engine.readFilter('lp1').cutoff - 2000) < 0.001);
+  assert.equal(engine.readFilter('lp1').enabled, false);assert.equal(filter.dry.gain.value, 1);
+  engine.update({ ...lp, envelopePeak: 500 });assert.equal(filter.control.gain.value, 0);
+  const note = source.note;engine.triggerEnvelopes();assert.notEqual(source.note, note);
+  const voice = engine.voices.get(1);engine.stop();voice.oscillator.onended();
+  assert.deepEqual(filter.control.connections, []);assert.deepEqual(source.output.connections, []);assert.equal(engine.readFilter('lp1'), null);
+});
+
+test('one envelope fans out to LP, HP in the CV path, and VCA while another remains independent', async () => {
+  const engine = new ChainEngine(() => new Context());
+  const chain = [defaultSettings(10), { ...defaultModuleSettings('hp1'), cutoff: 5, envelopePeak: 50, envelope: 'env1' }, defaultSettings(1),
+    { ...defaultModuleSettings('lp1'), cutoff: 500, envelopePeak: 5000, envelope: 'env1' },
+    { ...defaultModuleSettings('vca1'), envelope: 'env1' }, { ...defaultModuleSettings('lp2'), envelope: 'env2' }];
+  await engine.start(chain, ['env1', 'env2', 'env3'].map(defaultModuleSettings));
+  const first = engine.envelopes.get('env1'), second = engine.envelopes.get('env2'), secondNote = second.note;
+  assert.equal(first.output.connections.length, 3);assert.ok(first.note && second.note);assert.equal(engine.envelopes.get('env3').note, null);
+  assert.deepEqual(engine.filters.get('hp1').output.connections, [engine.links[0].limiter]);
+  assert.deepEqual(engine.filters.get('lp1').output.connections, [engine.vcas.get('vca1').input]);
+  engine.triggerEnvelope('env1');assert.equal(second.note, secondNote);
+  first.output.sample = 0;assert.equal(engine.readFilter('lp1').cutoff, 500);
+  first.output.sample = 1;assert.ok(Math.abs(engine.readFilter('hp1').cutoff - 50) < 0.001);
+  engine.stop();
+});
+
+test('cutoff assignments validate before audio, reassignment stops playback, and endpoints respect sample rate', async () => {
+  const context = new Context();context.sampleRate = 22050;
+  const engine = new ChainEngine(() => context), filter = { ...defaultModuleSettings('hp1'), cutoff: 5000, envelopePeak: 20000, envelope: 'env1' };
+  await assert.rejects(engine.start([defaultSettings(1), filter]), /envelope/);assert.equal(engine.context, null);
+  await engine.start([defaultSettings(1), filter], [defaultModuleSettings('env1')]);
+  engine.envelopes.get('env1').output.sample = 1;
+  assert.ok(Math.abs(engine.readFilter('hp1').cutoff - 22050 * 0.49) < 0.01);
+  engine.update({ ...filter, envelope: null });assert.equal(engine.playing, false);
+  await engine.start([defaultSettings(1), { ...filter, envelope: null }]);
+  assert.equal(engine.filters.get('hp1').control, null);assert.equal(engine.readFilter('hp1').cutoff, 5000);engine.stop();
 });

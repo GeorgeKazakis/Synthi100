@@ -20,7 +20,8 @@ const controlRoute = () => routes().at(-2);
 const last = () => settings.get(outputRoute()?.source) ?? { frequency: 440, amplitude: 0, waveform: 'sine' };
 const hasActiveFilters = route => route?.processors.some(id => isVCA(id) || settings.get(id).enabled);
 const valid = () => chain.length > 0 && isOscillator(chain[0]);
-const envelopeTargets = id => chain.filter(key => isVCA(key) && settings.get(key).envelope === id);
+const envelopeTargets = id => chain.filter(key => (isVCA(key) || isFilter(key)) && settings.get(key).envelope === id);
+const targetLabel = id => `${moduleSpec(id).name} · ${isFilter(id) ? 'cutoff' : 'gain'}`;
 const usedEnvelopes = () => controlIds.filter(id => envelopeTargets(id).length);
 const controlSource = () => {
   const source = settings.get(controlRoute()?.source);
@@ -34,10 +35,15 @@ const scope = new Scope($('scope'), () => ({ ...last(), amplitude: !engine.playi
   $('output-current').textContent = outputRoute() ? `${format.format(reading?.frequency ?? last().frequency)} Hz` : '—';
   $('control-value').textContent = reading && controlRoute() ? `${reading.cv < 0 ? '−' : '+'}${format.format(Math.abs(reading.cv))}` : '—';
   if (isOscillator(selectedId)) $('selected-current').textContent = `${format.format(engine.readOscillator(selectedId)?.frequency ?? settings.get(selectedId).frequency)} Hz`;
+  if (isFilter(selectedId)) {
+    const reading = engine.readFilter(selectedId);
+    $('filter-current').textContent = `${format.format(reading?.cutoff ?? settings.get(selectedId).cutoff)} Hz`;
+    $('filter-cv').textContent = settings.get(selectedId).envelope && reading ? `${Math.round(reading.cv * 100)}% CV` : '—';
+  }
   if (isEnvelope(selectedId)) {
     const reading = engine.readEnvelope(selectedId);envelopeMonitor.draw(reading);
     $('bank-env-level').textContent = reading ? `${Math.round(reading.level * 100)}%` : '—';
-    $('bank-env-phase').textContent = reading?.elapsed !== null && reading?.elapsed !== undefined ? envelopeStage(reading.elapsed, reading.settings) : 'Έτοιμο για ενεργοποίηση';
+    $('bank-env-phase').textContent = reading?.elapsed !== null && reading?.elapsed !== undefined ? envelopeStage(reading.elapsed, reading.settings).replace('Ολοκληρώθηκε · VCA κλειστό', 'Ολοκληρώθηκε · CV στο 0').replace('σβήσιμο', 'επιστροφή') : 'Έτοιμο για ενεργοποίηση';
   }
 });
 
@@ -51,7 +57,7 @@ function renderCatalog() {
 }
 function routeFor(id) { return routes().find(route => route.source === id || route.processors.includes(id)); }
 function roleFor(id) {
-  if (isEnvelope(id)) return envelopeTargets(id).length ? `CV → ${envelopeTargets(id).map(key => moduleSpec(key).name).join(', ')}` : 'Πηγή CV · διάλεξέ την σε ένα VCA';
+  if (isEnvelope(id)) return envelopeTargets(id).length ? `CV → ${envelopeTargets(id).map(targetLabel).join(', ')}` : 'Πηγή CV · διάλεξέ την σε VCA ή φίλτρο';
   const route = routeFor(id);
   if (!route) return 'Χρειάζεται oscillator στην αρχή';
   if (isFilter(id)) return route.target ? `Φιλτράρει το CV προς Osc ${route.target}` : 'Φιλτράρει τον ήχο προς το ηχείο';
@@ -74,7 +80,7 @@ function renderChain() {
   $('chain-warning').hidden = !chain.length || valid();
   $('chain').innerHTML = chain.map((id, i) => {
     const final = i === chain.length - 1, item = settings.get(id), spec = moduleSpec(id), route = routeFor(id);
-    const detail = isVCA(id) ? `${Math.round(item.gain * 100)}% · ${item.envelope ? moduleSpec(item.envelope).name : 'Χειροκίνητο'}` : isFilter(id) ? `${format.format(item.cutoff)} Hz · resonance ${Math.round(item.resonance)}%${item.enabled ? '' : ' · bypass'}` : `${format.format(item.frequency)} Hz · ${names[item.waveform]}`;
+    const detail = isVCA(id) ? `${Math.round(item.gain * 100)}% · ${item.envelope ? moduleSpec(item.envelope).name : 'Χειροκίνητο'}` : isFilter(id) ? `${format.format(item.cutoff)}${item.envelope ? ` → ${format.format(item.envelopePeak)} → ${format.format(item.cutoff)}` : ''} Hz · resonance ${Math.round(item.resonance)}%${item.envelope ? ` · ${moduleSpec(item.envelope).name} → cutoff` : ''}${item.enabled ? '' : ' · bypass'}` : `${format.format(item.frequency)} Hz · ${names[item.waveform]}`;
     const link = !route ? 'ΧΩΡΙΣ ΠΗΓΗ ΣΗΜΑΤΟΣ' : isVCA(id) ? `${route.target ? 'CV' : 'AUDIO'} × ${item.envelope ? moduleSpec(item.envelope).name : 'GAIN'}` : isFilter(id) ? `${route.target ? 'CV' : 'AUDIO'} · ${item.enabled ? spec.type === 'lowpass' ? 'LOW-PASS' : 'HIGH-PASS' : 'BYPASS'}` : route.target ? `CV · ${item.enabled ? `βάθος ±${format.format(item.depth)}` : 'ανενεργό'}` : 'AUDIO · ΠΡΟΣ ΤΗΝ ΕΞΟΔΟ';
     return `<li class="chain-item ${id === selectedId ? 'selected' : ''} ${isFilter(id) ? 'filter-item' : ''}"><button class="chain-select" data-action="select" data-id="${id}" type="button" aria-pressed="${id === selectedId}" aria-label="Ρύθμιση ${spec.name}"><span class="chain-role">${roleFor(id)}</span><strong>${spec.name}</strong><span>${detail}</span></button><div class="chain-actions"><button type="button" data-action="before" data-id="${id}" aria-label="Μετακίνηση ${spec.name} πριν" ${i === 0 ? 'disabled' : ''}>Πριν</button><button type="button" data-action="after" data-id="${id}" aria-label="Μετακίνηση ${spec.name} μετά" ${final ? 'disabled' : ''}>Μετά</button><button type="button" data-action="remove" data-id="${id}" aria-label="Αφαίρεση ${spec.name}">Αφαίρεση</button></div><p class="chain-link">${link}${final ? ' · ΗΧΕΙΟ' : ' →'}</p></li>`;
   }).join('');
@@ -116,6 +122,14 @@ function renderEditor() {
     setRange('resonance', item.resonance);
     $('resonance-value').textContent = `${Math.round(item.resonance)}%`;
     $('filter-enabled').checked = item.enabled;
+    $('filter-envelope').value = item.envelope ?? '';
+    $('filter-peak-controls').hidden = !item.envelope;
+    setRange('filter-peak', Math.log(item.envelopePeak / spec.min) / Math.log(spec.max / spec.min) * 1000, 1000);
+    $('filter-peak').setAttribute('aria-valuetext', `${format.format(item.envelopePeak)} Hz`);
+    $('filter-peak-number').value = item.envelopePeak;$('filter-peak-number').min = item.cutoff;
+    $('filter-control-help').textContent = item.envelope ? `${moduleSpec(item.envelope).name} → cutoff του ${spec.name}: ${format.format(item.cutoff)} → ${format.format(item.envelopePeak)} → ${format.format(item.cutoff)} Hz. Έναρξη ήχου για τον πρώτο κύκλο· «Παίξε envelopes» για επανάληψη. ${spec.type === 'lowpass' ? 'Όσο ανεβαίνει το cutoff περνούν περισσότερες υψηλές συχνότητες.' : 'Όσο ανεβαίνει το cutoff εξασθενούν περισσότερες χαμηλές συχνότητες.'}${item.enabled ? '' : ' Bypass: κινείται ο έλεγχος, αλλά ακούς το αφιλτράριστο σήμα.'}` : 'Σταθερό cutoff με χειροκίνητη ρύθμιση. Διάλεξε envelope για να κινηθεί στον χρόνο και να επιστρέψει στην αφετηρία.';
+    $('filter-current').textContent = `${format.format(engine.readFilter(selectedId)?.cutoff ?? item.cutoff)} Hz`;
+    $('filter-cv').textContent = '—';
     $('filter-route').textContent = roleFor(selectedId) + '. ' + (route?.target ? 'Το cutoff είναι σε Hz του σήματος ελέγχου, όχι της νότας. Ένα HP στα 5 Hz μπορεί να αφαιρέσει σχεδόν όλο ένα αργό LFO 0,5 Hz.' : 'Αλλάζει το φάσμα του ήχου μετά τον τελευταίο oscillator.');
     return;
   }
@@ -155,7 +169,7 @@ function render() {
   const window = source && source.frequency > 10 ? '10 ms' : '4 s';
   $('control-mode').textContent = `${engine.playing ? 'ΔΕΙΓΜΑΤΑ' : hasActiveFilters(control) ? 'ΕΝΑΡΞΗ ΓΙΑ ΔΕΙΓΜΑΤΑ' : 'ΠΡΟΕΠΙΣΚΟΠΗΣΗ'} · ${window}`;
   $('control-scope').setAttribute('aria-label', control ? `Τελευταίο CV μετά από τυχόν φίλτρα, προς Oscillator ${control.target}. Παράθυρο ${window}.` : 'Δεν υπάρχει σήμα ελέγχου.');
-  $('scope-caption').textContent = engine.playing ? 'Πάνω: πραγματική έξοδος μετά τα φίλτρα και VCA. Κάτω: το τελευταίο CV. Τα Hz αφορούν τον oscillator της πηγής ήχου, με καθυστέρηση απεικόνισης. Με envelope το VCA κλείνει στο τέλος του κύκλου· πάτησε «Παίξε envelopes» για νέα νότα.' : 'Χωρίς ήχο: ιδανική προεπισκόπηση στις βασικές συχνότητες. Οι διαδρομές με φίλτρα ή VCA σχεδιάζονται με πραγματικά δείγματα όταν παίζει ο ήχος.';
+  $('scope-caption').textContent = engine.playing ? 'Πάνω: πραγματική έξοδος μετά τα φίλτρα και VCA. Κάτω: το τελευταίο CV. Τα Hz αφορούν τον oscillator της πηγής ήχου, με καθυστέρηση απεικόνισης. Στο τέλος του envelope, το VCA κλείνει και το cutoff επιστρέφει στην αφετηρία. «Παίξε envelopes» για νέο κύκλο.' : 'Χωρίς ήχο: ιδανική προεπισκόπηση στις βασικές συχνότητες. Οι διαδρομές με φίλτρα ή VCA σχεδιάζονται με πραγματικά δείγματα όταν παίζει ο ήχος.';
   $('low-output-note').hidden = !output || last().frequency >= 20;
   scope.update();
 }
@@ -172,9 +186,9 @@ function changeTopology(next, selection, message) {
 function updateSelected(update) {
   if (!selectedId) return;
   const item = normalizeModuleSettings({ ...settings.get(selectedId), ...update });
-  if (isVCA(selectedId) && Object.hasOwn(update, 'envelope')) {
+  if ((isVCA(selectedId) || isFilter(selectedId)) && Object.hasOwn(update, 'envelope')) {
     stop();if (item.envelope && !controlIds.includes(item.envelope)) controlIds.push(item.envelope);
-    announce('Η σύνδεση του VCA άλλαξε. Πάτησε Έναρξη ήχου.');
+    announce('Η σύνδεση ελέγχου άλλαξε. Πάτησε Έναρξη ήχου.');
   }
   settings.set(selectedId, item);engine.update(item);render();
 }
@@ -183,7 +197,7 @@ function addFromCatalog(event) {
   if (!button) return;
   const id = readId(button.dataset.catalogId);
   if (chain.includes(id) || controlIds.includes(id)) { selectedId = id;render(); }
-  else if (isEnvelope(id)) { stop();controlIds.push(id);selectedId = id;render();announce('Προστέθηκε πηγή ελέγχου. Διάλεξέ την στη ρύθμιση ενός VCA.'); }
+  else if (isEnvelope(id)) { stop();controlIds.push(id);selectedId = id;render();announce('Προστέθηκε πηγή ελέγχου. Διάλεξέ την στη ρύθμιση ενός VCA ή φίλτρου.'); }
   else {
     const next = [...chain];
     // Filters append to the audible path. Oscillators insert before the final
@@ -207,8 +221,8 @@ function chainAction(event) {
   if (action === 'remove') {
     if (isEnvelope(id)) {
       stop();controlIds = controlIds.filter(key => key !== id);
-      for (const key of envelopeTargets(id)) settings.set(key, { ...settings.get(key), envelope: null, gain: 0 });
-      selectedId = controlIds.at(-1) ?? chain.at(-1) ?? null;render();announce('Το envelope αφαιρέθηκε. Τα συνδεδεμένα VCA έκλεισαν στο 0%.');return;
+      for (const [key, item] of settings) if ((isVCA(key) || isFilter(key)) && item.envelope === id) settings.set(key, { ...item, envelope: null, ...(isVCA(key) ? { gain: 0 } : {}) });
+      selectedId = controlIds.at(-1) ?? chain.at(-1) ?? null;render();announce('Το envelope αφαιρέθηκε. Τα συνδεδεμένα VCA έκλεισαν στο 0% και τα φίλτρα επέστρεψαν σε χειροκίνητο cutoff.');return;
     }
     const next = chain.filter(item => item !== id);
     changeTopology(next, selectedId === id ? next.at(-1) ?? null : selectedId, `Αφαιρέθηκε: ${moduleSpec(id).name}.`);
@@ -221,7 +235,7 @@ function chainAction(event) {
   document.querySelector(`[data-action="select"][data-id="${selectedId}"]`)?.focus();
 }
 $('chain').addEventListener('click', chainAction);$('envelope-list').addEventListener('click', chainAction);
-$('clear-chain').addEventListener('click', () => { controlIds = [];changeTopology([], null, 'Η αλυσίδα άδειασε.'); });
+$('clear-chain').addEventListener('click', () => { settings = newSettings();controlIds = [];changeTopology([], null, 'Η αλυσίδα άδειασε και οι ρυθμίσεις επανήλθαν.'); });
 document.querySelectorAll('[data-preset]').forEach(button => button.addEventListener('click', () => {
   settings = newSettings();
   controlIds = [];
@@ -233,6 +247,11 @@ document.querySelectorAll('[data-preset]').forEach(button => button.addEventList
     ids = [1, filter];settings.get(1).waveform = 'sawtooth';settings.get(filter).cutoff = 700;
   }
   if (preset === 'envelope') { ids = [1, 'vca1'];controlIds = ['env1'];settings.get('vca1').envelope = 'env1'; }
+  if (preset === 'cutoff-envelope') {
+    ids = [1, 'lp1'];controlIds = ['env1'];settings.get(1).waveform = 'sawtooth';
+    Object.assign(settings.get('lp1'), { cutoff: 500, envelopePeak: 5000, resonance: 20, envelope: 'env1' });
+    Object.assign(settings.get('env1'), { delay: 0, attack: 1.2, on: 0.4, decay: 2 });
+  }
   changeTopology(ids, ids.at(-1), `Φορτώθηκε το παράδειγμα «${button.textContent}».`);
 }));
 $('frequency').addEventListener('input', event => {
@@ -255,6 +274,16 @@ $('resonance').addEventListener('input', event => updateSelected({ resonance: Nu
 $('filter-enabled').addEventListener('change', event => updateSelected({ enabled: event.target.checked }));
 $('vca-gain').addEventListener('input', event => updateSelected({ gain: Number(event.target.value) / 100 }));
 $('vca-envelope').addEventListener('change', event => updateSelected({ envelope: event.target.value || null }));
+$('filter-envelope').addEventListener('change', event => updateSelected({ envelope: event.target.value || null }));
+$('filter-peak').addEventListener('input', event => {
+  const spec = moduleSpec(selectedId);
+  updateSelected({ envelopePeak: Number((spec.min * (spec.max / spec.min) ** (Number(event.target.value) / 1000)).toFixed(2)) });
+});
+$('filter-peak-number').addEventListener('change', event => {
+  const value = Number(event.target.value);
+  if (event.target.value.trim() && Number.isFinite(value)) updateSelected({ envelopePeak: value });else renderEditor();
+});
+$('filter-peak-number').addEventListener('keydown', event => { if (event.key === 'Enter') event.target.blur(); });
 for (const key of Object.keys(ENVELOPE_RANGES)) $(`bank-env-${key}`).addEventListener('input', event => updateSelected({ [key]: Number(event.target.value) }));
 function scheduleEnvelopeDisplays() {
   envelopeTimers.forEach(clearTimeout);envelopeTimers = [];
