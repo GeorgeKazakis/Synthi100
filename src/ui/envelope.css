@@ -11,6 +11,11 @@
 .envelope-example output{font-size:25px;white-space:nowrap}
 .envelope-example #env-start-label{font-size:inherit;margin:0}
 .envelope-example #ce-start-label{font-size:inherit;margin:0}
+.envelope-example #noise-start-label{font-size:inherit;margin:0}
+.noise-select-label{display:block;font-size:14px;margin:18px 0 8px}
+#noise-type{display:block;width:100%;max-width:100%;min-width:0;background:#141e17;color:var(--text);border:1px solid #536447;border-radius:4px;padding:12px;font:inherit}
+.noise-env-toggle{margin-top:30px}
+#noise-diagram.inactive .env-cv-wire{opacity:.25}
 .ce-readouts{flex-direction:column;gap:14px}
 .ce-listen-note{border-left:2px solid var(--orange);padding-left:14px;color:var(--text);font-size:14px;line-height:1.8;margin-top:22px}
 #ce-diagram.inactive .env-cv-wire{opacity:.25}

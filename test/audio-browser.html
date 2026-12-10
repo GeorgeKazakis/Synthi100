@@ -5,6 +5,7 @@ import { defaultSettings, defaultModuleSettings, FILTERS } from '../src/audio/ca
 import { FilterExampleEngine } from '../src/audio/filter-example.js';
 import { EnvelopeExampleEngine, ENVELOPE_DEFAULTS, envelopeLevel } from '../src/audio/envelope-example.js';
 import { CutoffEnvelopeEngine, CUTOFF_ENV_DEFAULTS } from '../src/audio/cutoff-envelope-example.js';
+import { NoiseExampleEngine, NOISE_DEFAULTS } from '../src/audio/noise-example.js';
 const results = document.querySelector('#results');
 let failures = 0;
 async function check(name, run) {
@@ -18,7 +19,7 @@ function makeOffline(seconds, channels = 1) {
   // Real Web Audio nodes, with only the playback-context lifecycle adapted for offline use.
   const context = { destination: offline.destination, sampleRate: offline.sampleRate,
     state: 'running', get currentTime() { return offline.currentTime; }, resume: async () => {} };
-  for (const method of ['createOscillator', 'createAnalyser', 'createGain', 'createWaveShaper', 'createBiquadFilter', 'createConstantSource']) context[method] = offline[method].bind(offline);
+  for (const method of ['createOscillator', 'createAnalyser', 'createGain', 'createWaveShaper', 'createBiquadFilter', 'createConstantSource', 'createBuffer', 'createBufferSource']) context[method] = offline[method].bind(offline);
   return { offline, context };
 }
 async function render(chain, seconds = 4, envelopes = []) {
@@ -239,6 +240,44 @@ await check('all eight filters can share cutoff CV at maximum resonance with fin
   const samples = await render([bankSaw, ...FILTERS.map(spec => ({ ...defaultModuleSettings(spec.id), cutoff: 440, envelopePeak: 5000, resonance: 100, envelope: 'env1' }))], 2, [bankSweepEnvelope]);
   let peak = 0;for (const value of samples) { assert(Number.isFinite(value), 'Non-finite swept filter sample');peak = Math.max(peak, Math.abs(value)); }
   assert(peak > 0.001 && peak < 0.2, `Unexpected swept-filter peak ${peak}`);
+});
+async function renderNoise(settings) {
+  const { offline, context } = makeOffline(2, 3);let seed = 123;
+  const random = () => { seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;return seed / 4294967296; };
+  const engine = new NoiseExampleEngine(() => context, random);await engine.start(settings);
+  const merge = offline.createChannelMerger(3);
+  engine.master.disconnect();engine.master.connect(merge, 0, 0);engine.raw.connect(merge, 0, 1);engine.filtered.connect(merge, 0, 2);merge.connect(offline.destination);
+  const buffer = await offline.startRendering();return { after: buffer.getChannelData(0), raw: buffer.getChannelData(1), filtered: buffer.getChannelData(2) };
+}
+const noiseEnvelope = { ...NOISE_DEFAULTS, delay: 0.2, attack: 0.2, on: 0.3, decay: 0.4 };
+let noiseRender;
+await check('a real noise source passes through a filter then a sample-accurate envelope-driven VCA', async () => {
+  noiseRender = await renderNoise(noiseEnvelope);let error = 0;
+  for (let i = 4800; i < noiseRender.after.length; i++) error = Math.max(error, Math.abs(noiseRender.after[i] - noiseRender.filtered[i] * 0.18 * envelopeLevel(i / 48000, noiseEnvelope)));
+  assert(error < 2e-5, `Noise VCA envelope error ${error}`);
+});
+await check('the noise generator and filtered signal continue after the VCA closes to silence', async () => {
+  const samples = noiseRender ?? await renderNoise(noiseEnvelope);let rawPeak = 0, filteredPeak = 0, afterPeak = 0;
+  for (let i = 72000; i < samples.after.length; i++) { rawPeak = Math.max(rawPeak, Math.abs(samples.raw[i]));filteredPeak = Math.max(filteredPeak, Math.abs(samples.filtered[i]));afterPeak = Math.max(afterPeak, Math.abs(samples.after[i])); }
+  assert(rawPeak > 0.24 && filteredPeak > 0.02, 'The continuous noise source stopped');assert(afterPeak < 1e-8, `VCA leaks noise: ${afterPeak}`);
+});
+await check('LP and HP filters colour real white noise in opposite spectral directions', async () => {
+  const lp = await renderNoise({ ...NOISE_DEFAULTS, cutoff: 700, envelopeEnabled: false });
+  const hp = await renderNoise({ ...NOISE_DEFAULTS, type: 'highpass', cutoff: 1500, envelopeEnabled: false });
+  const band = (samples, hz) => hz.reduce((sum, f) => sum + amplitudeAt(samples, f, 0.3, 0.5) ** 2, 0);
+  const low = [100, 200, 300], high = [4000, 6000, 8000];
+  assert(band(lp.filtered, low) / band(lp.raw, low) > 0.4 && band(lp.filtered, high) / band(lp.raw, high) < 0.02, 'LP did not remove the high band');
+  assert(band(hp.filtered, low) / band(hp.raw, low) < 0.02 && band(hp.filtered, high) / band(hp.raw, high) > 0.5, 'HP did not remove the low band');
+});
+await check('noise filter bypass and an open manual VCA preserve the source at conservative master gain', async () => {
+  const samples = await renderNoise({ ...NOISE_DEFAULTS, filterEnabled: false, envelopeEnabled: false });let error = 0, peak = 0;
+  for (let i = 4800; i < samples.after.length; i++) { error = Math.max(error, Math.abs(samples.filtered[i] - samples.raw[i]), Math.abs(samples.after[i] - samples.raw[i] * 0.18));peak = Math.max(peak, Math.abs(samples.after[i])); }
+  assert(error < 1e-6, `Bypass/manual gain changed noise: ${error}`);assert(peak > 0.04 && peak < 0.05, `Unexpected raw noise peak ${peak}`);
+});
+await check('maximum-resonance filtered noise stays finite with conservative output', async () => {
+  const samples = await renderNoise({ ...NOISE_DEFAULTS, resonance: 100, envelopeEnabled: false });let peak = 0;
+  for (const value of samples.after) { assert(Number.isFinite(value), 'Non-finite noise sample');peak = Math.max(peak, Math.abs(value)); }
+  assert(peak > 0.005 && peak < 0.2, `Unexpected resonant noise peak ${peak}`);
 });
 document.querySelector('#status').textContent = failures ? `${failures} checks failed` : `${results.children.length} checks passed`;
 </script></body></html>
