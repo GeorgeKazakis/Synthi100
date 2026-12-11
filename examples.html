@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#101513">
-  <meta name="description" content="Έξι παραδείγματα σύνθεσης ήχου: oscillator, LFO, φίλτρο, VCA, envelopes και γεννήτρια θορύβου με φίλτρο και envelope.">
+  <meta name="description" content="Επτά παραδείγματα σύνθεσης ήχου: oscillator, LFO, φίλτρο, VCA, envelopes, θόρυβος και ring modulation.">
   <title>Synthi100 · Απλά παραδείγματα</title>
   <link rel="icon" href="./favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="./styles.css">
@@ -16,6 +16,7 @@
   <script type="module" src="./src/envelope-app.js"></script>
   <script type="module" src="./src/cutoff-envelope-app.js"></script>
   <script type="module" src="./src/noise-app.js"></script>
+  <script type="module" src="./src/ring-mod-app.js"></script>
 </head>
 <body>
   <header class="topbar wrap">
@@ -26,7 +27,7 @@
     <section class="intro" aria-labelledby="page-title">
       <p class="eyebrow">ΤΑ ΠΡΩΤΑ ΜΑΣ ΠΑΡΑΔΕΙΓΜΑΤΑ</p>
       <h1 id="page-title">Ο ήχος ξεκινά<br>από μια <em>ταλάντωση.</em></h1>
-      <p class="lede">Έξι απλά βήματα: oscillator, LFO, φίλτρο, envelope στη στάθμη, envelope στο cutoff και θόρυβος. Κάθε παράδειγμα απομονώνει μία ιδέα.</p><nav class="examples-jumps" aria-label="Παραδείγματα"><a href="#module-title">Ένας oscillator</a><a href="#lfo-module">LFO και VCO</a><a href="#filter-example">Oscillator και φίλτρο</a><a href="#envelope-example">VCA και envelope</a><a href="#cutoff-envelope-example">Envelope στο cutoff</a><a href="#noise-example">Θόρυβος, φίλτρο και envelope</a></nav><p><a href="./">Άνοιξε το εργαστήριο των modules</a></p>
+      <p class="lede">Επτά παραδείγματα από τον oscillator μέχρι το ring modulation. Κάθε παράδειγμα απομονώνει μία ιδέα.</p><nav class="examples-jumps" aria-label="Παραδείγματα"><a href="#module-title">Ένας oscillator</a><a href="#lfo-module">LFO και VCO</a><a href="#filter-example">Oscillator και φίλτρο</a><a href="#envelope-example">VCA και envelope</a><a href="#cutoff-envelope-example">Envelope στο cutoff</a><a href="#noise-example">Θόρυβος, φίλτρο και envelope</a><a href="#ring-mod-example">Ring modulator</a></nav><p><a href="./">Άνοιξε το εργαστήριο των modules</a></p>
     </section>
     <section class="instrument" aria-labelledby="module-title">
       <div class="panel-heading"><div><p class="eyebrow">Η ΠΗΓΗ ΤΟΥ ΗΧΟΥ</p><h2 id="module-title">Oscillator 1 <span>VCO</span></h2></div><span class="tag">Ιδανικό μοντέλο</span></div>
@@ -246,6 +247,55 @@
         <p class="ce-listen-note">Στο τέλος του envelope, η πηγή και το φιλτραρισμένο σήμα συνεχίζονται. Η έξοδος σιωπά επειδή το VCA έκλεισε. Κάθε νέα εκκίνηση δημιουργεί νέο τυχαίο δείγμα· η επανάληψη του envelope κρατά την ίδια πηγή.</p>
         <p class="env-model-note">Εκπαιδευτικός θόρυβος από βρόχο 4 δευτερολέπτων. Colour −100…+100: συνεχής μίξη λευκού θορύβου με εσωτερικό LP ή HP στα 1.000 Hz· στο 0 περνά ο λευκός θόρυβος. Level 0–100%, αρχικά 25%. Το ξεχωριστό φίλτρο είναι ψηφιακό LP/HP 12 dB/οκτάβα. Οι ρυθμίσεις Colour και Level εμπνέονται από το Synthi 100, χωρίς αναπαραγωγή του κυκλώματος ή βαθμονόμηση στο αθηναϊκό όργανο. Οι παλμογράφοι έχουν ίδια κλίμακα και ανεξάρτητο trigger· δεν συγκρίνουν απόλυτη φάση. Παίζει ένα παράδειγμα κάθε φορά.</p>
       </div></div>
+    </section>
+    <section class="instrument filter-example" id="ring-mod-example" aria-labelledby="ring-title">
+      <div class="panel-heading"><h2 id="ring-title">Ring modulator</h2><span class="tag">Ιδανικό μοντέλο</span></div>
+      <div class="workbench">
+        <div class="controls">
+          <p class="hint">Ο ring modulator πολλαπλασιάζει τις δύο εισόδους δείγμα προς δείγμα. Από τα ημίτονα 440 Hz και 110 Hz προκύπτουν δύο τόνοι στα <strong>330 Hz</strong> (διαφορά) και <strong>550 Hz</strong> (άθροισμα).</p>
+          <div class="parameter">
+            <div class="parameter-heading"><label for="ring-level-a">Στάθμη A <span>Ημίτονο · 440 Hz</span></label><output id="ring-level-a-value" for="ring-level-a">50%</output></div>
+            <input id="ring-level-a" type="range" min="0" max="100" step="1" value="50">
+          </div>
+          <div class="parameter">
+            <div class="parameter-heading"><label for="ring-level-b">Στάθμη B <span>Ημίτονο · 110 Hz</span></label><output id="ring-level-b-value" for="ring-level-b">100%</output></div>
+            <input id="ring-level-b" type="range" min="0" max="100" step="1" value="100">
+          </div>
+          <p class="hint">Μηδένισε μία από τις δύο στάθμες για να ακούσεις πώς σιωπά η έξοδος του ring modulator.</p>
+          <div class="parameter">
+            <label class="filter-toggle"><input id="ring-monitor" type="checkbox"><span>Μόνο είσοδος A (dry)<small>Άκουσε απευθείας το ημίτονο των 440 Hz για σύγκριση.</small></span></label>
+          </div>
+          <div class="transport">
+            <button id="ring-start" class="primary" type="button">Έναρξη ήχου</button>
+            <button id="ring-stop" class="secondary" type="button" disabled>Διακοπή</button>
+          </div>
+          <p id="ring-status" class="hint" role="status">Ο ήχος είναι κλειστός.</p>
+        </div>
+        <div class="scope-section filter-vis">
+          <p id="ring-idle" class="filter-idle">Πάτησε «Έναρξη ήχου» για να δεις τις δύο εισόδους και την έξοδο.</p>
+          <div id="ring-live" hidden>
+            <div class="scope-heading"><span>ΕΙΣΟΔΟΣ A · 440 Hz</span></div>
+            <div class="scope-display">
+              <canvas id="ring-in-a" role="img" aria-label="Είσοδος A, ημίτονο 440 Hz"></canvas>
+              <span class="scope-axis top">+1</span><span class="scope-axis middle">0</span><span class="scope-axis bottom">−1</span>
+              <div class="scope-time"><span>0 ms</span><span>5 ms</span><span>10 ms</span></div>
+            </div>
+            <div class="scope-heading after-heading"><span>ΕΙΣΟΔΟΣ B · 110 Hz</span></div>
+            <div class="scope-display">
+              <canvas id="ring-in-b" role="img" aria-label="Είσοδος B, ημίτονο 110 Hz"></canvas>
+              <span class="scope-axis top">+1</span><span class="scope-axis middle">0</span><span class="scope-axis bottom">−1</span>
+              <div class="scope-time"><span>0 ms</span><span>5 ms</span><span>10 ms</span></div>
+            </div>
+            <div class="scope-heading after-heading"><span id="ring-output-label">ΕΞΟΔΟΣ RING MOD · A × B</span></div>
+            <div class="scope-display">
+              <canvas id="ring-output" role="img" aria-label="Έξοδος ring modulator, γινόμενο A επί B"></canvas>
+              <span class="scope-axis top">+1</span><span class="scope-axis middle">0</span><span class="scope-axis bottom">−1</span>
+              <div class="scope-time"><span>0 ms</span><span>5 ms</span><span>10 ms</span></div>
+            </div>
+          </div>
+          <p class="filter-model-note after-heading">Οι παλμογράφοι δείχνουν ζωντανά δείγματα στην ίδια κλίμακα με ανεξάρτητο trigger. Το μοντέλο χρησιμοποιεί ιδανικό πολλαπλασιασμό. Η απόκριση και οι στάθμες του αθηναϊκού Synthi 100 μένουν προς μέτρηση.</p>
+        </div>
+      </div>
     </section>
     <section id="learn" class="learn" aria-labelledby="learn-title">
       <div class="section-heading"><p class="eyebrow">ΜΑΘΑΙΝΟΥΜΕ ΠΑΙΖΟΝΤΑΣ</p><h2 id="learn-title">Τρία πράγματα. Αμέτρητοι ήχοι.</h2><p>Πάτησε ένα πείραμα και μετά «Έναρξη ήχου». Κάθε πείραμα ξεκινά χωρίς ήχο.</p></div>
