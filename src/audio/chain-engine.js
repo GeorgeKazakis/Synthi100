@@ -1,7 +1,8 @@
 import { IdealVCO } from './vco.js';
-import { oscillatorSpec, validateChain, normalizeModuleSettings, isFilter, isVCA, isEnvelope, isNoise, chainRoutes } from './catalog.js';
+import { oscillatorSpec, validateChain, normalizeModuleSettings, isFilter, isVCA, isEnvelope, isNoise, isRingModulator, chainRoutes } from './catalog.js?v=ring-modulator';
 import { IdealFilter } from './filter.js';
 import { IdealNoise } from './noise.js';
+import { IdealRingModulator } from './ring-modulator.js';
 import { IdealVCA, TrapezoidEnvelope } from './dynamics.js';
 
 export const MASTER_GAIN = 0.18;
@@ -18,6 +19,7 @@ export class ChainEngine {
     this.voices = new Map();
     this.noises = new Map();
     this.mixNodes = [];
+    this.ring = null;
     this.filters = new Map();
     this.vcas = new Map();this.envelopes = new Map();
     this.links = [];
@@ -27,7 +29,7 @@ export class ChainEngine {
     this.onStateChange = () => {};
   }
 
-  async start(chain, envelopeSettings = []) {
+  async start(chain, envelopeSettings = [], ringSourceSettings = null) {
     const settings = validateChain(chain);
     if (!Array.isArray(envelopeSettings) || envelopeSettings.length > 3) throw new RangeError('Διάλεξε έως 3 envelopes.');
     const controls = envelopeSettings.map(normalizeModuleSettings);
@@ -35,6 +37,7 @@ export class ChainEngine {
     for (const item of settings.filter(item => isVCA(item.id) || isFilter(item.id))) {
       if (item.envelope && !controls.some(source => source.id === item.envelope)) throw new RangeError('Πρόσθεσε πρώτα το envelope που ελέγχει τη μονάδα.');
     }
+    const ringSettings = settings.find(item => isRingModulator(item.id));
     const generation = ++this.generation;
     this.playing = false;
     this.mute();
@@ -58,7 +61,17 @@ export class ChainEngine {
         if (isFilter(item.id)) this.filters.set(item.id, new IdealFilter(this.context, item, this.envelopes.get(item.envelope)));
         else if (isVCA(item.id)) this.vcas.set(item.id, new IdealVCA(this.context, item, this.envelopes.get(item.envelope)));
         else if (isNoise(item.id)) this.noises.set(item.id, new IdealNoise(this.context, item));
-        else this.voices.set(item.id, new IdealVCO(this.context, item, oscillatorSpec(item.id)));
+        else if (!isRingModulator(item.id)) this.voices.set(item.id, new IdealVCO(this.context, item, oscillatorSpec(item.id)));
+      }
+      if (ringSettings) {
+        const { sourceB, dry } = ringSettings;
+        if (!this.voices.has(sourceB)) {
+          const settingsB = normalizeModuleSettings({ ...ringSourceSettings, id: sourceB });
+          this.voices.set(sourceB, new IdealVCO(this.context, settingsB, oscillatorSpec(sourceB)));
+        }
+        const module = new IdealRingModulator(this.context, dry);
+        this.ring = { module, sourceB };
+        this.voices.get(sourceB).output.connect(module.inputB);
       }
       const routes = chainRoutes(settings.map(item => item.id));
       this.outputId = routes.at(-1).source;
@@ -74,7 +87,9 @@ export class ChainEngine {
             output = sum;
             continue;
           }
-          const processor = this.filters.get(id) ?? this.vcas.get(id);output.connect(processor.input);output = processor.output;
+          const processor = isRingModulator(id) ? this.ring.module : this.filters.get(id) ?? this.vcas.get(id);
+          output.connect(processor.input);
+          output = processor.output;
         }
         if (route.target === null) {
           const sources = 1 + route.processors.filter(isNoise).length;
@@ -113,6 +128,10 @@ export class ChainEngine {
 
   update(value) {
     const setting = normalizeModuleSettings(value);
+    if (this.ring && isRingModulator(setting.id)) {
+      if (this.ring.sourceB !== setting.sourceB) this.stop();
+      else this.ring.module.setDry(setting.dry);
+    }
     const vca = this.vcas.get(setting.id), filter = this.filters.get(setting.id);
     if ((vca ?? filter) && (vca ?? filter).settings.envelope !== setting.envelope) { this.stop();return; }
     this.voices.get(setting.id)?.setParameters(setting);
@@ -165,11 +184,14 @@ export class ChainEngine {
     else { const value = gain.value;gain.cancelScheduledValues(now);gain.setValueAtTime(value, now); }
     gain.linearRampToValueAtTime(0, now + FADE);
     const sources = [...this.voices, ...this.noises];
+    const ring = this.ring;
+    this.ring = null;
     const links = this.links, filters = this.filters, vcas = this.vcas, envelopes = this.envelopes, mixNodes = this.mixNodes;
     this.voices = new Map();this.noises = new Map();this.mixNodes = [];this.links = [];this.filters = new Map();this.vcas = new Map();this.envelopes = new Map();
     for (const envelope of envelopes.values()) envelope.stop(now + FADE + 0.005);
     let remaining = sources.length;
     const disposeGraph = () => {
+      ring?.module.dispose();
       for (const module of [...filters.values(), ...vcas.values(), ...envelopes.values()]) module.dispose();
       for (const node of mixNodes) node.disconnect();
     };

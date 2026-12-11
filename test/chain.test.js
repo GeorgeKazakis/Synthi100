@@ -138,7 +138,7 @@ test('eight fixed filter types have independent bounded settings and require an 
   assert.equal(FILTERS.length, 8);
   assert.equal(FILTERS.filter(item => item.type === 'lowpass').length, 4);
   assert.equal(FILTERS.filter(item => item.type === 'highpass').length, 4);
-  assert.equal(new Set(MODULES.map(item => item.id)).size, 33);
+  assert.equal(new Set(MODULES.map(item => item.id)).size, 34);
   assert.deepEqual(normalizeModuleSettings({ id: 'hp4', cutoff: Infinity, resonance: -1 }), { id: 'hp4', cutoff: 200, resonance: 0, enabled: true, envelope: null, envelopePeak: 2000 });
   assert.equal(normalizeModuleSettings({ id: 'lp1', cutoff: 0, resonance: 200 }).cutoff, 5);
   assert.equal(normalizeModuleSettings({ id: 'lp1', cutoff: 1e6, resonance: 200 }).resonance, 100);
@@ -182,8 +182,8 @@ test('all twenty unique modules can coexist without creating extra CV links for 
   assert.equal(engine.readModulation().frequency, 5);engine.stop();
 });
 
-test('eight VCA and three envelopes use separate signal and control connections across all 33 modules', async () => {
-  assert.equal(VCAS.length, 8);assert.equal(ENVELOPES.length, 3);assert.equal(CHAIN_MODULES.length, 30);
+test('eight VCA and three envelopes use separate signal and control connections across all 34 modules', async () => {
+  assert.equal(VCAS.length, 8);assert.equal(ENVELOPES.length, 3);assert.equal(CHAIN_MODULES.length, 31);
   assert.throws(() => validateChain([defaultModuleSettings('env1')]), /ξεχωριστές/);
   assert.throws(() => validateChain([defaultModuleSettings('vca1')]), /oscillator/);
   const context = new Context(), engine = new ChainEngine(() => context);
@@ -192,7 +192,8 @@ test('eight VCA and three envelopes use separate signal and control connections 
   assert.equal(engine.voices.size, 12);assert.equal(engine.filters.size, 8);assert.equal(engine.vcas.size, 8);assert.equal(engine.envelopes.size, 3);
   assert.equal(engine.links.length, 11);
   assert.deepEqual(engine.filters.get('hp4').output.connections, [engine.vcas.get('vca1').input]);
-  assert.deepEqual(engine.vcas.get('vca8').output.connections, [engine.mixNodes.at(-1)]);
+  assert.deepEqual(engine.vcas.get('vca8').output.connections, [engine.ring.module.input]);
+  assert.deepEqual(engine.ring.module.output.connections, [engine.mixNodes.at(-1)]);
   assert.deepEqual(engine.mixNodes.at(-1).connections, [engine.analyser]);
   for (const [id, vca] of engine.vcas) {
     assert.equal(vca.output.gain.value, 0);
@@ -334,4 +335,38 @@ test('cutoff assignments validate before audio, reassignment stops playback, and
   engine.update({ ...filter, envelope: null });assert.equal(engine.playing, false);
   await engine.start([defaultSettings(1), { ...filter, envelope: null }]);
   assert.equal(engine.filters.get('hp1').control, null);assert.equal(engine.readFilter('hp1').cutoff, 5000);engine.stop();
+});
+
+test('the ring modulator receives upstream audio and an independent oscillator and releases both on stop', async () => {
+  const engine = new ChainEngine(() => new Context());
+  const chain = [1, 'lp1', 'ring1', 'vca1'].map(defaultModuleSettings);
+  assert.throws(() => validateChain([1, 'ring1', 2].map(defaultModuleSettings)), /τελευταίο oscillator/);
+  assert.throws(() => validateChain([defaultModuleSettings('ring1')]), /στην αρχή/);
+  await engine.start(chain, [], { ...defaultSettings(2), frequency: 110 });
+  const { module } = engine.ring;
+  const sourceB = engine.voices.get(2);
+  assert.deepEqual(engine.filters.get('lp1').output.connections, [module.input]);
+  assert.deepEqual(sourceB.output.connections, [module.inputB]);
+  assert.deepEqual(module.output.connections, [engine.vcas.get('vca1').input]);
+  assert.equal(engine.links.length, 0);
+  assert.equal(sourceB.oscillator.frequency.value, 110);
+  engine.update({ ...defaultSettings(2), frequency: 165, amplitude: 0 });
+  assert.equal(sourceB.oscillator.frequency.value, 165);
+  assert.equal(sourceB.level.gain.value, 0);
+  engine.update({ ...defaultModuleSettings('ring1'), dry: true });
+  assert.equal(module.wet.gain.value, 0);
+  assert.equal(module.dry.gain.value, 1);
+  assert.equal(engine.playing, true);
+  const voices = [...engine.voices.values()];
+  engine.update({ ...defaultModuleSettings('ring1'), sourceB: 3 });
+  assert.equal(engine.playing, false);
+  assert.equal(engine.ring, null);
+  for (const voice of voices) {
+    assert.equal(voice.oscillator.stopTimes.length, 1);
+    voice.oscillator.onended();
+    assert.deepEqual(voice.output.connections, []);
+  }
+  for (const node of [module.input, module.multiplier, module.wet, module.dry, module.output]) {
+    assert.deepEqual(node.connections, []);
+  }
 });

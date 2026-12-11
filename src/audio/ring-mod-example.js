@@ -1,4 +1,5 @@
 import { IdealVCO, MASTER_GAIN } from './vco.js';
+import { IdealRingModulator } from './ring-modulator.js';
 
 export const RING_FREQUENCIES = Object.freeze({ a: 440, b: 110 });
 export const RING_DEFAULTS = Object.freeze({ aLevel: 0.5, bLevel: 1, dry: false });
@@ -43,25 +44,18 @@ export class RingModExampleEngine {
     const output = context.createAnalyser();
     for (const analyser of [inputA, inputB, output]) analyser.fftSize = 4096;
 
-    // B supplies the entire gain value, including its negative half-cycle.
-    const multiplier = context.createGain();
-    multiplier.gain.value = 0;
-    const wetPath = context.createGain();
-    const dryPath = context.createGain();
-    wetPath.gain.value = dry ? 0 : 1;
-    dryPath.gain.value = dry ? 1 : 0;
+    const ring = new IdealRingModulator(context, dry);
     const master = context.createGain();
     a.output.connect(inputA);
     b.output.connect(inputB);
-    inputA.connect(multiplier);
-    inputB.connect(multiplier.gain);
-    multiplier.connect(wetPath).connect(output);
-    inputA.connect(dryPath).connect(output);
+    inputA.connect(ring.input);
+    inputB.connect(ring.inputB);
+    ring.output.connect(output);
     output.connect(master).connect(context.destination);
     master.gain.setValueAtTime(0, now);
     master.gain.linearRampToValueAtTime(MASTER_GAIN, now + FADE_SECONDS);
 
-    this.graph = { a, b, inputA, inputB, output, multiplier, wetPath, dryPath, master };
+    this.graph = { a, b, inputA, inputB, output, ring, master };
     this.onStateChange(true);
     return true;
   }
@@ -73,11 +67,7 @@ export class RingModExampleEngine {
 
   setDry(dry) {
     this.settings.dry = dry;
-    if (!this.graph) return;
-    const { wetPath, dryPath } = this.graph;
-    const now = this.context.currentTime;
-    wetPath.gain.setTargetAtTime(dry ? 0 : 1, now, 0.015);
-    dryPath.gain.setTargetAtTime(dry ? 1 : 0, now, 0.015);
+    this.graph?.ring.setDry(dry);
   }
 
   stop() {
@@ -85,7 +75,7 @@ export class RingModExampleEngine {
     const graph = this.graph;
     if (!graph) return;
     this.graph = null;
-    const { a, b, inputA, inputB, output, multiplier, wetPath, dryPath, master } = graph;
+    const { a, b, inputA, inputB, output, ring, master } = graph;
     const now = this.context.currentTime;
     const gain = master.gain;
     if (gain.cancelAndHoldAtTime) gain.cancelAndHoldAtTime(now);
@@ -101,7 +91,8 @@ export class RingModExampleEngine {
       voice.oscillator.onended = () => {
         voice.dispose();
         if (--remaining === 0) {
-          for (const node of [inputA, inputB, output, multiplier, wetPath, dryPath, master]) node.disconnect();
+          ring.dispose();
+          for (const node of [inputA, inputB, output, master]) node.disconnect();
         }
       };
       voice.oscillator.stop(now + FADE_SECONDS);
