@@ -11,10 +11,11 @@
   <link rel="stylesheet" href="./src/ui/bank.css?v=shared-header">
   <link rel="stylesheet" href="./src/ui/patch.css?v=signal-board">
   <link rel="stylesheet" href="./src/ui/envelope.css">
+  <link rel="stylesheet" href="./src/ui/octave-filter-bank.css">
   <script type="importmap">
     {"imports": {"./src/audio/master-output.js": "./src/audio/master-output.js?v=output-volume"}}
   </script>
-  <script type="module" src="./src/bank-app.js?v=signal-board"></script>
+  <script type="module" src="./src/bank-app.js?v=octave-bank"></script>
   <script type="module" src="./src/ui/output-volume.js"></script>
 </head>
 <body class="bank-page">
@@ -62,7 +63,11 @@
       <summary><span>Τα 8 διαθέσιμα φίλτρα</span><small>4 low-pass · 4 high-pass</small></summary>
       <p class="catalog-intro">Κάθε φίλτρο έχει cutoff και resonance. Μπορεί να επεξεργαστεί ήχο ή σήμα ελέγχου Pitch.</p>
       <div id="filter-catalog" class="catalog-grid"></div>
-      <p class="catalog-footnote">Οι 8 κύριες μονάδες VCF του <a href="https://whitefiles.org/rwz/zxe/1977_synthi_100_sheet.pdf#page=2" target="_blank" rel="noopener noreferrer">τυπικού Synthi 100</a>, με ονομαστικό cutoff 5 Hz–20 kHz. Οι ετικέτες LP 1–4 / HP 1–4 είναι για το εργαστήριο. Χρησιμοποιούμε εκπαιδευτικά ψηφιακά φίλτρα 12 dB/οκτάβα, χωρίς βαθμονόμηση στο πραγματικό κύκλωμα. Η ξεχωριστή octave filter bank δεν περιλαμβάνεται εδώ.</p>
+      <p class="catalog-footnote">Οι 8 κύριες μονάδες VCF του <a href="https://whitefiles.org/rwz/zxe/1977_synthi_100_sheet.pdf#page=2" target="_blank" rel="noopener noreferrer">τυπικού Synthi 100</a>, με ονομαστικό cutoff 5 Hz–20 kHz. Οι ετικέτες LP 1–4 / HP 1–4 είναι για το εργαστήριο. Χρησιμοποιούμε εκπαιδευτικά ψηφιακά φίλτρα 12 dB/οκτάβα, χωρίς βαθμονόμηση στο πραγματικό κύκλωμα.</p>
+    </details>
+    <details class="bank-catalog filter-catalog" id="octave-bank">
+      <summary><span>Octave Filter Bank</span><small>8 ζώνες · 62,5 Hz–8 kHz</small></summary>
+      <div id="octave-catalog" class="catalog-grid"></div>
     </details>
     <details class="bank-catalog filter-catalog" id="ring-bank">
       <summary><span>Ring modulation</span></summary>
@@ -81,7 +86,7 @@
           <div class="patch-heading"><h2 id="patch-title">Patch matrix</h2><span id="chain-count"></span></div>
           <button type="button" class="experiment trace-button" id="trace-pin" disabled aria-expanded="false" aria-controls="patch-trace">Δες τη διαδρομή</button>
         </header>
-      <div class="preset-row"><span>Έτοιμα patches</span><button type="button" class="experiment" data-preset="single">Ένας oscillator</button><button type="button" class="experiment" data-preset="pair">LFO και ήχος</button><button type="button" class="experiment" data-preset="triple">Τρεις σε αλυσίδα</button><button type="button" class="experiment" data-preset="lowpass">Saw → LP</button><button type="button" class="experiment" data-preset="highpass">Saw → HP</button><button type="button" class="experiment" data-preset="noise-lowpass">Noise → LP</button><button type="button" class="experiment" data-preset="ring-modulator">Ring Modulator</button><button type="button" class="experiment" data-preset="envelope">Osc → VCA + envelope</button><button type="button" class="experiment" data-preset="cutoff-envelope">Osc → LP + envelope</button></div>
+      <div class="preset-row"><span>Έτοιμα patches</span><button type="button" class="experiment" data-preset="single">Ένας oscillator</button><button type="button" class="experiment" data-preset="pair">LFO και ήχος</button><button type="button" class="experiment" data-preset="triple">Τρεις σε αλυσίδα</button><button type="button" class="experiment" data-preset="lowpass">Saw → LP</button><button type="button" class="experiment" data-preset="highpass">Saw → HP</button><button type="button" class="experiment" data-preset="noise-lowpass">Noise → LP</button><button type="button" class="experiment" data-preset="noise-octave-bank">White noise → Octave Filter Bank</button><button type="button" class="experiment" data-preset="ring-modulator">Ring Modulator</button><button type="button" class="experiment" data-preset="envelope">Osc → VCA + envelope</button><button type="button" class="experiment" data-preset="cutoff-envelope">Osc → LP + envelope</button></div>
         <div class="matrix-toolbar">
           <p id="matrix-instructions" class="hint">Έξοδοι στις στήλες · είσοδοι στις γραμμές</p>
           <div class="patch-key" aria-label="Υπόμνημα"><span class="audio-key">Audio</span><span class="cv-key">CV</span></div>
@@ -126,6 +131,13 @@
           <div class="selected-live"><span>Cutoff τώρα · εκτίμηση από το CV</span><strong id="filter-current">5.000 Hz</strong><span id="filter-cv">—</span></div><p class="hint">Πραγματικό δείγμα CV με καθυστέρηση απεικόνισης όταν παίζει. Χωρίς ήχο εμφανίζεται η αφετηρία. Σε bypass, ο έλεγχος συνεχίζεται αλλά δεν φιλτράρει το σήμα.</p>
           <div class="parameter"><div class="parameter-heading"><label for="resonance">Συντονισμός <span>Resonance</span></label><output id="resonance-value" for="resonance">0%</output></div><input id="resonance" type="range" min="0" max="100" value="0"><div class="range-labels"><span>0% · ομαλή απόκριση</span><span>100% · έντονη κορυφή</span></div><p class="hint">Τονίζει την περιοχή γύρω από το cutoff σε σχέση με το υπόλοιπο σήμα. Η στάθμη αντισταθμίζεται αυτόματα για ήπια έξοδο όταν συνδέεις πολλά φίλτρα.</p></div>
           <p id="filter-route" class="filter-route"></p><p class="hint">Δοκίμασε saw στα 440 Hz, cutoff 700 Hz και μετά bypass. Ανέβασε το resonance για να ακούσεις πώς αλλάζει η έμφαση κοντά στο cutoff.</p>
+        </div>
+        <div id="octave-content" hidden>
+          <p class="selected-description">Ρύθμισε τη στάθμη κάθε ζώνης ή πάτησε Solo για να την ακούσεις μόνη της.</p>
+          <fieldset>
+            <legend>Στάθμη ανά ζώνη</legend>
+            <div class="octave-bands" id="workshop-octave-bands"></div>
+          </fieldset>
         </div>
         <div id="ring-content" hidden>
           <p class="selected-description">Οι είσοδοι A και B ορίζονται στη μήτρα ή στον πίνακα. Η έξοδος είναι το γινόμενο A × B.</p>

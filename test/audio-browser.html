@@ -8,6 +8,7 @@ import { CutoffEnvelopeEngine, CUTOFF_ENV_DEFAULTS } from '../src/audio/cutoff-e
 import { NoiseExampleEngine, NOISE_DEFAULTS } from '../src/audio/noise-example.js';
 import { createMasterOutput, MASTER_GAIN, setOutputVolume } from '../src/audio/master-output.js';
 import { RingModExampleEngine } from '../src/audio/ring-mod-example.js';
+import { OCTAVE_BAND_CENTERS, OctaveFilterBank } from '../src/audio/octave-filter-bank.js';
 import { OUTPUT } from '../src/audio/patch.js';
 const results = document.querySelector('#results');
 let failures = 0;
@@ -397,6 +398,28 @@ await check('the workshop ring patch sends oscillator B only to the multiplier a
     for (const [hz, expected] of frequencies) {
       assert(Math.abs(harmonic(samples, hz) - expected) < 1e-5, `Unexpected workshop output at ${hz} Hz`);
     }
+  }
+});
+await check('each octave band passes its center, rejects an adjacent octave, and has independent gain', async () => {
+  async function renderBand(index, frequency, level) {
+    const { offline, context } = makeOffline(1);
+    const bank = new OctaveFilterBank(context);
+    bank.setLevels(OCTAVE_BAND_CENTERS.map((_, band) => band === index ? level : 0), true);
+    const tone = context.createOscillator();
+    tone.frequency.value = frequency;
+    tone.connect(bank.input);
+    bank.output.connect(context.destination);
+    tone.start();
+    return harmonic((await offline.startRendering()).getChannelData(0), frequency);
+  }
+  for (const [index, center] of OCTAVE_BAND_CENTERS.entries()) {
+    const onCenter = await renderBand(index, center, 1);
+    const offCenter = await renderBand(index, index === 0 ? center * 2 : center / 2, 1);
+    const halfLevel = await renderBand(index, center, 0.5);
+    const muted = await renderBand(index, center, 0);
+    assert(Math.abs(onCenter - 1) < 0.02, `${center} Hz center gain: ${onCenter}`);
+    assert(offCenter < 0.5, `${center} Hz adjacent octave gain: ${offCenter}`);
+    assert(Math.abs(halfLevel - onCenter / 2) < 1e-5 && muted < 1e-7, `${center} Hz level control failed`);
   }
 });
 document.querySelector('#status').textContent = failures ? `${failures} checks failed` : `${results.children.length} checks passed`;

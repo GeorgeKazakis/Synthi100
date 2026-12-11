@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { OSCILLATORS, FILTERS, VCAS, ENVELOPES, NOISE_SOURCES, CHAIN_MODULES, MODULES, defaultSettings, normalizeSettings, validateChain, frequencyAtCV, defaultModuleSettings, normalizeModuleSettings } from '../src/audio/catalog.js';
 import { ChainEngine, MASTER_GAIN } from '../src/audio/chain-engine.js';
-import { OUTPUT, signalPath, togglePin, validatePins } from '../src/audio/patch.js';
+import { OUTPUT, presetPins, signalPath, togglePin, validatePins } from '../src/audio/patch.js';
 import { resonanceGain } from '../src/audio/filter.js';
 
 class Param {
@@ -141,7 +141,7 @@ test('eight fixed filter types have independent bounded settings and require an 
   assert.equal(FILTERS.length, 8);
   assert.equal(FILTERS.filter(item => item.type === 'lowpass').length, 4);
   assert.equal(FILTERS.filter(item => item.type === 'highpass').length, 4);
-  assert.equal(new Set(MODULES.map(item => item.id)).size, 34);
+  assert.equal(new Set(MODULES.map(item => item.id)).size, 35);
   assert.deepEqual(normalizeModuleSettings({ id: 'hp4', cutoff: Infinity, resonance: -1 }), { id: 'hp4', cutoff: 200, resonance: 0, enabled: true, envelope: null, envelopePeak: 2000 });
   assert.equal(normalizeModuleSettings({ id: 'lp1', cutoff: 0, resonance: 200 }).cutoff, 5);
   assert.equal(normalizeModuleSettings({ id: 'lp1', cutoff: 1e6, resonance: 200 }).resonance, 100);
@@ -185,8 +185,8 @@ test('all twenty unique modules can coexist without creating extra CV links for 
   assert.equal(engine.readModulation().frequency, 5);engine.stop();
 });
 
-test('eight VCA and three envelopes use separate signal and control connections across all 34 modules', async () => {
-  assert.equal(VCAS.length, 8);assert.equal(ENVELOPES.length, 3);assert.equal(CHAIN_MODULES.length, 31);
+test('eight VCA and three envelopes use separate signal and control connections across all 35 modules', async () => {
+  assert.equal(VCAS.length, 8);assert.equal(ENVELOPES.length, 3);assert.equal(CHAIN_MODULES.length, 32);
   assert.throws(() => validateChain([defaultModuleSettings('env1')]), /ξεχωριστές/);
   assert.throws(() => validateChain([defaultModuleSettings('vca1')]), /oscillator/);
   const context = new Context(), engine = new ChainEngine(() => context);
@@ -196,7 +196,9 @@ test('eight VCA and three envelopes use separate signal and control connections 
   assert.equal(engine.links.length, 11);
   assert.deepEqual(engine.filters.get('hp4').output.connections, [engine.vcas.get('vca1').input]);
   assert.deepEqual(engine.vcas.get('vca8').output.connections, [engine.ring.module.input]);
-  assert.deepEqual(engine.ring.module.output.connections, [engine.mixNodes.at(-1)]);
+  const octaveBank = engine.octaveBanks.get('octave-bank');
+  assert.deepEqual(engine.ring.module.output.connections, [octaveBank.input]);
+  assert.deepEqual(octaveBank.output.connections, [engine.mixNodes.at(-1)]);
   assert.deepEqual(engine.mixNodes.at(-1).connections, [engine.analyser]);
   for (const [id, vca] of engine.vcas) {
     assert.equal(vca.output.gain.value, 0);
@@ -213,6 +215,36 @@ test('eight VCA and three envelopes use separate signal and control connections 
   for (const node of mixNodes) assert.deepEqual(node.connections, []);
   for (const source of sources) { assert.deepEqual(source.output.connections, []);assert.deepEqual(source.source.connections, []); }
   for (const vca of processors) { assert.deepEqual(vca.output.connections, []);assert.deepEqual(vca.control.connections, []); }
+});
+
+test('the noise octave-bank preset routes audio and supports live levels, solo and cleanup', async () => {
+  const ids = ['noise1', 'octave-bank'];
+  const settings = new Map(ids.map(id => [id, defaultModuleSettings(id)]));
+  const pins = presetPins(ids, settings);
+  assert.deepEqual(pins, [
+    { from: 'noise1', id: 'octave-bank', port: 'in' },
+    { from: 'octave-bank', id: OUTPUT, port: 'out' }
+  ]);
+  const engine = new ChainEngine(() => new Context());
+  await engine.start([...settings.values()], [], null, pins);
+  const bank = engine.octaveBanks.get('octave-bank');
+  const noise = engine.noises.get('noise1');
+  assert.deepEqual(noise.output.connections, [bank.input]);
+  assert.deepEqual(bank.output.connections, [engine.analyser]);
+
+  const levels = [0.25, 0.5, 1, 1, 1, 1, 1, 1];
+  engine.update({ id: 'octave-bank', levels, solo: 1 });
+  assert.equal(engine.playing, true);
+  assert.deepEqual(bank.bands.map(band => band.level.gain.value), [0, 0.5, 0, 0, 0, 0, 0, 0]);
+  engine.update({ id: 'octave-bank', levels, solo: null });
+  assert.deepEqual(bank.bands.map(band => band.level.gain.value), levels);
+
+  engine.stop();
+  noise.source.onended();
+  assert.equal(engine.octaveBanks.size, 0);
+  for (const node of [bank.input, bank.output, ...bank.bands.flatMap(({ filter, level }) => [filter, level])]) {
+    assert.deepEqual(node.connections, []);
+  }
 });
 
 test('either noise can start the audio path; together they have independent live controls', async () => {

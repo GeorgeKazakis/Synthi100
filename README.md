@@ -1,6 +1,6 @@
 # Synthi100
 
-A small browser sound lab: learn synthesis by hearing and seeing one module at a time, with Greek explanations and familiar English synthesis terms. The main page offers **12 oscillators, 2 noise generators, 8 filters, 8 VCA, 1 ring modulator, and 3 envelopes**, with a patch matrix and cable board that edit the same connections. The separate Examples page has seven lessons: single oscillator, LFO → VCO, oscillator → low-pass, oscillator → VCA controlled by an envelope, envelope → filter cutoff, noise → filter → VCA controlled by an envelope, and ring modulation.
+A small browser sound lab: learn synthesis by hearing and seeing one module at a time, with Greek explanations and familiar English synthesis terms. The main page offers **12 oscillators, 2 noise generators, 8 VCFs, 1 octave filter bank, 8 VCA, 1 ring modulator, and 3 envelopes**, with a patch matrix and cable board that edit the same connections. The separate Examples page has eight lessons: single oscillator, LFO → VCO, oscillator → low-pass, oscillator → VCA controlled by an envelope, envelope → filter cutoff, noise → filter → VCA controlled by an envelope, ring modulation, and white noise through an octave filter bank.
 
 [Open the live sound lab](https://georgekazakis.github.io/Synthi100/)
 
@@ -186,7 +186,7 @@ Tests cover the examples plus catalogue families/ranges, duplicate/invalid chain
 
 ```text
 index.html             34-module catalogue, matrix, board, parameter editor, scopes
-examples.html          Seven lessons, including the ring modulator
+examples.html          Eight lessons, including the octave filter bank
 styles.css             Responsive instrument panel
 src/bank-app.js        Shared patch state, parameters, presets and playback
 src/app.js             Original examples' state and interactions

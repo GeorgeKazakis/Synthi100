@@ -1,9 +1,10 @@
 import { IdealVCO } from './vco.js';
-import { oscillatorSpec, validateChain, normalizeModuleSettings, isFilter, isVCA, isEnvelope, isNoise, isRingModulator, RING_MODULATOR, chainRoutes } from './catalog.js?v=ring-modulator';
+import { oscillatorSpec, validateChain, normalizeModuleSettings, isFilter, isVCA, isEnvelope, isNoise, isOctaveBank, isRingModulator, RING_MODULATOR, chainRoutes } from './catalog.js?v=octave-bank';
 import { IdealFilter } from './filter.js';
 import { IdealNoise } from './noise.js';
 import { IdealRingModulator } from './ring-modulator.js';
-import { OUTPUT, signalSources, validatePins } from './patch.js';
+import { OctaveFilterBank } from './octave-filter-bank.js?v=workshop';
+import { OUTPUT, signalSources, validatePins } from './patch.js?v=octave-bank';
 import { createMasterOutput, MASTER_GAIN } from './master-output.js';
 import { IdealVCA, TrapezoidEnvelope } from './dynamics.js';
 
@@ -20,6 +21,7 @@ export class ChainEngine {
     this.context = null;
     this.voices = new Map();
     this.noises = new Map();
+    this.octaveBanks = new Map();
     this.mixNodes = [];
     this.ring = null;
     this.filters = new Map();
@@ -76,6 +78,11 @@ export class ChainEngine {
         if (isFilter(item.id)) this.filters.set(item.id, new IdealFilter(this.context, item, this.envelopes.get(item.envelope)));
         else if (isVCA(item.id)) this.vcas.set(item.id, new IdealVCA(this.context, item, this.envelopes.get(item.envelope)));
         else if (isNoise(item.id)) this.noises.set(item.id, new IdealNoise(this.context, item));
+        else if (isOctaveBank(item.id)) {
+          const bank = new OctaveFilterBank(this.context);
+          this.octaveBanks.set(item.id, bank);
+          bank.setLevels(item.levels, true, item.solo);
+        }
         else if (!isRingModulator(item.id)) this.voices.set(item.id, new IdealVCO(this.context, item, oscillatorSpec(item.id)));
       }
       if (ringSettings) {
@@ -117,7 +124,7 @@ export class ChainEngine {
           output = sum;
           continue;
         }
-        const processor = isRingModulator(id) ? this.ring.module : this.filters.get(id) ?? this.vcas.get(id);
+        const processor = isRingModulator(id) ? this.ring.module : this.filters.get(id) ?? this.vcas.get(id) ?? this.octaveBanks.get(id);
         output.connect(processor.input);
         output = processor.output;
       }
@@ -153,7 +160,7 @@ export class ChainEngine {
   }
 
   connectPatch(settings, pins) {
-    const nodes = new Map([...this.voices, ...this.noises, ...this.filters, ...this.vcas]);
+    const nodes = new Map([...this.voices, ...this.noises, ...this.filters, ...this.vcas, ...this.octaveBanks]);
     if (this.ring) nodes.set(RING_MODULATOR.id, this.ring.module);
     const outputs = pins.filter(pin => pin.id === OUTPUT);
     const sources = outputs.flatMap(pin => signalSources(pins, pin.from));
@@ -198,6 +205,7 @@ export class ChainEngine {
     if ((vca ?? filter) && (vca ?? filter).settings.envelope !== setting.envelope) { this.stop();return; }
     this.voices.get(setting.id)?.setParameters(setting);
     this.noises.get(setting.id)?.setParameters(setting);
+    this.octaveBanks.get(setting.id)?.setLevels(setting.levels, false, setting.solo);
     this.filters.get(setting.id)?.setParameters(setting);
     vca?.setParameters(setting);this.envelopes.get(setting.id)?.setParameters(setting);
     const index = this.chain.findIndex(item => item.id === setting.id);
@@ -246,6 +254,8 @@ export class ChainEngine {
     gain.linearRampToValueAtTime(0, now + FADE);
     const sources = [...this.voices, ...this.noises];
     const ring = this.ring;
+    const octaveBanks = this.octaveBanks;
+    this.octaveBanks = new Map();
     this.ring = null;
     const links = this.links, filters = this.filters, vcas = this.vcas, envelopes = this.envelopes, mixNodes = this.mixNodes;
     this.voices = new Map();this.noises = new Map();this.mixNodes = [];this.links = [];this.filters = new Map();this.vcas = new Map();this.envelopes = new Map();
@@ -253,7 +263,7 @@ export class ChainEngine {
     let remaining = sources.length;
     const disposeGraph = () => {
       ring?.module.dispose();
-      for (const module of [...filters.values(), ...vcas.values(), ...envelopes.values()]) module.dispose();
+      for (const module of [...filters.values(), ...vcas.values(), ...envelopes.values(), ...octaveBanks.values()]) module.dispose();
       for (const node of mixNodes) node.disconnect();
     };
     if (!remaining) disposeGraph();
