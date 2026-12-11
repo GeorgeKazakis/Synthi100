@@ -36,7 +36,7 @@ The eight main VCFs follow the same EMS specification: **four low-pass and four 
 2. Select a module name to edit its parameters. **Δες τη διαδρομή** opens a compact diagram. While it is open, select an active pin to trace its route.
 3. Use the board opened by **Δες τη διαδρομή** to move modules or drag them in from the catalogue. Drag a cable from an output to an input, or select the two ports in sequence.
 4. Connect an oscillator directly or through processors to **Pitch** to modulate another oscillator. Envelope outputs connect to VCA **Gain** or filter **Cutoff**. Route audio to the speaker row to hear it.
-5. Press Start to listen. Changing connections stops playback. Parameter updates take effect while playing. The scope above the patch monitors the audio output. Open the CV scope to inspect the last pitch connection.
+5. Press Start to listen. Changing connections stops playback. Parameter updates take effect while playing. The scope above the patch monitors the audio output. Open the CV scope to inspect the last pitch connection. During playback, the highlighted cable path shows the direction of routing with a moving marker. Reduced-motion mode keeps the cable diagram still.
 
 The matrix exposes the educational modules and ports implemented here. It supports parallel audio routes and fan-out. Each Pitch input accepts one oscillator source, and feedback loops are unavailable.
 
