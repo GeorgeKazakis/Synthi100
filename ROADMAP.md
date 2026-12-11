@@ -6,7 +6,9 @@ The goal is a playable browser implementation of the standard EMS Synthi 100 fac
 
 **Next task: M2, first patch graph.** Define named signal, CV and trigger ports with ranges and units. Implement a minimal acyclic signal graph alongside the workshop. Start with one noise source feeding two filters, then verify summing two sources at one input.
 
-**M1 handoff.** The [ring modulator lesson](examples.html#ring-mod-example) is implemented in [Add the ring modulator lesson](https://github.com/GeorgeKazakis/Synthi100/compare/main...codex/ring-modulator-lesson). The [offline checks](test/audio-browser.html) cover 330 Hz and 550 Hz, silence with either level at zero, and dry 440 Hz playback. Athens voltage scales, carrier leakage, balance and frequency response still need measurement in M8.
+**M1 handoff.** The [ring modulator lesson](examples.html#ring-mod-example) is implemented in [PR #7](https://github.com/GeorgeKazakis/Synthi100/pull/7). The [offline checks](test/audio-browser.html) cover 330 Hz and 550 Hz, silence with either level at zero, and dry 440 Hz playback. Athens voltage scales, carrier leakage, balance and frequency response still need measurement in M8.
+
+**Workshop handoff.** The **Ring Modulator** preset in the [main workshop](index.html#patch) uses one in-chain processor with a selectable oscillator on B. The [offline checks](test/audio-browser.html) verify both sidebands, zero B amplitude and dry bypass through the workshop engine. M2 remains next. M5 will expose the three units through the patch graph.
 
 ## Component inventory
 
@@ -18,7 +20,7 @@ The goal is a playable browser implementation of the standard EMS Synthi 100 fac
 | 3 envelope shapers | Three ideal Delay–Attack–On–Decay CV sources with a single trigger mode | Add dual CV outputs, integrated audio shaping, CV over timing, and the five documented modes (M4) |
 | 8 voltage-controlled output amplifiers | Eight ideal gain stages with envelope control | Provide individual outputs, fader, tone filter, mute, pan and AC/DC metering (M6) |
 | 1 dual-output random voltage generator | Planned | Stepped CV with adjustable range, mean interval and timing variation (M4) |
-| 3 ring modulators | One ideal bipolar unit in a two-input lesson (M1) | Three units with independent audio ports (M5) |
+| 3 ring modulators | One ideal bipolar unit in the fixed lesson and the workshop | Three units with independent audio ports (M5) |
 | 1 octave filter bank, 8 fixed bands | Planned | Parallel band-pass stages with individual levels, one octave apart from 62.5 Hz to 8 kHz (M3) |
 | 2 spring reverbs | Planned | Independent spring-like responses with CV over the wet/dry ratio (M5) |
 | 3 voltage-controlled slew limiters | Planned | Smooth stepped CV with an adjustable, CV-controlled slew rate (M4) |

@@ -340,5 +340,26 @@ await check('ring modulator dry comparison outputs only the 440 Hz input, even w
   assert(Math.abs(harmonic(samples, 440) - 0.09) < 1e-5, 'Dry comparison changed the 440 Hz amplitude');
   for (const hz of [110, 330, 550]) assert(harmonic(samples, hz) < 1e-6, `Dry comparison leaked ${hz} Hz`);
 });
+await check('the workshop ring patch sends oscillator B only to the multiplier and preserves bypass', async () => {
+  const sourceA = { ...defaultSettings(1), amplitude: 0.5 };
+  const sourceB = { ...defaultSettings(2), frequency: 110, amplitude: 1 };
+  const patch = { ...defaultModuleSettings('ring1'), sourceB: 2 };
+  async function renderWorkshopRing(ring, voice) {
+    const { offline, context } = makeOffline(1);
+    const engine = new ChainEngine(() => context);
+    await engine.start([sourceA, ring, defaultModuleSettings('vca1')], [], voice);
+    return (await offline.startRendering()).getChannelData(0);
+  }
+  for (const [ring, voice, frequencies] of [
+    [patch, sourceB, [[330, 0.045], [550, 0.045], [110, 0], [440, 0]]],
+    [patch, { ...sourceB, amplitude: 0 }, [[330, 0], [550, 0], [440, 0]]],
+    [{ ...patch, dry: true }, sourceB, [[330, 0], [550, 0], [110, 0], [440, 0.09]]],
+  ]) {
+    const samples = await renderWorkshopRing(ring, voice);
+    for (const [hz, expected] of frequencies) {
+      assert(Math.abs(harmonic(samples, hz) - expected) < 1e-5, `Unexpected workshop output at ${hz} Hz`);
+    }
+  }
+});
 document.querySelector('#status').textContent = failures ? `${failures} checks failed` : `${results.children.length} checks passed`;
 </script></body></html>

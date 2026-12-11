@@ -1,6 +1,6 @@
 # Synthi100
 
-A small browser sound lab: learn synthesis by hearing and seeing one module at a time, with Greek explanations and familiar English synthesis terms. The main page offers **12 oscillators, 2 noise generators, 8 filters, 8 VCA, and 3 envelopes**, with an ordered signal chain and separate envelope connections to VCA gain or filter cutoff. The separate Examples page has seven lessons: single oscillator, LFO → VCO, oscillator → low-pass, oscillator → VCA controlled by an envelope, envelope → filter cutoff, noise → filter → VCA controlled by an envelope, and ring modulation.
+A small browser sound lab: learn synthesis by hearing and seeing one module at a time, with Greek explanations and familiar English synthesis terms. The main page offers **12 oscillators, 2 noise generators, 8 filters, 8 VCA, 1 ring modulator, and 3 envelopes**, with an ordered signal chain and separate envelope connections to VCA gain or filter cutoff. The separate Examples page has seven lessons: single oscillator, LFO → VCO, oscillator → low-pass, oscillator → VCA controlled by an envelope, envelope → filter cutoff, noise → filter → VCA controlled by an envelope, and ring modulation.
 
 [Open the live sound lab](https://georgekazakis.github.io/Synthi100/)
 
@@ -32,7 +32,7 @@ The real instrument has waveform-shaping facilities, including pulse and symmetr
 
 The eight main VCFs follow the same EMS specification: **four low-pass and four high-pass**, with nominal cutoff 5 Hz–20 kHz. The catalogue labels LP 1–4 and HP 1–4 identify teaching modules, not physical rack/socket numbering. These are separate from the instrument's octave filter bank, which is not included here.
 
-1. Add an oscillator or a noise source from the catalogue. A new oscillator goes before the final sound-generating oscillator or at the start of a noise-only chain. Each of the 33 catalogue IDs can appear once, with up to 30 signal-path modules and 3 separate envelope controls.
+1. Add an oscillator or a noise source from the catalogue. A new oscillator goes before the final sound-generating oscillator or at the start of a noise-only chain. Each of the 34 catalogue IDs can appear once, with up to 31 signal-path modules and 3 separate envelope controls.
 2. Add a filter. It appends to the audible path. Select it to adjust **cutoff** (numeric field or logarithmic slider), **resonance** (0–100%), or bypass. Each filter has independent settings and a fixed LP/HP type.
 3. Use **Πριν / Μετά** (before/after) to reorder, or remove individual units. The chain must start with an oscillator or a noise source. If there are oscillators, noise sources can be placed after the last oscillator in the audible path.
 4. An earlier oscillator controls the next oscillator's pitch. Filters between them process the **CV**, not the audible output. Set outgoing control **Depth** on the source oscillator (±0–12 semitones for normalized CV ±1), or disable that connection. Source amplitude and intervening filters affect the CV before depth. Disabling control sets its gain to zero without changing the order.
@@ -152,6 +152,12 @@ The underlying buffer approximates broadband white noise within the digital audi
 
 Colour and Level are inspired by the real Synthi 100's noise-source controls. The lesson and the two selectable workshop generators share the same ideal digital noise model.
 
+## Ring modulator in the main workshop
+
+Choose the **Ring Modulator** preset in **Η αλυσίδα σου** and start audio. The preset sends Oscillator 1 at 440 Hz to A and Oscillator 2 at 110 Hz to B. Use **Μόνο είσοδος A (bypass)** to compare the dry signal during playback.
+
+For a custom patch, add the ring modulator from the catalogue. Place it after the last oscillator in the audible chain. A receives the preceding signal, which can include noise, filters or VCA. B taps the selected oscillator's waveform after its amplitude control, before any downstream processors. An oscillator outside the chain feeds B alone. Use **Ρύθμιση Oscillator** to adjust B's frequency, waveform and amplitude. Changing the B connection stops playback. The workshop uses the same ideal multiplier as the fixed lesson.
+
 ## Ring modulator example
 
 Two sine oscillators feed a bipolar multiplier: A at 440 Hz and B at 110 Hz. The product of two sines contains a cosine at the difference frequency (330 Hz) and one at the sum (550 Hz), with equal amplitudes. The individual input levels are adjustable during playback. Set either level to zero to hear the product fall silent. Turn on **Μόνο είσοδος A (dry)** to hear the original 440 Hz sine at its current level, then switch back to compare the sound. The three scopes show both inputs and the monitored output at the same scale before speaker attenuation.
@@ -177,7 +183,7 @@ Tests cover the examples plus catalogue families/ranges, duplicate/invalid chain
 ## Keep it simple
 
 ```text
-index.html             31-module catalogue, signal chain, envelope controls, editor
+index.html             34-module catalogue, signal chain, envelope controls, editor
 examples.html          Seven lessons, including the ring modulator
 styles.css             Responsive instrument panel
 src/bank-app.js        Catalogue/chain/editor state and interactions
@@ -187,7 +193,7 @@ src/envelope-app.js    VCA/envelope controls, single triggers, lesson coordinati
 src/cutoff-envelope-app.js  Cutoff endpoints, envelope controls, and comparison
 src/noise-app.js       Noise lesson controls, comparisons, and three audio traces
 src/audio/vco.js       IdealVCO module and AudioEngine
-src/audio/catalog.js   31 IDs, nominal ranges, types, signal route plan, validation
+src/audio/catalog.js   34 IDs, nominal ranges, types, signal route plan, validation
 src/audio/chain-engine.js  Ordered audio/CV graph and playback lifecycle
 src/audio/filter.js    LP/HP, optional cutoff envelope, compensated resonance, bypass
 src/audio/lfo.js       Sine LFO, normalized CV, and pitch mapping
@@ -215,7 +221,7 @@ The bank uses the same `IdealVCO` module with a catalogue-supplied frequency ran
 
 Control path: `LFO OscillatorNode → AnalyserNode → depth GainNode (semitones × 100) → VCO detune AudioParam`. Bypass smoothly brings the depth gain to zero. Rate and depth changes are smoothed. Stop schedules both oscillators to end after the output fade, and disconnects their graphs when they end.
 
-`IdealVCO` exposes `output` and `inputs.frequency` / `inputs.detune` / `inputs.amplitude` AudioParams. `IdealVCA` exposes `input`, `output`, and `inputs.gain`; its envelope control branch scales normalized CV by the VCA's gain setting. `TrapezoidEnvelope` exposes a sampled CV output and single trigger. The main lab builds linear signal chains from 28 IDs, with 3 separately assignable envelope sources; the Examples page keeps its fixed patches. There is no arbitrary patch matrix, framework, backend, or physical V/oct calibration.
+`IdealVCO` exposes `output` and `inputs.frequency` / `inputs.detune` / `inputs.amplitude` AudioParams. `IdealVCA` exposes `input`, `output`, and `inputs.gain`; its envelope control branch scales normalized CV by the VCA's gain setting. `TrapezoidEnvelope` exposes a sampled CV output and single trigger. The main lab builds linear signal chains from 31 IDs, with 3 separately assignable envelope sources; the Examples page keeps its fixed patches. There is no arbitrary patch matrix, framework, backend, or physical V/oct calibration.
 
 The master gain is capped at **0.18** of digital full-scale gain, with 25 ms start/stop ramps; default amplitude is 25%. Frequency and amplitude changes are smoothed. This is conservative output attenuation, not a guarantee of listening volume: browser, operating system, amplifier, headphones, and waveform all affect perceived loudness. Switching waveform can still produce a transient. Reduced-motion preference disables the moving scope trace; manual changes still redraw it.
 
