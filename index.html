@@ -3,14 +3,15 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#101513">
+  <meta name="theme-color" content="#101713">
   <meta name="description" content="Εξερεύνησε 12 oscillators, 8 φίλτρα, 8 VCA και 3 envelopes: φτιάξε διαδρομές ήχου και ελέγχου και άκου τι αλλάζει.">
   <title>Synthi100 · Εργαστήριο ήχου</title>
   <link rel="icon" href="./favicon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="./styles.css">
-  <link rel="stylesheet" href="./src/ui/bank.css">
+  <link rel="stylesheet" href="./styles.css?v=shared-header">
+  <link rel="stylesheet" href="./src/ui/bank.css?v=shared-header">
+  <link rel="stylesheet" href="./src/ui/patch.css?v=shared-header">
   <link rel="stylesheet" href="./src/ui/envelope.css">
-  <script type="module" src="./src/bank-app.js?v=ring-modulator"></script>
+  <script type="module" src="./src/bank-app.js?v=matrix-first"></script>
 </head>
 <body class="bank-page">
   <header class="topbar wrap">
@@ -18,54 +19,77 @@
     <nav aria-label="Κύρια πλοήγηση"><a href="./" aria-current="page">Εργαστήριο</a><a href="./examples.html">Παραδείγματα</a><a href="https://github.com/GeorgeKazakis/Synthi100">GitHub</a></nav>
   </header>
   <main class="wrap">
-    <section class="intro" aria-labelledby="page-title">
-      <p class="eyebrow">ΕΝΑ ΟΡΓΑΝΟ. ΚΟΜΜΑΤΙ ΚΟΜΜΑΤΙ.</p>
-      <h1 id="page-title">Φτιάξε το σήμα.<br>Δώσε του <em>σχήμα.</em></h1>
-      <p class="lede">12 oscillators, 2 πηγές θορύβου, 8 φίλτρα, 8 VCA και 3 envelopes. Φτιάξε τη διαδρομή του σήματος και έλεγξε τη στάθμη ή το cutoff στον χρόνο. Τα πρώτα μαθήματα παραμένουν στα <a href="./examples.html">Παραδείγματα</a>.</p>
+    <h1 class="workshop-title">Εργαστήριο Synthi 100</h1>
+    <section class="patch-scope instrument" aria-label="Παλμογράφος και αναπαραγωγή"><div class="scope-section bank-scopes">
+        <div class="scope-heading"><span id="output-title">Ήχος: Osc 1</span><span id="scope-mode">ΠΡΟΕΠΙΣΚΟΠΗΣΗ · ΧΩΡΙΣ ΗΧΟ</span></div>
+        <div class="scope-display"><canvas id="scope" role="img" aria-label="Κυματομορφή της ακουστικής εξόδου μετά τα φίλτρα.">Παλμογράφος της ακουστικής εξόδου.</canvas><span class="scope-axis top">+1</span><span class="scope-axis middle">0</span><span class="scope-axis bottom">−1</span><div class="scope-time"><span>0 ms</span><span>5 ms</span><span>10 ms</span></div></div>
+        <div class="bank-readouts"><div><span>ΣΥΧΝΟΤΗΤΑ ΠΗΓΗΣ ΗΧΟΥ</span><strong id="output-current">440 Hz</strong></div><div><span>ΤΕΛΕΥΤΑΙΟ ΔΕΙΓΜΑ CV</span><strong id="control-value">—</strong></div></div>
+        <p id="low-output-note" class="low-output-note" hidden>Η βασική συχνότητα της πηγής ήχου είναι κάτω από 20 Hz. Θα βλέπεις την ταλάντωση, αλλά μπορεί να μην ακούς έναν κανονικό τόνο.</p>
+        <details class="patch-control-scope" id="patch-control-details"><summary>Παλμογράφος CV</summary>
+        <div class="scope-heading control-heading"><span id="control-title">Πρόσθεσε έναν oscillator για έλεγχο</span><span id="control-mode">ΠΡΟΕΠΙΣΚΟΠΗΣΗ · 4 s</span></div><canvas id="control-scope" class="control-scope" role="img" aria-label="Η τελευταία σύνδεση ελέγχου μετά τα φίλτρα της.">Παλμογράφος του σήματος ελέγχου.</canvas><p class="scope-caption" id="scope-caption"></p>
+        </details>
+      </div>
+      <div class="patch-scope-controls">
+      <div class="patch-transport"><div class="transport"><button id="start" class="primary" type="button"><span aria-hidden="true">▶</span> Έναρξη ήχου</button><button id="stop" class="secondary" type="button" disabled><span aria-hidden="true">■</span> Διακοπή</button></div></div>
+      <button id="trigger-envelopes" type="button" class="experiment bank-trigger" hidden disabled>Παίξε envelopes</button>
+      <p id="audio-status" class="audio-status" role="status">Ο ήχος είναι κλειστός.</p><p class="volume-note">Ξεκίνα με χαμηλή ένταση στα ηχεία ή τα ακουστικά σου. Escape για διακοπή.</p>
+      </div>
     </section>
+    <div class="patch-workshop">
+      <aside class="patch-library" aria-labelledby="module-title">
+        <h2 id="module-title">Μονάδες</h2>
     <details class="bank-catalog" open id="oscillator-bank">
       <summary><span>Οι 12 διαθέσιμοι oscillators</span><small>9 audio · 3 χαμηλής συχνότητας</small></summary>
-      <p class="catalog-intro">Κάθε ομάδα έχει το δικό της εύρος και τις δικές της κυματομορφές. Ένας νέος oscillator μπαίνει πριν από την τελευταία πηγή ήχου. Με τα Πριν / Μετά αλλάζεις τη θέση του.</p>
+      <p class="catalog-intro">Κάθε ομάδα έχει το δικό της εύρος και τις δικές της κυματομορφές. Πρόσθεσε μία μονάδα και σύνδεσέ την στη μήτρα ή στον πίνακα.</p>
       <div id="catalog" class="catalog-grid"></div>
       <p class="catalog-footnote">Ονομαστικά εύρη χειροκίνητης ρύθμισης, σύμφωνα με το <a href="https://whitefiles.org/rwz/zxe/1977_synthi_100_sheet.pdf#page=2" target="_blank" rel="noopener noreferrer">φυλλάδιο EMS του 1977</a>. Μία ιδανική έξοδος ανά μονάδα· οι συνεχείς παραλλαγές Shape και το sync δεν εξομοιώνονται ακόμη.</p>
     </details>
-    <details class="bank-catalog filter-catalog" open id="noise-bank">
+    <details class="bank-catalog filter-catalog" id="noise-bank">
       <summary>Οι 2 γεννήτριες θορύβου</summary>
-      <p class="catalog-intro">Πρόσθεσε Noise 1 ή Noise 2. Κάθε πηγή έχει δικό της Colour και Level. Μπορείς να τις ακούσεις χωριστά ή μαζί. Όταν υπάρχει oscillator, ο θόρυβος προστίθεται μετά τον τελευταίο oscillator στη διαδρομή ήχου. Τα φίλτρα και VCA που ακολουθούν επεξεργάζονται το σήμα που φτάνει στην είσοδό τους.</p>
+      <p class="catalog-intro">Πρόσθεσε Noise 1 ή Noise 2. Κάθε πηγή έχει δικό της Colour και Level. Μπορείς να τις ακούσεις χωριστά ή μαζί. </p>
       <div id="noise-catalog" class="catalog-grid"></div>
     </details>
-    <details class="bank-catalog filter-catalog" open id="filter-bank">
+    <details class="bank-catalog filter-catalog" id="filter-bank">
       <summary><span>Τα 8 διαθέσιμα φίλτρα</span><small>4 low-pass · 4 high-pass</small></summary>
-      <p class="catalog-intro">Κάθε φίλτρο έχει cutoff και resonance. Προστίθεται στο τέλος, στη διαδρομή ήχου. Μετακίνησέ το ανάμεσα σε δύο oscillators για να φιλτράρει το CV που ελέγχει τον επόμενο.</p>
+      <p class="catalog-intro">Κάθε φίλτρο έχει cutoff και resonance. Μπορεί να επεξεργαστεί ήχο ή σήμα ελέγχου Pitch.</p>
       <div id="filter-catalog" class="catalog-grid"></div>
       <p class="catalog-footnote">Οι 8 κύριες μονάδες VCF του <a href="https://whitefiles.org/rwz/zxe/1977_synthi_100_sheet.pdf#page=2" target="_blank" rel="noopener noreferrer">τυπικού Synthi 100</a>, με ονομαστικό cutoff 5 Hz–20 kHz. Οι ετικέτες LP 1–4 / HP 1–4 είναι για το εργαστήριο. Χρησιμοποιούμε εκπαιδευτικά ψηφιακά φίλτρα 12 dB/οκτάβα, χωρίς βαθμονόμηση στο πραγματικό κύκλωμα. Η ξεχωριστή octave filter bank δεν περιλαμβάνεται εδώ.</p>
     </details>
-    <details class="bank-catalog filter-catalog" open id="ring-bank">
+    <details class="bank-catalog filter-catalog" id="ring-bank">
       <summary><span>Ring modulation</span></summary>
       <div id="ring-catalog" class="catalog-grid"></div>
     </details>
-    <details class="bank-catalog filter-catalog" open id="dynamics-bank">
+    <details class="bank-catalog filter-catalog" id="dynamics-bank">
       <summary><span>Στάθμη και envelope</span><small>8 VCA · 3 πηγές ελέγχου</small></summary>
-      <p class="catalog-intro">Τα VCA μπαίνουν στη διαδρομή του σήματος. Τα envelopes εμφανίζονται στις πηγές ελέγχου: διάλεξε ένα στη ρύθμιση ενός VCA για τη στάθμη ή ενός φίλτρου για το cutoff. Το ίδιο envelope μπορεί να ελέγχει και τα δύο.</p>
+      <p class="catalog-intro">Τα VCA μπαίνουν στη διαδρομή του σήματος. Τα envelopes εμφανίζονται στις πηγές ελέγχου: σύνδεσε ένα στη θύρα Gain ενός VCA ή Cutoff ενός φίλτρου. Το ίδιο envelope μπορεί να ελέγχει και τα δύο.</p>
       <h3 class="catalog-group-title">VCA · επεξεργασία σήματος</h3><div id="vca-catalog" class="catalog-grid"></div>
       <h3 class="catalog-group-title">Envelopes · έλεγχος στον χρόνο</h3><div id="envelope-catalog" class="catalog-grid"></div>
       <p class="catalog-footnote">8 ελεγχόμενοι ενισχυτές εξόδου και 3 envelope shapers, σύμφωνα με την τυπική διάταξη EMS. Εδώ προσομοιώνουμε ιδανικό gain 0–1 και έναν γραμμικό κύκλο Delay → Attack → On → Decay. Τα envelopes έχουν μία κανονικοποιημένη έξοδο CV. Δεν εξομοιώνονται το αναλογικό κύκλωμα, οι διπλές έξοδοι και όλοι οι τρόποι trigger των envelope shapers, ούτε το panning και τα πρόσθετα χειριστήρια των καναλιών εξόδου.</p>
     </details>
-    <section id="patch" class="patch-builder" aria-labelledby="patch-title">
-      <div class="section-heading"><p class="eyebrow">Η ΣΥΝΔΕΣΜΟΛΟΓΙΑ ΣΟΥ</p><div class="patch-heading"><h2 id="patch-title">Η αλυσίδα σου</h2><span id="chain-count">1 / 31 · CV 0 / 3</span></div><p>Φίλτρα και VCA στη διαδρομή ήχου αλλάζουν την έξοδο. Ανάμεσα σε oscillators επεξεργάζονται το CV του επόμενου. Τα envelopes συνδέονται ξεχωριστά στο gain των VCA ή στο cutoff των φίλτρων.</p></div>
-      <div class="preset-row"><span>Ξεκίνα από ένα παράδειγμα:</span><button type="button" class="experiment" data-preset="single">Ένας oscillator</button><button type="button" class="experiment" data-preset="pair">LFO και ήχος</button><button type="button" class="experiment" data-preset="triple">Τρεις σε αλυσίδα</button><button type="button" class="experiment" data-preset="lowpass">Saw → LP</button><button type="button" class="experiment" data-preset="highpass">Saw → HP</button><button type="button" class="experiment" data-preset="noise-lowpass">Noise → LP</button><button type="button" class="experiment" data-preset="ring-modulator">Ring Modulator</button><button type="button" class="experiment" data-preset="envelope">Osc → VCA + envelope</button><button type="button" class="experiment" data-preset="cutoff-envelope">Osc → LP + envelope</button></div>
-      <ol id="chain" class="chain-list" aria-label="Μονάδες με σειρά από την πηγή προς την έξοδο"></ol>
-      <div id="envelope-rack" class="envelope-rack" hidden><h3>Πηγές ελέγχου · envelopes</h3><p class="hint">Κάθε envelope στέλνει CV στο gain των VCA και στο cutoff των φίλτρων που το έχουν επιλεγμένο. Μπορεί να ελέγχει πολλές μονάδες μαζί.</p><ul id="envelope-list" class="chain-list" aria-label="Envelopes και συνδέσεις ελέγχου"></ul></div>
-      <p id="empty-chain" class="empty-chain" hidden>Η αλυσίδα είναι κενή. Πρόσθεσε έναν oscillator ή μια πηγή θορύβου.</p>
-      <p id="chain-warning" class="low-output-note" role="status" hidden>Η αλυσίδα χρειάζεται oscillator ή πηγή θορύβου στην αρχή.</p>
-      <div class="patch-transport"><div class="transport"><button id="start" class="primary" type="button"><span aria-hidden="true">▶</span> Έναρξη ήχου</button><button id="stop" class="secondary" type="button" disabled><span aria-hidden="true">■</span> Διακοπή</button></div><button id="clear-chain" class="text-button" type="button">Άδειασμα αλυσίδας</button></div>
-      <button id="trigger-envelopes" type="button" class="experiment bank-trigger" hidden disabled>Παίξε envelopes</button>
-      <p id="audio-status" class="audio-status" role="status">Ο ήχος είναι κλειστός.</p><p id="patch-status" class="hint" role="status">Οι αλλαγές στη σειρά σταματούν τον ήχο. Οι ρυθμίσεις αλλάζουν και κατά την αναπαραγωγή.</p><p class="volume-note">Ξεκίνα με χαμηλή ένταση στα ηχεία ή τα ακουστικά σου. Escape για διακοπή.</p>
-    </section>
+      </aside>
+      <section id="patch" class="patch-builder" aria-labelledby="patch-title">
+        <header class="patch-panel-head">
+          <div class="patch-heading"><h2 id="patch-title">Patch matrix</h2><span id="chain-count"></span></div>
+          <button type="button" class="experiment trace-button" id="trace-pin" disabled aria-expanded="false" aria-controls="patch-trace">Δες τη διαδρομή</button>
+        </header>
+      <div class="preset-row"><span>Έτοιμα patches</span><button type="button" class="experiment" data-preset="single">Ένας oscillator</button><button type="button" class="experiment" data-preset="pair">LFO και ήχος</button><button type="button" class="experiment" data-preset="triple">Τρεις σε αλυσίδα</button><button type="button" class="experiment" data-preset="lowpass">Saw → LP</button><button type="button" class="experiment" data-preset="highpass">Saw → HP</button><button type="button" class="experiment" data-preset="noise-lowpass">Noise → LP</button><button type="button" class="experiment" data-preset="ring-modulator">Ring Modulator</button><button type="button" class="experiment" data-preset="envelope">Osc → VCA + envelope</button><button type="button" class="experiment" data-preset="cutoff-envelope">Osc → LP + envelope</button></div>
+        <div class="matrix-toolbar">
+          <p id="matrix-instructions" class="hint">Έξοδοι στις στήλες · είσοδοι στις γραμμές</p>
+          <div class="patch-key" aria-label="Υπόμνημα"><span class="audio-key">Audio</span><span class="cv-key">CV</span></div>
+        </div>
+        <div id="patch-matrix" class="patch-matrix" tabindex="0" aria-label="Μήτρα συνδέσεων"></div>
+        <section id="patch-trace" hidden aria-labelledby="trace-title">
+          <div class="trace-heading"><div><h3 id="trace-title">Διαδρομή σήματος</h3><p id="pin-name" class="hint"></p></div><button type="button" id="reset-layout" class="experiment">Τακτοποίηση</button></div>
+          <p class="hint trace-help">Επίλεξε ενεργό pin στη μήτρα για να φωτίσεις τη διαδρομή του. Σύρε καλώδιο από έξοδο σε είσοδο ή επίλεξε τις δύο θύρες διαδοχικά.</p>
+          <div id="patch-board" class="patch-board" tabindex="0" aria-label="Διαδραστικός πίνακας καλωδίων"></div>
+        </section>
+        <p id="patch-status" class="hint" role="status">Οι αλλαγές στη συνδεσμολογία σταματούν τον ήχο.</p>
+        <button id="clear-chain" class="text-button" type="button">Άδειασμα patch</button>
+      </section>
     <section class="instrument" id="editor" aria-labelledby="selected-name">
-      <div class="panel-heading"><div><p class="eyebrow">ΡΥΘΜΙΣΕ ΤΗΝ ΕΠΙΛΕΓΜΕΝΗ ΜΟΝΑΔΑ</p><h2 id="selected-name">Oscillator 1</h2></div><span class="tag" id="selected-role">Πηγή του ήχου που ακούμε</span></div>
-      <div class="bank-editor"><div class="controls">
-        <p id="no-selection" hidden>Διάλεξε μια μονάδα από την αλυσίδα για να δεις τις ρυθμίσεις της.</p>
+      <div class="panel-heading"><div><p class="eyebrow">ΠΑΡΑΜΕΤΡΟΙ</p><h2 id="selected-name">Oscillator 1</h2></div><span class="tag" id="selected-role">Πηγή του ήχου που ακούμε</span></div>
+      <div class="patch-inspector"><div class="controls">
+        <p id="no-selection" hidden>Διάλεξε μια μονάδα από τη μήτρα ή τον πίνακα.</p>
         <div id="editor-content">
           <p id="selected-description" class="selected-description"></p>
           <fieldset class="waveforms"><legend>Έξοδος κυματομορφής</legend><div class="wave-options" id="wave-options"></div></fieldset>
@@ -100,12 +124,12 @@
           <p id="filter-route" class="filter-route"></p><p class="hint">Δοκίμασε saw στα 440 Hz, cutoff 700 Hz και μετά bypass. Ανέβασε το resonance για να ακούσεις πώς αλλάζει η έμφαση κοντά στο cutoff.</p>
         </div>
         <div id="ring-content" hidden>
-          <p class="selected-description">Η είσοδος A παίρνει το σήμα από την προηγούμενη θέση της αλυσίδας. Η έξοδος είναι το γινόμενο A × B.</p>
+          <p class="selected-description">Οι είσοδοι A και B ορίζονται στη μήτρα ή στον πίνακα. Η έξοδος είναι το γινόμενο A × B.</p>
           <label for="ring-source-b" class="bank-select-label">Είσοδος B</label>
           <select id="ring-source-b"></select>
           <p id="ring-source-detail" class="hint"></p>
           <button id="ring-edit-b" type="button" class="experiment">Ρύθμιση oscillator B</button>
-          <p class="hint">Μπορείς να επιλέξεις oscillator έξω από την αλυσίδα. Η αλλαγή πηγής σταματά τον ήχο.</p>
+          <p class="hint">Η επιλογή προσθέτει τον oscillator στο patch, αν λείπει. Η αλλαγή πηγής σταματά τον ήχο.</p>
           <label class="connection-toggle"><input id="ring-bypass" type="checkbox"><span>Μόνο είσοδος A (bypass)</span></label>
         </div>
         <div id="vca-content" hidden>
@@ -126,21 +150,17 @@
           <canvas id="bank-env-curve" class="env-curve bank-env-curve" role="img" aria-label="Προγραμματισμένο τραπεζοειδές envelope με πραγματικό δείγμα CV κατά την αναπαραγωγή.">Envelope CV 0–1.</canvas>
           <p class="bank-env-readout" aria-live="off"><span id="bank-env-level">—</span> · <span id="bank-env-phase">Έτοιμο για ενεργοποίηση</span></p><p class="hint">Η καμπύλη είναι το προγραμματισμένο μοντέλο. Η κουκκίδα και το ποσοστό διαβάζουν πραγματικά δείγματα CV με καθυστέρηση απεικόνισης.</p>
         </div>
-      </div><div class="scope-section bank-scopes">
-        <div class="scope-heading"><span id="output-title">Ήχος: Osc 1</span><span id="scope-mode">ΠΡΟΕΠΙΣΚΟΠΗΣΗ · ΧΩΡΙΣ ΗΧΟ</span></div>
-        <div class="scope-display"><canvas id="scope" role="img" aria-label="Κυματομορφή της ακουστικής εξόδου μετά τα φίλτρα.">Παλμογράφος της ακουστικής εξόδου.</canvas><span class="scope-axis top">+1</span><span class="scope-axis middle">0</span><span class="scope-axis bottom">−1</span><div class="scope-time"><span>0 ms</span><span>5 ms</span><span>10 ms</span></div></div>
-        <div class="bank-readouts"><div><span>ΣΥΧΝΟΤΗΤΑ ΠΗΓΗΣ ΗΧΟΥ</span><strong id="output-current">440 Hz</strong></div><div><span>ΤΕΛΕΥΤΑΙΟ ΔΕΙΓΜΑ CV</span><strong id="control-value">—</strong></div></div>
-        <p id="low-output-note" class="low-output-note" hidden>Η βασική συχνότητα της πηγής ήχου είναι κάτω από 20 Hz. Θα βλέπεις την ταλάντωση, αλλά μπορεί να μην ακούς έναν κανονικό τόνο.</p>
-        <div class="scope-heading control-heading"><span id="control-title">Πρόσθεσε έναν oscillator για έλεγχο</span><span id="control-mode">ΠΡΟΕΠΙΣΚΟΠΗΣΗ · 4 s</span></div><canvas id="control-scope" class="control-scope" role="img" aria-label="Η τελευταία σύνδεση ελέγχου μετά τα φίλτρα της.">Παλμογράφος του σήματος ελέγχου.</canvas><p class="scope-caption" id="scope-caption"></p>
+        <button id="remove-module" class="text-button" type="button">Αφαίρεση μονάδας</button>
       </div></div>
     </section>
-    <section class="bank-learning" aria-labelledby="learning-title"><p class="eyebrow">ΔΙΑΒΑΖΟΝΤΑΣ ΤΗΝ ΑΛΥΣΙΔΑ</p><h2 id="learning-title">Πηγή, επεξεργασία, έλεγχος.</h2><div class="lessons"><article><h3>Osc → LP → ηχείο</h3><p>Ο oscillator παράγει ήχο. Το low-pass μειώνει τις υψηλές αρμονικές. Cutoff 700 Hz σε saw 440 Hz δίνει πιο στρογγυλό, σκοτεινό ήχο.</p></article><article><h3>Osc → HP → ηχείο</h3><p>Το high-pass μειώνει τις χαμηλές συχνότητες. Με το ίδιο saw και cutoff 700 Hz, η θεμελιώδης εξασθενεί περισσότερο από τις υψηλές αρμονικές.</p></article><article><h3>LFO → φίλτρο → Osc</h3><p>Το φίλτρο επεξεργάζεται το CV, αλλά δεν προσθέτει τον ήχο του LFO στην έξοδο. Το νέο σχήμα και πλάτος του CV αλλάζουν τη διαμόρφωση του επόμενου oscillator.</p></article></div></section>
-    <details class="explanation"><summary>Πώς διαβάζω μια αλυσίδα και τι προσομοιώνουμε;</summary><div>
+    </div>
+    <section class="bank-learning" aria-labelledby="learning-title"><p class="eyebrow">ΔΙΑΒΑΖΟΝΤΑΣ ΤΟ ΣΗΜΑ</p><h2 id="learning-title">Πηγή, επεξεργασία, έλεγχος.</h2><div class="lessons"><article><h3>Osc → LP → ηχείο</h3><p>Ο oscillator παράγει ήχο. Το low-pass μειώνει τις υψηλές αρμονικές. Cutoff 700 Hz σε saw 440 Hz δίνει πιο στρογγυλό, σκοτεινό ήχο.</p></article><article><h3>Osc → HP → ηχείο</h3><p>Το high-pass μειώνει τις χαμηλές συχνότητες. Με το ίδιο saw και cutoff 700 Hz, η θεμελιώδης εξασθενεί περισσότερο από τις υψηλές αρμονικές.</p></article><article><h3>LFO → φίλτρο → Osc</h3><p>Το φίλτρο επεξεργάζεται το CV, αλλά δεν προσθέτει τον ήχο του LFO στην έξοδο. Το νέο σχήμα και πλάτος του CV αλλάζουν τη διαμόρφωση του επόμενου oscillator.</p></article></div></section>
+    <details class="explanation"><summary>Πώς λειτουργούν τα παραδείγματα;</summary><div>
       <p>Κάθε oscillator παράγει τη δική του κυματομορφή. Μέχρι τον επόμενο oscillator, το σήμα περνά από τα ενδιάμεσα φίλτρα και καταλήγει στη ρύθμιση της συχνότητάς του ως CV. Μετά τον τελευταίο oscillator, τα φίλτρα επεξεργάζονται την ακουστική έξοδο. Οι προηγούμενοι oscillators δεν αναμειγνύονται στον ήχο του ηχείου.</p>
       <p>Παράδειγμα: <strong>Osc 10 → LP 1 → Osc 1 → HP 1</strong>. Το LP φιλτράρει το CV του 10 που ελέγχει τον 1. Το HP φιλτράρει τον ήχο του 1 που ακούμε. Το βάθος ρυθμίζεται στον oscillator που στέλνει το CV και εφαρμόζεται μετά από τα φίλτρα της σύνδεσης.</p>
       <p>Το βάθος είναι σε ημιτόνια για κανονικοποιημένο CV ±1: <code>f(t) = fβάσης · 2^(D · CV(t) / 12)</code>. Το CV λαμβάνεται μετά το πλάτος και τα φίλτρα της πηγής και περιορίζεται στο −1 έως +1. Η κλίμακα είναι εκπαιδευτική και αδιάστατη· δεν αντιστοιχεί σε μετρημένα Volt του αθηναϊκού Synthi 100.</p>
       <p>Τα φίλτρα έχουν σταθερό τύπο, cutoff 5 Hz–20 kHz, resonance 0–100% και bypass. Είναι ψηφιακά φίλτρα δύο πόλων / 12 dB ανά οκτάβα. Δεν αναπαριστούν το πραγματικό κύκλωμα, την παράμετρο Response, την αυτοταλάντωση ή τη βαθμονόμηση του Synthi 100. Η αυτόματη αντιστάθμιση της στάθμης στο resonance είναι επιλογή του εκπαιδευτικού demo.</p>
-      <p>Η λίστα χρησιμοποιεί τα ονομαστικά χειροκίνητα εύρη του οργάνου. Η διαμόρφωση μπορεί να βγάλει τη στιγμιαία συχνότητα πέρα από αυτά τα βασικά εύρη. Δεν υπάρχει ακόμη ελεύθερη μήτρα, ανατροφοδότηση, sync, συνεχής παράμετρος Shape ή ταυτόχρονη χρήση δύο εξόδων μιας μονάδας.</p>
+      <p>Η λίστα χρησιμοποιεί τα ονομαστικά χειροκίνητα εύρη του οργάνου. Η διαμόρφωση μπορεί να βγάλει τη στιγμιαία συχνότητα πέρα από αυτά τα βασικά εύρη. Η μήτρα συνδέει τις διαθέσιμες εκπαιδευτικές θύρες. Βρόχοι ανάδρασης, sync, συνεχής παράμετρος Shape και ταυτόχρονη χρήση δύο εξόδων μιας μονάδας παραμένουν εκτός του μοντέλου.</p>
       <p>Τα VCA είναι ιδανικοί πολλαπλασιαστές: χειροκίνητα, έξοδος = είσοδος × gain. Με envelope, έξοδος = είσοδος × gain × envelope(t). Το envelope πηγαίνει στο gain του VCA ή στο cutoff του φίλτρου ως CV, χωρίς να αναμειγνύεται στον ήχο. Κάθε envelope έχει δικούς του χρόνους και μπορεί να ελέγχει πολλές μονάδες μαζί. Στο φίλτρο, cutoff(t) = αφετηρία × (κορυφή / αφετηρία)^CV(t). Η κορυφή δεν είναι χαμηλότερη από την αφετηρία. Στο LP η άνοδος αφήνει περισσότερες υψηλές συχνότητες· στο HP εξασθενεί περισσότερες χαμηλές. Η αφαίρεση του envelope κλείνει τα συνδεδεμένα VCA στο 0% και επαναφέρει τα φίλτρα σε χειροκίνητο cutoff. Δεν εξομοιώνονται οι πραγματικές τάσεις και οι καμπύλες απόκρισης του αναλογικού Synthi 100.</p>
       <p>Πάνω βλέπεις την έξοδο μετά τα φίλτρα, σε 10 ms. Κάτω βλέπεις το τελευταίο CV μετά τα φίλτρα του: ιστορικό 4 δευτερολέπτων για πηγές έως 10 Hz ή 10 ms για ταχύτερες πηγές. Οι ενδείξεις συχνότητας αφορούν τον oscillator της ακουστικής εξόδου, ακόμη κι αν ένα φίλτρο εξασθενεί τη θεμελιώδη του. Οι ενδείξεις έχουν καθυστέρηση απεικόνισης και δεν είναι βαθμονομημένες μετρήσεις.</p>
     </div></details>

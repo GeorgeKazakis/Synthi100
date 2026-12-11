@@ -1,22 +1,22 @@
 # Synthi 100 component roadmap
 
-The goal is a playable browser implementation of the standard EMS Synthi 100 facilities, using the 1977 EMS brochure as the inventory. Keep the existing linear workshop and fixed lessons available as we add matrix patching. The KSYME-CMRC instrument in Athens is the reference for later instrument-specific validation. Its panel labels, wiring, service revisions and calibration should be verified before we make claims about that unit.
+The goal is a playable browser implementation of the standard EMS Synthi 100 facilities, using the 1977 EMS brochure as the inventory. The workshop uses a patch matrix with an optional cable diagram. The seven fixed lessons remain available in Examples. The KSYME-CMRC instrument in Athens is the reference for later instrument-specific validation. Its panel labels, wiring, service revisions and calibration should be verified before we make claims about that unit.
 
 ## Start here in the next session
 
-**Next task: M2, first patch graph.** Define named signal, CV and trigger ports with ranges and units. Implement a minimal acyclic signal graph alongside the workshop. Start with one noise source feeding two filters, then verify summing two sources at one input.
+**Next task: M3, octave filter bank.** Add eight fixed band-pass stages with individual levels, then add a white-noise preset and check each band in isolation before integrating the bank into the matrix.
 
-**M1 handoff.** The [ring modulator lesson](examples.html#ring-mod-example) is implemented in [PR #7](https://github.com/GeorgeKazakis/Synthi100/pull/7). The [offline checks](test/audio-browser.html) cover 330 Hz and 550 Hz, silence with either level at zero, and dry 440 Hz playback. Athens voltage scales, carrier leakage, balance and frequency response still need measurement in M8.
+**M2 handoff.** The [workshop](index.html#patch) now opens on the green matrix. **Δες τη διαδρομή** opens the synchronized cable diagram with drag-to-patch and playback animation. **Παραδείγματα** uses the same header and page width. To verify the integrated controls, load **Osc → LP + envelope**, trace the cutoff CV pin, start playback and adjust the cutoff. The [graph tests](test/chain.test.js) cover audio summing, processed pitch, envelope CV and feedback rejection. The first graph uses normalized controls and a combined audio/CV matrix. Hardware socket mapping, general trigger routing and feedback are future work.
 
-**Workshop handoff.** The **Ring Modulator** preset in the [main workshop](index.html#patch) uses one in-chain processor with a selectable oscillator on B. The [offline checks](test/audio-browser.html) verify both sidebands, zero B amplitude and dry bypass through the workshop engine. M2 remains next. M5 will expose the three units through the patch graph.
+**M1 handoff.** The [ring modulator lesson](examples.html#ring-mod-example) and the workshop preset use one bipolar multiplier. The [offline checks](test/audio-browser.html) verify both sidebands, zero B amplitude and dry bypass. Athens voltage scales, carrier leakage, balance and frequency response still need measurement in M8.
 
 ## Component inventory
 
 | EMS facility | Coverage in the repo | Remaining work |
 | --- | --- | --- |
 | 12 oscillators: 6 sine/ramp, 3 audio square/triangle, 3 low-frequency square/triangle | All 12 selectable; one ideal waveform output per unit | Simultaneous outputs, continuous shaping, sync and documented CV ports (M5) |
-| 2 variable-colour noise generators | Both playable with independent Colour and Level; Noise → LP preset | Expose both through the signal matrix (M2). Characterise the Athens colour response in M8 |
-| 4 low-pass and 4 high-pass VCFs | All eight modelled as ideal biquads, with resonance, bypass and cutoff CV | Expose matrix ports in M2. Check response, resonance and voltage scaling in M8 |
+| 2 variable-colour noise generators | Both playable with independent Colour and Level; Noise → LP preset | Both sources are matrix-patchable. Characterise the Athens colour response in M8 |
+| 4 low-pass and 4 high-pass VCFs | All eight modelled as ideal biquads, with resonance, bypass and cutoff CV | Signal input and cutoff CV are matrix-patchable. Check response, resonance and voltage scaling in M8 |
 | 3 envelope shapers | Three ideal Delay–Attack–On–Decay CV sources with a single trigger mode | Add dual CV outputs, integrated audio shaping, CV over timing, and the five documented modes (M4) |
 | 8 voltage-controlled output amplifiers | Eight ideal gain stages with envelope control | Provide individual outputs, fader, tone filter, mute, pan and AC/DC metering (M6) |
 | 1 dual-output random voltage generator | Planned | Stepped CV with adjustable range, mean interval and timing variation (M4) |
@@ -25,7 +25,7 @@ The goal is a playable browser implementation of the standard EMS Synthi 100 fac
 | 2 spring reverbs | Planned | Independent spring-like responses with CV over the wet/dry ratio (M5) |
 | 3 voltage-controlled slew limiters | Planned | Smooth stepped CV with an adjustable, CV-controlled slew rate (M4) |
 | 2 envelope followers and 1 frequency-to-voltage converter | Planned | Amplitude-to-CV and frequency-to-CV paths, with explicit silence and out-of-range behaviour (M5) |
-| 2 pin matrices, 60 × 60 each | Educational chain plus envelope assignments | Explicit signal and control ports, fan-in, fan-out and documented links between the matrices (M2) |
+| 2 pin matrices, 60 × 60 each | Combined educational matrix with audio fan-in, fan-out, pitch CV, envelope CV and a synchronized cable diagram | Map the two physical matrices and their interconnections as hardware evidence becomes available. Define bounded feedback separately |
 | 8 AC/DC inputs and 4 treatment send/return paths | Planned | Virtual inputs and external audio where available, with AC/DC behaviour and return levels (M6) |
 | 2 five-octave dynamic keyboards and 2 X/Y joysticks | Planned | Keyboard pitch, dynamics and trigger outputs; two independent axes on each joystick (M7) |
 | 1 digital sequencer, 256 events and six CV streams | Planned | A clock and editable CV/trigger events, recording, variable speed, forward/reverse playback and panel controls (M7) |
@@ -40,8 +40,8 @@ The brochure also describes Computer Synthi integration, vocoder expansion, and 
 | --- | --- | --- |
 | M0 | Done | Existing workshop and six fixed lessons run, including two independent noise sources and the Noise → LP preset. |
 | M1 | Done | Standalone ring modulation lesson with dry comparison. Offline checks cover the sum and difference frequencies and silence with either input at zero. |
-| M2 | Next | Add an explicit patch graph alongside the workshop. Give modules named signal, CV and trigger ports with documented ranges and units. Route a source to two destinations, sum two sources, and use one source for both audio and CV where the port mapping permits it. Keep feedback paths out of the first graph until delayed, bounded feedback has a defined behaviour. Map the documented instrument sockets as hardware evidence becomes available. |
-| M3 | Planned | Add the octave filter bank. Check each band in isolation and provide a white-noise preset to hear its effect. |
+| M2 | Initial graph shipped | Named audio and CV ports, parallel routing, summed audio inputs, and a shared matrix and cable editor. General trigger routing, physical socket mapping, and bounded feedback are outside the first graph. |
+| M3 | Next | Add the octave filter bank. Check each band in isolation and provide a white-noise preset to hear its effect. |
 | M4 | Planned | Add the random voltage generator and the three slew limiters. Expand the envelope shapers to threshold triggering, sustained hold, single shot, free-run and gate-enabled looping. Verify timing, both output shapes and independent trigger paths using the audio clock. |
 | M5 | Planned | Integrate the ring modulators, spring reverbs, envelope followers, frequency-to-voltage converter, and richer oscillator ports. Verify independent instances, wet/dry control and the CV produced from known input tones and levels. |
 | M6 | Planned | Add the input and output stages, treatment paths and monitoring. Verify stereo pan, mute and individual output routing, plus meter readings against known signal levels. Model DC internally where the physical input path is available only as audio in the browser. |
