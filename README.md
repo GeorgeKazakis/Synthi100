@@ -34,7 +34,7 @@ The eight main VCFs follow the same EMS specification: **four low-pass and four 
 
 1. Add modules from the catalogue. In **Patch matrix**, outputs are columns and inputs are rows. Click a compatible cell to add or remove a pin.
 2. Select a module name to edit its parameters. **Δες τη διαδρομή** opens a compact diagram. While it is open, select an active pin to trace its route.
-3. Switch to **Patch board** to move modules or add them by dragging from the catalogue. Select an output and then an input to toggle the same connection.
+3. Use the board opened by **Δες τη διαδρομή** to move modules or drag them in from the catalogue. Drag a cable from an output to an input, or select the two ports in sequence.
 4. Connect an oscillator directly or through processors to **Pitch** to modulate another oscillator. Envelope outputs connect to VCA **Gain** or filter **Cutoff**. Route audio to the speaker row to hear it.
 5. Press Start to listen. Changing connections stops playback. Parameter updates take effect while playing. The scope above the patch monitors the audio output. Open the CV scope to inspect the last pitch connection.
 

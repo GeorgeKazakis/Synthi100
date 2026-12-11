@@ -1,31 +1,70 @@
+import { isEnvelope, isFilter, isNoise, isOscillator, isRingModulator, isVCA } from '../audio/catalog.js?v=ring-modulator';
 import { acceptsPin, OUTPUT, patchInputs, patchName, portLabel, samePin, signalPath } from '../audio/patch.js';
 
-export function createPatchWorkbench({ select, connect, deploy, announce }) {
+const isControl = port => ['pitch', 'cutoff', 'gain'].includes(port);
+const shortName = id => isOscillator(id) ? `OSC ${id}` : isEnvelope(id) ? `ENV ${id.at(-1)}` : isRingModulator(id) ? 'RING' : patchName(id);
+const readId = value => /^\d+$/.test(value) ? Number(value) : value;
+const family = id => {
+  if (isOscillator(id)) return ['osc', 'Oscillator'];
+  if (isNoise(id)) return ['noise', 'Noise'];
+  if (isFilter(id)) return ['filter', 'Filter'];
+  if (isVCA(id)) return ['vca', 'Amplifier'];
+  if (isEnvelope(id)) return ['env', 'Envelope'];
+  if (isRingModulator(id)) return ['ring', 'Ring modulation'];
+  return ['out', 'Output'];
+};
+const controlPath = (pins, edge) => {
+  if (isControl(edge.port)) return true;
+  if (edge.port !== 'in') return false;
+  const seen = new Set([edge.id]);
+  for (const id of seen) {
+    for (const pin of pins.filter(item => item.from === id)) {
+      if (pin.port === 'pitch') return true;
+      if (pin.port === 'in') seen.add(pin.id);
+    }
+  }
+  return false;
+};
+
+export function createPatchWorkbench({ select, connect, deploy, announce, describe }) {
   const $ = id => document.getElementById(id);
   const matrix = $('patch-matrix'), board = $('patch-board'), trace = $('patch-trace');
   const positions = new Map();
-  let state, view = 'matrix', activePin = null, tracing = false, picked = null;
+  let state, activePin = null, tracing = false, picked = null, cableDrag = null, skipClick = false;
 
-  function renderMatrix({ ids, pins, selected }) {
-    const sources = ids, sockets = [...ids, OUTPUT].flatMap(id => patchInputs(id).map(port => ({ id, port })));
-    const axis = id => `<button type="button" class="patch-axis" data-module="${id}" aria-pressed="${id === selected}">${patchName(id)}</button>`;
-    matrix.innerHTML = sources.length ? `<table>
-      <thead><tr><th scope="col">Είσοδος / Έξοδος</th>${sources.map(id => `<th scope="col">${axis(id)}</th>`).join('')}</tr></thead>
-      <tbody>${sockets.map(({ id, port }) => `<tr><th scope="row">${id === OUTPUT ? patchName(id) : axis(id)} <small>${id === OUTPUT ? '' : portLabel(id, port)}</small></th>${sources.map(from => {
-        if (!acceptsPin(from, id, port)) return '<td><span class="patch-incompatible" aria-label="Ασύμβατες θύρες">·</span></td>';
-        const pin = { from, id, port };
-        const pinned = pins.some(item => samePin(item, pin));
-        const active = activePin && samePin(activePin, pin);
+  function chosenPin() {
+    return state.pins.find(pin => activePin && samePin(activePin, pin)) ??
+      state.pins.find(pin => pin.id === OUTPUT) ?? state.pins[0];
+  }
+
+  function renderMatrix({ ids, pins, selected }, selectedEdge) {
+    const sockets = [...ids, OUTPUT].flatMap(id => patchInputs(id).map(port => ({ id, port })));
+    const columns = new Map(ids.map((id, index) => [id, index + 1]));
+    const cells = new Map(pins.map(pin => [`${pin.from}:${pin.id}:${pin.port}`, pin]));
+    const axis = id => `<button type="button" class="patch-axis" data-family="${family(id)[0]}" data-module="${id}" aria-label="${patchName(id)}" aria-pressed="${id === selected}">${shortName(id)}</button>`;
+    matrix.innerHTML = ids.length ? `<table>
+      <thead><tr><th scope="col"><span class="matrix-corner">IN / OUT</span></th>${ids.map(id => `<th scope="col" data-column="${columns.get(id)}">${axis(id)}</th>`).join('')}</tr></thead>
+      <tbody>${sockets.map(({ id, port }, index) => `<tr class="${sockets[index - 1]?.id !== id ? 'socket-group' : ''}"><th scope="row">${id === OUTPUT ? '<span class="speaker-label">Master</span>' : axis(id)} <small>${id === OUTPUT ? 'OUT' : portLabel(id, port)}</small></th>${ids.map(from => {
+        const col = columns.get(from);
+        if (!acceptsPin(from, id, port)) return `<td data-column="${col}" class="patch-incompatible" aria-label="Ασύμβατες θύρες">·</td>`;
+        const pin = cells.get(`${from}:${id}:${port}`);
+        const current = tracing && pin && pin === selectedEdge;
+        const signal = (pin ? controlPath(pins, pin) : isControl(port)) ? 'cv' : 'audio';
         const label = `${patchName(from)} → ${patchName(id)} · ${portLabel(id, port)}`;
-        return `<td><button type="button" class="patch-pin${active ? ' current' : ''}" aria-label="${label}" aria-pressed="${pinned}" data-from="${from}" data-to="${id}" data-port="${port}"><span></span></button></td>`;
+        return `<td data-column="${col}"><button type="button" class="patch-pin${current ? ' current' : ''}" data-signal="${signal}" aria-label="${label}" aria-pressed="${Boolean(pin)}" data-from="${from}" data-to="${id}" data-port="${port}"><span></span></button></td>`;
       }).join('')}</tr>`).join('')}</tbody></table>` : '<p class="patch-empty">Πρόσθεσε μια μονάδα από τον κατάλογο.</p>';
   }
 
-  function renderBoard(container, ids, pins, selected, interactive) {
-    const nodes = interactive || pins.some(pin => pin.id === OUTPUT) ? [...ids, OUTPUT] : ids;
-    const defaults = new Map();
-    const columns = Math.max(2, Math.floor((container.clientWidth - 24) / 160));
-    const levels = new Map();
+  function tracedPins() {
+    return new Set(signalPath(state.pins, chosenPin()));
+  }
+
+  function renderBoard(selectedEdge) {
+    const { ids, pins, selected } = state;
+    const nodes = [...ids, OUTPUT];
+    const highlighted = tracedPins();
+    const activeNodes = new Set([...highlighted].flatMap(pin => [pin.from, pin.id]));
+    const levels = new Map(), rows = new Map();
     function rank(id) {
       if (!levels.has(id)) {
         const input = pins.filter(pin => pin.id === id);
@@ -33,48 +72,70 @@ export function createPatchWorkbench({ select, connect, deploy, announce }) {
       }
       return levels.get(id);
     }
-    const rows = new Map();
-    for (const id of nodes) {
+    const points = nodes.map(id => {
       const col = rank(id), row = rows.get(col) ?? 0;
-      defaults.set(id, { x: 16 + (col % columns) * 160, y: 16 + (row + Math.floor(col / columns) * nodes.length) * 84 });
       rows.set(col, row + 1);
-    }
-    // Compress empty vertical lanes when long patches wrap.
-    const allRows = [...new Set([...defaults.values()].map(point => point.y))].sort((a, b) => a - b);
-    for (const point of defaults.values()) point.y = 16 + allRows.indexOf(point.y) * 84;
-    const points = nodes.map(id => interactive ? positions.get(id) ?? defaults.get(id) : defaults.get(id));
-    const width = Math.max(container.clientWidth - 2, ...points.map(point => point.x + 150));
-    const height = Math.max(interactive ? 280 : 100, ...points.map(point => point.y + 83));
-    container.innerHTML = `<div class="patch-canvas" style="width:${width}px;height:${height}px"><canvas aria-hidden="true"></canvas>${nodes.map((id, index) => {
+      return positions.get(id) ?? { x: 18 + col * 191, y: 22 + row * 146 };
+    });
+    const width = Math.max(board.clientWidth, ...points.map(point => point.x + 168));
+    const height = Math.max(164, ...points.map(point => point.y + 137));
+    board.innerHTML = `<div class="patch-canvas" style="width:${width}px;height:${height}px"><canvas aria-hidden="true"></canvas>${nodes.map((id, index) => {
       const { x, y } = points[index];
-      const inputs = patchInputs(id);
-      const output = id !== OUTPUT;
-      const title = interactive && output ? `<button type="button" class="patch-node-title" aria-pressed="${id === selected}" data-module="${id}">${patchName(id)}</button>` : `<strong class="patch-node-title">${patchName(id)}</strong>`;
-      const ports = inputs.map(port => interactive ? `<button type="button" data-to="${id}" data-port="${port}" data-wire-input="${id}:${port}" aria-label="${patchName(id)} · ${portLabel(id, port)}">${portLabel(id, port)}</button>` : `<span data-wire-input="${id}:${port}">${portLabel(id, port)}</span>`).join('');
-      return `<div class="patch-node${id === selected ? ' selected' : ''}" data-node="${id}" style="left:${x}px;top:${y}px">${title}<div class="patch-node-ports">${ports}${output ? interactive ? `<button type="button" data-source="${id}" aria-label="Έξοδος ${patchName(id)}" aria-pressed="${picked === id}">Out</button>` : '<span data-wire-output>Out</span>' : ''}</div></div>`;
+      const [kind, label] = family(id);
+      const inputs = patchInputs(id).map(port => {
+        const connected = pins.some(pin => pin.id === id && pin.port === port);
+        return `<button type="button" data-wire-input="${id}:${port}" data-to="${id}" data-port="${port}" data-connected="${connected}" data-signal="${isControl(port) ? 'cv' : 'audio'}" aria-label="${patchName(id)} · ${portLabel(id, port)}"><i></i>${portLabel(id, port)}</button>`;
+      }).join('');
+      const output = id === OUTPUT ? '' : `<button type="button" data-source="${id}" aria-label="Έξοδος ${patchName(id)}" aria-pressed="${picked === id}" data-connected="${pins.some(pin => pin.from === id)}">Out<i></i></button>`;
+      const title = id === OUTPUT ? `<strong class="patch-node-title">${patchName(id)}</strong>` : `<button type="button" class="patch-node-title" aria-pressed="${id === selected}" data-module="${id}">${patchName(id)}</button>`;
+      return `<article class="patch-node${id === selected ? ' selected' : ''}${selectedEdge && !activeNodes.has(id) && id !== selected && id !== picked ? ' outside-path' : ''}" data-family="${kind}" data-node="${id}" style="left:${x}px;top:${y}px">
+        <div class="patch-node-head">${title}<span>${label}</span></div>
+        <p class="patch-node-value">${describe(id)}</p>
+        <div class="patch-node-ports"><div>${inputs}</div><div>${output}</div></div>
+      </article>`;
     }).join('')}</div>`;
-    drawWires(container, pins);
+    drawWires();
   }
 
-  function drawWires(container, pins) {
-    const canvas = container.querySelector('canvas'), surface = canvas.parentElement;
-    const rect = surface.getBoundingClientRect(), ratio = window.devicePixelRatio || 1;
+  function drawWires() {
+    const canvas = board.querySelector('canvas'), surface = canvas.parentElement;
+    const rect = surface.getBoundingClientRect(), ratio = Math.min(window.devicePixelRatio || 1, 2);
     canvas.width = Math.round(rect.width * ratio);
     canvas.height = Math.round(rect.height * ratio);
     const ctx = canvas.getContext('2d');
     ctx.scale(ratio, ratio);
-    for (const pin of pins) {
-      const from = surface.querySelector(`[data-node="${pin.from}"] [data-source], [data-node="${pin.from}"] [data-wire-output]`)?.getBoundingClientRect();
-      const to = surface.querySelector(`[data-wire-input="${pin.id}:${pin.port}"]`)?.getBoundingClientRect();
-      if (!from || !to) continue;
-      const x = from.right - rect.left, y = from.bottom - rect.top - 3;
-      const endX = to.left - rect.left, endY = to.bottom - rect.top - 3;
-      const bend = Math.max(24, Math.abs(endX - x) / 2);
+    ctx.lineCap = 'round';
+    const chosen = chosenPin();
+    const lit = tracedPins();
+    for (const pin of [...state.pins].sort((a, b) => Number(lit.has(a)) - Number(lit.has(b)))) {
+      const from = surface.querySelector(`[data-source="${pin.from}"] i`).getBoundingClientRect();
+      const to = surface.querySelector(`[data-wire-input="${pin.id}:${pin.port}"] i`).getBoundingClientRect();
+      const x = from.left + from.width / 2 - rect.left, y = from.top + from.height / 2 - rect.top;
+      const endX = to.left + to.width / 2 - rect.left, endY = to.top + to.height / 2 - rect.top;
+      const bend = Math.max(32, Math.abs(endX - x) * 0.47);
       ctx.beginPath();
-      ctx.strokeStyle = ['in', 'out', 'b'].includes(pin.port) ? '#b5eb82' : '#f0ad72';
-      ctx.lineWidth = 2;
       ctx.moveTo(x, y);
-      ctx.bezierCurveTo(x + bend, y + 34, endX - bend, endY + 34, endX, endY);
+      ctx.bezierCurveTo(x + bend, y, endX - bend, endY, endX, endY);
+      ctx.lineWidth = pin === chosen ? 7 : 6;
+      ctx.strokeStyle = '#090f18';
+      ctx.stroke();
+      ctx.lineWidth = pin === chosen ? 4 : 2.5;
+      ctx.setLineDash(controlPath(state.pins, pin) ? [6, 4] : []);
+      ctx.strokeStyle = !lit.has(pin) ? '#59677b' : controlPath(state.pins, pin) ? '#a8bbfe' : '#f4bc67';
+      ctx.stroke();
+      ctx.setLineDash([]);
+    }
+    if (cableDrag?.moved) {
+      const from = surface.querySelector(`[data-source="${cableDrag.source}"] i`).getBoundingClientRect();
+      const x = from.left + from.width / 2 - rect.left, y = from.top + from.height / 2 - rect.top;
+      const endX = cableDrag.x - rect.left, endY = cableDrag.y - rect.top;
+      const bend = Math.max(34, Math.abs(endX - x) / 2);
+      ctx.beginPath();
+      ctx.moveTo(x, y);
+      ctx.bezierCurveTo(x + bend, y, endX - bend, endY, endX, endY);
+      ctx.lineWidth = 3;
+      ctx.strokeStyle = '#d7e5ff';
+      ctx.setLineDash([6, 4]);
       ctx.stroke();
     }
   }
@@ -82,74 +143,66 @@ export function createPatchWorkbench({ select, connect, deploy, announce }) {
   function render(next = state) {
     state = next;
     if (picked !== null && !state.ids.includes(picked)) picked = null;
-    const selectedEdge = state.pins.find(pin => activePin && samePin(activePin, pin)) ?? state.pins.find(pin => pin.id === OUTPUT) ?? state.pins[0];
-    $('trace-pin').disabled = !selectedEdge;
-    $('trace-pin').textContent = tracing && selectedEdge ? 'Επιστροφή στα pins' : 'Δες τη διαδρομή';
-    $('trace-pin').setAttribute('aria-expanded', Boolean(selectedEdge && tracing));
-    $('matrix-instructions').textContent = tracing && selectedEdge
-      ? 'Πάτησε ένα υπάρχον pin για να δεις τη διαδρομή του.'
-      : 'Έξοδοι επάνω, είσοδοι αριστερά. Πάτησε μια θέση για να προσθέσεις ή να αφαιρέσεις pin.';
-    $('pin-name').textContent = selectedEdge ? `${patchName(selectedEdge.from)} → ${patchName(selectedEdge.id)} · ${portLabel(selectedEdge.id, selectedEdge.port)}` : '';
-    trace.hidden = !selectedEdge || !tracing;
-    if (view === 'matrix') {
-      renderMatrix(state);
-      if (!trace.hidden) {
-        const pins = signalPath(state.pins, selectedEdge);
-        const ids = [...new Set(pins.flatMap(pin => [pin.from, pin.id]))].filter(id => id !== OUTPUT);
-        renderBoard(trace, ids, pins, selectedEdge.id, false);
-      }
-    } else {
-      renderBoard(board, state.ids, state.pins, state.selected, true);
-    }
+    const edge = chosenPin();
+    $('trace-pin').disabled = !state.ids.length;
+    $('trace-pin').textContent = tracing ? 'Κλείσε τη διαδρομή' : 'Δες τη διαδρομή';
+    $('trace-pin').setAttribute('aria-expanded', tracing);
+    $('pin-name').textContent = edge ? `${patchName(edge.from)} → ${patchName(edge.id)} · ${portLabel(edge.id, edge.port)}` : 'Σύνδεσε δύο θύρες για να δεις τη διαδρομή.';
+    trace.hidden = !tracing;
+    renderMatrix(state, edge);
+    if (tracing) renderBoard(edge);
   }
 
-  function show(next) {
-    view = next;
-    picked = null;
-    for (const name of ['matrix', 'board']) {
-      $(name + '-view').hidden = name !== view;
-      $(name + '-tab').setAttribute('aria-pressed', name === view);
-    }
-    render();
-  }
-
-  const moduleId = value => /^\d+$/.test(value) ? Number(value) : value;
   function setPin(pin) {
     if (!connect(pin)) return;
-    if (!state.pins.some(item => samePin(item, pin))) tracing = false;
     activePin = pin;
     render();
   }
+
+  function highlight(target) {
+    const column = target?.closest('[data-column]')?.dataset.column;
+    for (const cell of matrix.querySelectorAll('.matrix-cross')) cell.classList.remove('matrix-cross');
+    if (!column) return;
+    for (const cell of matrix.querySelectorAll(`[data-column="${column}"]`)) cell.classList.add('matrix-cross');
+  }
+  matrix.addEventListener('pointerover', event => highlight(event.target));
+  matrix.addEventListener('pointerleave', () => highlight(document.activeElement));
+  matrix.addEventListener('focusin', event => highlight(event.target));
+  matrix.addEventListener('focusout', event => highlight(event.relatedTarget));
 
   matrix.onclick = event => {
     const pin = event.target.closest('[data-from]');
     if (pin) {
       const { from, to, port } = pin.dataset;
-      const edge = { from: moduleId(from), id: moduleId(to), port };
+      const edge = { from: readId(from), id: readId(to), port };
       if (tracing && state.pins.some(item => samePin(item, edge))) {
         activePin = edge;
-        tracing = true;
         render();
       } else setPin(edge);
       matrix.querySelector(`[data-from="${from}"][data-to="${to}"][data-port="${port}"]`)?.focus({ preventScroll: true });
     } else {
       const axis = event.target.closest('[data-module]');
       if (!axis) return;
-      const column = Boolean(axis.closest('thead'));
-      select(moduleId(axis.dataset.module));
-      matrix.querySelector(`${column ? 'thead' : 'tbody'} [data-module="${axis.dataset.module}"]`)?.focus({ preventScroll: true });
+      const section = axis.closest('thead') ? 'thead' : 'tbody';
+      select(readId(axis.dataset.module));
+      matrix.querySelector(`${section} [data-module="${axis.dataset.module}"]`)?.focus({ preventScroll: true });
     }
   };
-  $('trace-pin').onclick = () => { tracing = !tracing; render(); };
-  $('matrix-tab').onclick = () => show('matrix');
-  $('board-tab').onclick = () => show('board');
+  $('trace-pin').onclick = () => {
+    tracing = !tracing;
+    picked = null;
+    render();
+    if (tracing) trace.scrollIntoView({ block: 'nearest' });
+  };
+  $('reset-layout').onclick = () => { positions.clear(); render(); };
 
   board.onclick = event => {
+    if (skipClick) return;
     const button = event.target.closest('button');
     if (!button) return;
     const { source, to, port, module } = button.dataset;
     if (source !== undefined) {
-      const id = moduleId(source);
+      const id = readId(source);
       picked = picked === id ? null : id;
       announce(picked === null ? 'Η επιλογή εξόδου ακυρώθηκε.' : `Επίλεξε είσοδο για την έξοδο ${patchName(id)}.`);
       render();
@@ -158,19 +211,51 @@ export function createPatchWorkbench({ select, connect, deploy, announce }) {
       if (picked === null) { announce('Επίλεξε πρώτα μια έξοδο.'); return; }
       const from = picked;
       picked = null;
-      setPin({ from, id: moduleId(to), port });
+      setPin({ from, id: readId(to), port });
       render();
       board.querySelector(`[data-wire-input="${to}:${port}"]`)?.focus({ preventScroll: true });
     } else if (module !== undefined) {
-      select(moduleId(module));
+      select(readId(module));
       board.querySelector(`[data-module="${module}"]`)?.focus({ preventScroll: true });
     }
   };
 
   board.addEventListener('pointerdown', event => {
+    const source = event.target.closest('[data-source]');
+    if (source && event.button === 0) {
+      cableDrag = { source: readId(source.dataset.source), x: event.clientX, y: event.clientY, moved: false };
+      let target;
+      source.setPointerCapture(event.pointerId);
+      source.onpointermove = move => {
+        if (!cableDrag.moved && Math.hypot(move.clientX - cableDrag.x, move.clientY - cableDrag.y) < 6) return;
+        cableDrag.moved = true;
+        cableDrag.x = move.clientX;
+        cableDrag.y = move.clientY;
+        target?.classList.remove('socket-target');
+        const under = document.elementFromPoint(move.clientX, move.clientY)?.closest('[data-wire-input]');
+        target = under && board.contains(under) && acceptsPin(cableDrag.source, readId(under.dataset.to), under.dataset.port) ? under : null;
+        target?.classList.add('socket-target');
+        drawWires();
+      };
+      source.onlostpointercapture = end => {
+        if (!cableDrag) return;
+        const { moved, source: from } = cableDrag;
+        cableDrag = null;
+        source.onpointermove = null;
+        target?.classList.remove('socket-target');
+        if (!moved) return;
+        skipClick = true;
+        setTimeout(() => { skipClick = false; }, 0);
+        picked = null;
+        if (target && end.type === 'lostpointercapture') setPin({ from, id: readId(target.dataset.to), port: target.dataset.port });
+        render();
+      };
+      source.onpointercancel = () => { target = null; };
+      return;
+    }
     const title = event.target.closest('.patch-node-title[data-module]');
     if (!title || event.button !== 0) return;
-    const node = title.parentElement, surface = node.parentElement, id = moduleId(title.dataset.module);
+    const node = title.closest('.patch-node'), surface = node.parentElement, id = readId(title.dataset.module);
     const offsetX = event.clientX - node.offsetLeft, offsetY = event.clientY - node.offsetTop;
     title.setPointerCapture(event.pointerId);
     title.onpointermove = move => {
@@ -179,7 +264,7 @@ export function createPatchWorkbench({ select, connect, deploy, announce }) {
       positions.set(id, { x, y });
       node.style.left = x + 'px';
       node.style.top = y + 'px';
-      drawWires(board, state.pins);
+      drawWires();
     };
     title.onlostpointercapture = () => { title.onpointermove = null; };
   });
@@ -191,17 +276,24 @@ export function createPatchWorkbench({ select, connect, deploy, announce }) {
     const value = event.dataTransfer.getData('application/x-synthi-module');
     if (!value) return;
     event.preventDefault();
-    const id = moduleId(value), rect = board.getBoundingClientRect();
+    const id = readId(value), rect = board.getBoundingClientRect();
     positions.set(id, { x: Math.max(3, event.clientX - rect.left + board.scrollLeft - 50), y: Math.max(3, event.clientY - rect.top + board.scrollTop - 14) });
     deploy(id);
   });
 
   let width = 0;
   new ResizeObserver(() => {
-    if (matrix.parentElement.parentElement.clientWidth === width) return;
-    width = matrix.parentElement.parentElement.clientWidth;
-    if (state) render();
-  }).observe(matrix.parentElement.parentElement);
+    if (matrix.clientWidth === width) return;
+    width = matrix.clientWidth;
+    if (state && tracing) renderBoard(chosenPin());
+  }).observe(matrix);
 
-  return { render, reset() { positions.clear(); activePin = null; tracing = false; picked = null; } };
+  return {
+    render,
+    updateReadout(id) {
+      const value = board.querySelector(`[data-node="${id}"] .patch-node-value`);
+      if (value) value.textContent = describe(id);
+    },
+    reset() { positions.clear(); activePin = null; picked = null; }
+  };
 }

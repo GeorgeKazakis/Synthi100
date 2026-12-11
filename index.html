@@ -69,23 +69,20 @@
       </aside>
       <section id="patch" class="patch-builder" aria-labelledby="patch-title">
         <header class="patch-panel-head">
-          <div class="patch-heading"><h2 id="patch-title">Συνδεσμολογία</h2><span id="chain-count"></span></div>
-          <div class="patch-tabs" aria-label="Προβολή συνδεσμολογίας">
-            <button type="button" class="experiment" id="matrix-tab" aria-pressed="true" aria-controls="matrix-view">Patch matrix</button>
-            <button type="button" class="experiment" id="board-tab" aria-pressed="false" aria-controls="board-view">Patch board</button>
-          </div>
+          <div class="patch-heading"><h2 id="patch-title">Patch matrix</h2><span id="chain-count"></span></div>
+          <button type="button" class="experiment trace-button" id="trace-pin" disabled aria-expanded="false" aria-controls="patch-trace">Δες τη διαδρομή</button>
         </header>
       <div class="preset-row"><span>Έτοιμα patches</span><button type="button" class="experiment" data-preset="single">Ένας oscillator</button><button type="button" class="experiment" data-preset="pair">LFO και ήχος</button><button type="button" class="experiment" data-preset="triple">Τρεις σε αλυσίδα</button><button type="button" class="experiment" data-preset="lowpass">Saw → LP</button><button type="button" class="experiment" data-preset="highpass">Saw → HP</button><button type="button" class="experiment" data-preset="noise-lowpass">Noise → LP</button><button type="button" class="experiment" data-preset="ring-modulator">Ring Modulator</button><button type="button" class="experiment" data-preset="envelope">Osc → VCA + envelope</button><button type="button" class="experiment" data-preset="cutoff-envelope">Osc → LP + envelope</button></div>
-        <div id="matrix-view">
-          <p id="matrix-instructions" class="hint">Έξοδοι επάνω, είσοδοι αριστερά. Πάτησε μια θέση για να προσθέσεις ή να αφαιρέσεις pin.</p>
-          <div id="patch-matrix" class="patch-matrix" tabindex="0" aria-label="Μήτρα συνδέσεων"></div>
-          <div class="patch-trace-actions"><button type="button" class="experiment" id="trace-pin" disabled aria-expanded="false" aria-controls="patch-trace">Δες τη διαδρομή</button><span id="pin-name" class="hint"></span></div>
-          <div id="patch-trace" hidden></div>
+        <div class="matrix-toolbar">
+          <p id="matrix-instructions" class="hint">Έξοδοι στις στήλες · είσοδοι στις γραμμές</p>
+          <div class="patch-key" aria-label="Υπόμνημα"><span class="audio-key">Audio</span><span class="cv-key">CV</span></div>
         </div>
-        <div id="board-view" hidden>
-          <p class="hint">Σύρε μονάδες από αριστερά. Για σύνδεση, επίλεξε μια έξοδο και μετά μια είσοδο.</p>
-          <div id="patch-board" class="patch-board" tabindex="0" aria-label="Πίνακας καλωδίων"></div>
-        </div>
+        <div id="patch-matrix" class="patch-matrix" tabindex="0" aria-label="Μήτρα συνδέσεων"></div>
+        <section id="patch-trace" hidden aria-labelledby="trace-title">
+          <div class="trace-heading"><div><h3 id="trace-title">Διαδρομή σήματος</h3><p id="pin-name" class="hint"></p></div><button type="button" id="reset-layout" class="experiment">Τακτοποίηση</button></div>
+          <p class="hint trace-help">Επίλεξε ενεργό pin στη μήτρα για να φωτίσεις τη διαδρομή του. Σύρε καλώδιο από έξοδο σε είσοδο ή επίλεξε τις δύο θύρες διαδοχικά.</p>
+          <div id="patch-board" class="patch-board" tabindex="0" aria-label="Διαδραστικός πίνακας καλωδίων"></div>
+        </section>
         <p id="patch-status" class="hint" role="status">Οι αλλαγές στη συνδεσμολογία σταματούν τον ήχο.</p>
         <button id="clear-chain" class="text-button" type="button">Άδειασμα patch</button>
       </section>

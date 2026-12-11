@@ -64,11 +64,21 @@ const scope = new Scope($('scope'), () => {
 });
 
 const workbench = createPatchWorkbench({
+  describe: moduleReadout,
   select: id => { selectedId = id; render(); },
   connect: pin => changePins(togglePin(pins, pin), pin.id === OUTPUT ? pin.from : pin.id),
   deploy: deployModule,
   announce
 });
+function moduleReadout(id) {
+  const item = settings.get(id);
+  if (isOscillator(id)) return `${format.format(item.frequency)} Hz · ${names[item.waveform]}`;
+  if (isFilter(id)) return item.enabled ? `Cutoff ${format.format(item.cutoff)} Hz` : 'Bypass';
+  if (isNoise(id)) return `${colourName(item.colour)} · ${Math.round(item.level * 100)}%`;
+  if (isVCA(id)) return `Gain ${Math.round(item.gain * 100)}%`;
+  if (isEnvelope(id)) return `Attack ${format.format(item.attack)} s`;
+  return item?.dry ? 'Bypass A' : item ? 'A × B' : 'Master output';
+}
 const readId = value => /^\d+$/.test(value) ? Number(value) : value;
 function renderCatalog() {
   const cards = specs => specs.map(spec => `<article class="catalog-item ${isFilter(spec.id) ? 'filter-item' : spec.id >= 10 ? 'low' : ''}" draggable="true" data-module-card="${spec.id}"><div class="catalog-name"><h3>${spec.name}</h3><span>${spec.family}</span></div><p>${spec.description}</p><p class="catalog-range">${spec.range}</p><button type="button" data-catalog-id="${spec.id}" aria-label="Προσθήκη ${spec.name}">Προσθήκη</button></article>`).join('');
@@ -286,6 +296,7 @@ function updateSelected(update) {
   const normalized = normalizeModuleSettings({ ...item, ...update });
   settings.set(selectedId, normalized);
   engine.update(normalized);
+  workbench.updateReadout(selectedId);
   renderEditor();
   scope.update();
 }
