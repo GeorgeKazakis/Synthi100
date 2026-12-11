@@ -9,12 +9,12 @@
   <link rel="icon" href="./favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="./styles.css?v=output-volume">
   <link rel="stylesheet" href="./src/ui/bank.css?v=shared-header">
-  <link rel="stylesheet" href="./src/ui/patch.css?v=shared-header">
+  <link rel="stylesheet" href="./src/ui/patch.css?v=signal-board">
   <link rel="stylesheet" href="./src/ui/envelope.css">
   <script type="importmap">
     {"imports": {"./src/audio/master-output.js": "./src/audio/master-output.js?v=output-volume"}}
   </script>
-  <script type="module" src="./src/bank-app.js?v=matrix-first"></script>
+  <script type="module" src="./src/bank-app.js?v=signal-board"></script>
   <script type="module" src="./src/ui/output-volume.js"></script>
 </head>
 <body class="bank-page">
@@ -87,11 +87,6 @@
           <div class="patch-key" aria-label="Υπόμνημα"><span class="audio-key">Audio</span><span class="cv-key">CV</span></div>
         </div>
         <div id="patch-matrix" class="patch-matrix" tabindex="0" aria-label="Μήτρα συνδέσεων"></div>
-        <section id="patch-trace" hidden aria-labelledby="trace-title">
-          <div class="trace-heading"><div><h3 id="trace-title">Διαδρομή σήματος</h3><p id="pin-name" class="hint"></p></div><button type="button" id="reset-layout" class="experiment">Τακτοποίηση</button></div>
-          <p class="hint trace-help">Επίλεξε ενεργό pin στη μήτρα για να φωτίσεις τη διαδρομή του. Σύρε καλώδιο από έξοδο σε είσοδο ή επίλεξε τις δύο θύρες διαδοχικά.</p>
-          <div id="patch-board" class="patch-board" tabindex="0" aria-label="Διαδραστικός πίνακας καλωδίων"></div>
-        </section>
         <p id="patch-status" class="hint" role="status">Οι αλλαγές στη συνδεσμολογία σταματούν τον ήχο.</p>
         <button id="clear-chain" class="text-button" type="button">Άδειασμα patch</button>
       </section>
@@ -163,6 +158,11 @@
       </div></div>
     </section>
     </div>
+    <section id="patch-trace" hidden aria-labelledby="trace-title">
+      <div class="trace-heading"><div><h3 id="trace-title">Διαδρομή σήματος</h3><p id="pin-name" class="hint"></p></div><button type="button" id="reset-layout" class="experiment">Τακτοποίηση</button></div>
+      <p class="hint trace-help">Σύρε μια μονάδα από την κεφαλίδα της. Για να συνδέσεις καλώδιο, σύρε από έξοδο σε είσοδο ή επίλεξε τις δύο θύρες διαδοχικά. Επίλεξε ενεργό pin στη μήτρα για να φωτίσεις τη διαδρομή του.</p>
+      <div id="patch-board" class="patch-board" tabindex="0" aria-label="Διαδραστικός πίνακας καλωδίων"></div>
+    </section>
     <section class="bank-learning" aria-labelledby="learning-title"><p class="eyebrow">ΔΙΑΒΑΖΟΝΤΑΣ ΤΟ ΣΗΜΑ</p><h2 id="learning-title">Πηγή, επεξεργασία, έλεγχος.</h2><div class="lessons"><article><h3>Osc → LP → ηχείο</h3><p>Ο oscillator παράγει ήχο. Το low-pass μειώνει τις υψηλές αρμονικές. Cutoff 700 Hz σε saw 440 Hz δίνει πιο στρογγυλό, σκοτεινό ήχο.</p></article><article><h3>Osc → HP → ηχείο</h3><p>Το high-pass μειώνει τις χαμηλές συχνότητες. Με το ίδιο saw και cutoff 700 Hz, η θεμελιώδης εξασθενεί περισσότερο από τις υψηλές αρμονικές.</p></article><article><h3>LFO → φίλτρο → Osc</h3><p>Το φίλτρο επεξεργάζεται το CV, αλλά δεν προσθέτει τον ήχο του LFO στην έξοδο. Το νέο σχήμα και πλάτος του CV αλλάζουν τη διαμόρφωση του επόμενου oscillator.</p></article></div></section>
     <details class="explanation"><summary>Πώς λειτουργούν τα παραδείγματα;</summary><div>
       <p>Κάθε oscillator παράγει τη δική του κυματομορφή. Μέχρι τον επόμενο oscillator, το σήμα περνά από τα ενδιάμεσα φίλτρα και καταλήγει στη ρύθμιση της συχνότητάς του ως CV. Μετά τον τελευταίο oscillator, τα φίλτρα επεξεργάζονται την ακουστική έξοδο. Οι προηγούμενοι oscillators δεν αναμειγνύονται στον ήχο του ηχείου.</p>

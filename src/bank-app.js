@@ -1,6 +1,6 @@
 import { OSCILLATORS, FILTERS, VCAS, ENVELOPES, NOISE_SOURCES, RING_MODULATOR, CHAIN_MODULES, MODULES, oscillatorSpec, moduleSpec, isFilter, isVCA, isEnvelope, isOscillator, isNoise, isRingModulator, defaultModuleSettings, normalizeModuleSettings } from './audio/catalog.js?v=ring-modulator';
 import { OUTPUT, patchName, presetPins, signalPath, signalSources, togglePin, validatePins } from './audio/patch.js';
-import { createPatchWorkbench } from './ui/patch-workbench.js';
+import { createPatchWorkbench } from './ui/patch-workbench.js?v=signal-board';
 import { ChainEngine } from './audio/chain-engine.js?v=ring-modulator';
 import { Scope } from './ui/scope.js';
 import { ControlMonitor } from './ui/control-monitor.js';
