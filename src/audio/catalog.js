@@ -19,6 +19,7 @@ export const FILTERS = Object.freeze(['lowpass', 'highpass'].flatMap(type =>
   }))));
 import { ENVELOPE_DEFAULTS, normalizeEnvelope } from './envelope-example.js';
 import { NOISE_SOURCE_DEFAULTS, normalizeNoiseSource } from './noise.js';
+import { DEFAULT_OCTAVE_LEVELS } from './octave-filter-bank.js?v=workshop';
 export const NOISE_SOURCES = Object.freeze(Array.from({ length: 2 }, (_, index) => Object.freeze({
   id: `noise${index + 1}`, name: `Noise ${index + 1}`, family: 'Πηγή ήχου',
   description: 'Ανεξάρτητη γεννήτρια θορύβου με Colour και Level.', range: 'Dark · White · Light'
@@ -30,10 +31,16 @@ export const RING_MODULATOR = Object.freeze({
   description: 'Πολλαπλασιάζει το σήμα της αλυσίδας με την έξοδο ενός oscillator.',
   range: 'Έξοδος A × B'
 });
-export const CHAIN_MODULES = Object.freeze([...OSCILLATORS, ...NOISE_SOURCES, ...FILTERS, ...VCAS, RING_MODULATOR]);
+export const OCTAVE_FILTER_BANK = Object.freeze({
+  id: 'octave-bank', name: 'Octave Filter Bank', family: 'Band-pass',
+  description: 'Οκτώ παράλληλα φίλτρα με ανεξάρτητη στάθμη ανά ζώνη.',
+  range: '62,5 Hz–8 kHz'
+});
+export const CHAIN_MODULES = Object.freeze([...OSCILLATORS, ...NOISE_SOURCES, ...FILTERS, ...VCAS, RING_MODULATOR, OCTAVE_FILTER_BANK]);
 export const MODULES = Object.freeze([...CHAIN_MODULES, ...ENVELOPES]);
 export const isFilter = id => typeof id === 'string' && /^(lp|hp)[1-4]$/.test(id);
 export const isRingModulator = id => id === RING_MODULATOR.id;
+export const isOctaveBank = id => id === OCTAVE_FILTER_BANK.id;
 export const isVCA = id => typeof id === 'string' && /^vca[1-8]$/.test(id);
 export const isEnvelope = id => typeof id === 'string' && /^env[1-3]$/.test(id);
 export const isOscillator = id => typeof id === 'number';
@@ -50,6 +57,7 @@ export function defaultModuleSettings(id) {
   const spec = moduleSpec(id);
   if (isNoise(id)) return { id, ...NOISE_SOURCE_DEFAULTS };
   if (isRingModulator(id)) return { id, sourceB: 2, dry: false };
+  if (isOctaveBank(id)) return { id, levels: [...DEFAULT_OCTAVE_LEVELS], solo: null };
   if (isVCA(id)) return { id, gain: 1, envelope: null };
   if (isEnvelope(id)) { const { delay, attack, on, decay } = ENVELOPE_DEFAULTS;return { id, delay, attack, on, decay }; }
   return isFilter(id) ? { id, cutoff: spec.type === 'lowpass' ? 5000 : 200, resonance: 0, enabled: true, envelope: null, envelopePeak: spec.type === 'lowpass' ? 20000 : 2000 } : defaultSettings(id);
@@ -57,6 +65,16 @@ export function defaultModuleSettings(id) {
 export function normalizeModuleSettings(value) {
   const spec = moduleSpec(value.id);
   if (isNoise(value.id)) return { id: spec.id, ...normalizeNoiseSource(value) };
+  if (isOctaveBank(value.id)) {
+    return {
+      id: spec.id,
+      levels: DEFAULT_OCTAVE_LEVELS.map((fallback, index) => {
+        const level = Array.isArray(value.levels) ? value.levels[index] : undefined;
+        return Number.isFinite(level) ? Math.min(1, Math.max(0, level)) : fallback;
+      }),
+      solo: Number.isInteger(value.solo) && value.solo >= 0 && value.solo < DEFAULT_OCTAVE_LEVELS.length ? value.solo : null
+    };
+  }
   if (isRingModulator(value.id)) {
     return { id: spec.id, sourceB: OSCILLATORS.some(item => item.id === value.sourceB) ? value.sourceB : 2, dry: value.dry === true };
   }

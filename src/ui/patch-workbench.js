@@ -1,5 +1,5 @@
-import { isEnvelope, isFilter, isNoise, isOscillator, isRingModulator, isVCA } from '../audio/catalog.js?v=ring-modulator';
-import { acceptsPin, OUTPUT, patchInputs, patchName, portLabel, samePin, signalPath } from '../audio/patch.js';
+import { isEnvelope, isFilter, isNoise, isOctaveBank, isOscillator, isRingModulator, isVCA } from '../audio/catalog.js?v=octave-bank';
+import { acceptsPin, OUTPUT, patchInputs, patchName, portLabel, samePin, signalPath } from '../audio/patch.js?v=octave-bank';
 
 const isControl = port => ['pitch', 'cutoff', 'gain'].includes(port);
 const shortName = id => isOscillator(id) ? `OSC ${id}` : isEnvelope(id) ? `ENV ${id.at(-1)}` : isRingModulator(id) ? 'RING' : patchName(id);
@@ -7,7 +7,7 @@ const readId = value => /^\d+$/.test(value) ? Number(value) : value;
 const family = id => {
   if (isOscillator(id)) return ['osc', 'Oscillator'];
   if (isNoise(id)) return ['noise', 'Noise'];
-  if (isFilter(id)) return ['filter', 'Filter'];
+  if (isFilter(id) || isOctaveBank(id)) return ['filter', 'Filter'];
   if (isVCA(id)) return ['vca', 'Amplifier'];
   if (isEnvelope(id)) return ['env', 'Envelope'];
   if (isRingModulator(id)) return ['ring', 'Ring modulation'];

@@ -1,4 +1,4 @@
-import { chainRoutes, isAudioSource, isEnvelope, isFilter, isNoise, isOscillator, isRingModulator, isVCA, moduleSpec, RING_MODULATOR } from './catalog.js?v=ring-modulator';
+import { chainRoutes, isAudioSource, isEnvelope, isFilter, isNoise, isOctaveBank, isOscillator, isRingModulator, isVCA, moduleSpec, RING_MODULATOR } from './catalog.js?v=octave-bank';
 
 export const OUTPUT = 'speaker';
 export const portKey = ({ id, port }) => id + ':' + port;
@@ -9,6 +9,7 @@ export function patchInputs(id) {
   if (isOscillator(id)) return ['pitch'];
   if (isFilter(id)) return ['in', 'cutoff'];
   if (isVCA(id)) return ['in', 'gain'];
+  if (isOctaveBank(id)) return ['in'];
   return isRingModulator(id) ? ['in', 'b'] : [];
 }
 

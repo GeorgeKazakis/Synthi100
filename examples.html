@@ -4,13 +4,14 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#101713">
-  <meta name="description" content="Επτά παραδείγματα σύνθεσης ήχου: oscillator, LFO, φίλτρο, VCA, envelopes, θόρυβος και ring modulation.">
+  <meta name="description" content="Οκτώ παραδείγματα σύνθεσης ήχου, από τον oscillator και τα envelopes μέχρι το ring modulation και το Octave Filter Bank.">
   <title>Synthi100 · Απλά παραδείγματα</title>
   <link rel="icon" href="./favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="./styles.css?v=output-volume">
   <link rel="stylesheet" href="./src/ui/lfo.css">
   <link rel="stylesheet" href="./src/ui/filter.css">
   <link rel="stylesheet" href="./src/ui/envelope.css">
+  <link rel="stylesheet" href="./src/ui/octave-filter-bank.css">
   <script type="importmap">
     {"imports": {"./src/audio/master-output.js": "./src/audio/master-output.js?v=output-volume"}}
   </script>
@@ -20,6 +21,7 @@
   <script type="module" src="./src/cutoff-envelope-app.js"></script>
   <script type="module" src="./src/noise-app.js"></script>
   <script type="module" src="./src/ring-mod-app.js"></script>
+  <script type="module" src="./src/octave-filter-bank-app.js?v=shared-controls"></script>
   <script type="module" src="./src/ui/output-volume.js"></script>
 </head>
 <body>
@@ -31,7 +33,7 @@
     <section class="intro" aria-labelledby="page-title">
       <p class="eyebrow">ΤΑ ΠΡΩΤΑ ΜΑΣ ΠΑΡΑΔΕΙΓΜΑΤΑ</p>
       <h1 id="page-title">Ο ήχος ξεκινά<br>από μια <em>ταλάντωση.</em></h1>
-      <p class="lede">Επτά παραδείγματα από τον oscillator μέχρι το ring modulation. Κάθε παράδειγμα απομονώνει μία ιδέα.</p><nav class="examples-jumps" aria-label="Παραδείγματα"><a href="#module-title">Ένας oscillator</a><a href="#lfo-module">LFO και VCO</a><a href="#filter-example">Oscillator και φίλτρο</a><a href="#envelope-example">VCA και envelope</a><a href="#cutoff-envelope-example">Envelope στο cutoff</a><a href="#noise-example">Θόρυβος, φίλτρο και envelope</a><a href="#ring-mod-example">Ring modulator</a></nav><p><a href="./">Άνοιξε το εργαστήριο των modules</a></p>
+      <p class="lede">Οκτώ παραδείγματα από τον oscillator μέχρι το Octave Filter Bank. Κάθε παράδειγμα απομονώνει μία ιδέα.</p><nav class="examples-jumps" aria-label="Παραδείγματα"><a href="#module-title">Ένας oscillator</a><a href="#lfo-module">LFO και VCO</a><a href="#filter-example">Oscillator και φίλτρο</a><a href="#envelope-example">VCA και envelope</a><a href="#cutoff-envelope-example">Envelope στο cutoff</a><a href="#noise-example">Θόρυβος, φίλτρο και envelope</a><a href="#ring-mod-example">Ring modulator</a><a href="#octave-filter-bank-example">Octave Filter Bank</a></nav><p><a href="./">Άνοιξε το εργαστήριο των modules</a></p>
     </section>
     <div class="output-volume">
       <label for="output-volume">Ένταση εξόδου</label>
@@ -305,6 +307,21 @@
           </div>
           <p class="filter-model-note after-heading">Οι παλμογράφοι δείχνουν ζωντανά δείγματα στην ίδια κλίμακα με ανεξάρτητο trigger. Το μοντέλο χρησιμοποιεί ιδανικό πολλαπλασιασμό. Η απόκριση και οι στάθμες του αθηναϊκού Synthi 100 μένουν προς μέτρηση.</p>
         </div>
+      </div>
+    </section>
+    <section class="instrument octave-example" id="octave-filter-bank-example" aria-labelledby="octave-title">
+      <div class="panel-heading"><h2 id="octave-title">Octave Filter Bank</h2></div>
+      <div class="octave-controls">
+        <p class="hint">Ο λευκός θόρυβος τροφοδοτεί οκτώ παράλληλα φίλτρα. Πάτησε <strong>Solo</strong> για να ακούσεις μία ζώνη. Πάτησέ το ξανά για να επιστρέψεις στη μίξη.</p>
+        <div class="transport">
+          <button id="octave-start" class="primary" type="button">Έναρξη ήχου</button>
+          <button id="octave-stop" class="secondary" type="button" disabled>Διακοπή</button>
+        </div>
+        <p id="octave-status" class="hint" role="status">Ο ήχος είναι κλειστός.</p>
+        <fieldset>
+          <legend>Στάθμη ανά ζώνη</legend>
+          <div class="octave-bands" id="octave-bands"></div>
+        </fieldset>
       </div>
     </section>
     <section id="learn" class="learn" aria-labelledby="learn-title">

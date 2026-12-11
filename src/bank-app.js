@@ -1,7 +1,8 @@
-import { OSCILLATORS, FILTERS, VCAS, ENVELOPES, NOISE_SOURCES, RING_MODULATOR, CHAIN_MODULES, MODULES, oscillatorSpec, moduleSpec, isFilter, isVCA, isEnvelope, isOscillator, isNoise, isRingModulator, defaultModuleSettings, normalizeModuleSettings } from './audio/catalog.js?v=ring-modulator';
-import { OUTPUT, patchName, presetPins, signalPath, signalSources, togglePin, validatePins } from './audio/patch.js';
-import { createPatchWorkbench } from './ui/patch-workbench.js?v=signal-board';
-import { ChainEngine } from './audio/chain-engine.js?v=ring-modulator';
+import { OSCILLATORS, FILTERS, VCAS, ENVELOPES, NOISE_SOURCES, RING_MODULATOR, OCTAVE_FILTER_BANK, MODULES, oscillatorSpec, moduleSpec, isFilter, isVCA, isEnvelope, isOscillator, isNoise, isOctaveBank, isRingModulator, defaultModuleSettings, normalizeModuleSettings } from './audio/catalog.js?v=octave-bank';
+import { OUTPUT, patchName, presetPins, signalPath, signalSources, togglePin, validatePins } from './audio/patch.js?v=octave-bank';
+import { createPatchWorkbench } from './ui/patch-workbench.js?v=octave-bank';
+import { ChainEngine } from './audio/chain-engine.js?v=octave-bank';
+import { createOctaveBandControls } from './ui/octave-band-controls.js';
 import { Scope } from './ui/scope.js';
 import { ControlMonitor } from './ui/control-monitor.js';
 import { EnvelopeMonitor } from './ui/envelope-monitor.js';
@@ -70,10 +71,22 @@ const workbench = createPatchWorkbench({
   deploy: deployModule,
   announce
 });
+const renderOctaveBands = createOctaveBandControls($('workshop-octave-bands'), {
+  changeLevel(index, level) {
+    const levels = [...settings.get(OCTAVE_FILTER_BANK.id).levels];
+    levels[index] = level;
+    updateSelected({ levels });
+  },
+  toggleSolo(index) {
+    const { solo } = settings.get(OCTAVE_FILTER_BANK.id);
+    updateSelected({ solo: solo === index ? null : index });
+  }
+});
 function moduleReadout(id) {
   const item = settings.get(id);
   if (isOscillator(id)) return `${format.format(item.frequency)} Hz · ${names[item.waveform]}`;
   if (isFilter(id)) return item.enabled ? `Cutoff ${format.format(item.cutoff)} Hz` : 'Bypass';
+  if (isOctaveBank(id)) return '8 ζώνες · 62,5 Hz–8 kHz';
   if (isNoise(id)) return `${colourName(item.colour)} · ${Math.round(item.level * 100)}%`;
   if (isVCA(id)) return `Gain ${Math.round(item.gain * 100)}%`;
   if (isEnvelope(id)) return `Attack ${format.format(item.attack)} s`;
@@ -85,6 +98,7 @@ function renderCatalog() {
   $('catalog').innerHTML = cards(OSCILLATORS);
   $('noise-catalog').innerHTML = cards(NOISE_SOURCES);
   $('filter-catalog').innerHTML = cards(FILTERS);
+  $('octave-catalog').innerHTML = cards([OCTAVE_FILTER_BANK]);
   $('vca-catalog').innerHTML = cards(VCAS);
   $('ring-catalog').innerHTML = cards([RING_MODULATOR]);
   $('ring-source-b').innerHTML = '<option value="">Χωρίς σύνδεση</option>' + OSCILLATORS.map(spec => `<option value="${spec.id}">${spec.name}</option>`).join('');
@@ -101,7 +115,7 @@ function roleFor(id) {
   if (isNoise(id)) return 'Πηγή θορύβου';
   const pitch = pitchRouteFor(id);
   if (pitch) return `CV προς Oscillator ${pitch.id}`;
-  if (isFilter(id)) return 'Επεξεργασία σήματος';
+  if (isFilter(id) || isOctaveBank(id)) return 'Επεξεργασία σήματος';
   if (isVCA(id)) return 'Ρύθμιση στάθμης';
   return id === ringSource() ? 'Είσοδος B του Ring Modulator' : 'Πηγή ήχου';
 }
@@ -125,6 +139,7 @@ function renderEditor() {
   const item = settings.get(selectedId), exists = Boolean(item && (inChainOrControls(selectedId) || selectedId === ringSource()));
   $('editor-content').hidden = !exists || !isOscillator(selectedId);
   $('filter-content').hidden = !exists || !isFilter(selectedId);
+  $('octave-content').hidden = !exists || !isOctaveBank(selectedId);
   $('ring-content').hidden = !exists || !isRingModulator(selectedId);
   $('vca-content').hidden = !exists || !isVCA(selectedId);
   $('noise-content').hidden = !exists || !isNoise(selectedId);
@@ -134,6 +149,10 @@ function renderEditor() {
   const spec = moduleSpec(selectedId), route = pitchRouteFor(selectedId), final = !route;
   $('selected-name').textContent = spec.name;
   $('selected-role').textContent = roleFor(selectedId);
+  if (isOctaveBank(selectedId)) {
+    renderOctaveBands(item);
+    return;
+  }
   if (isRingModulator(selectedId)) {
     const source = settings.get(ringSource());
     $('ring-source-b').value = source?.id ?? '';
@@ -340,6 +359,7 @@ document.querySelectorAll('[data-preset]').forEach(button => button.addEventList
     ids = ['noise1', 'lp1'];
     settings.get('lp1').cutoff = 1200;
   }
+  if (preset === 'noise-octave-bank') ids = ['noise1', OCTAVE_FILTER_BANK.id];
   if (preset === 'ring-modulator') {
     ids = [1, RING_MODULATOR.id];
     settings.get(1).amplitude = 0.5;
