@@ -1,6 +1,6 @@
 # Synthi100
 
-A small browser sound lab: learn synthesis by hearing and seeing one module at a time, with Greek explanations and familiar English synthesis terms. The main page offers **12 oscillators, 8 filters, 8 VCA, and 3 envelopes**, with an ordered signal chain and separate envelope connections to VCA gain or filter cutoff. The separate Examples page has six lessons: single oscillator, LFO → VCO, oscillator → low-pass, oscillator → VCA controlled by an envelope, envelope → filter cutoff, and noise → filter → VCA controlled by an envelope.
+A small browser sound lab: learn synthesis by hearing and seeing one module at a time, with Greek explanations and familiar English synthesis terms. The main page offers **12 oscillators, 2 noise generators, 8 filters, 8 VCA, and 3 envelopes**, with an ordered signal chain and separate envelope connections to VCA gain or filter cutoff. The separate Examples page has six lessons: single oscillator, LFO → VCO, oscillator → low-pass, oscillator → VCA controlled by an envelope, envelope → filter cutoff, and noise → filter → VCA controlled by an envelope.
 
 [Open the live sound lab](https://georgekazakis.github.io/Synthi100/)
 
@@ -30,13 +30,13 @@ The real instrument has waveform-shaping facilities, including pulse and symmetr
 
 The eight main VCFs follow the same EMS specification: **four low-pass and four high-pass**, with nominal cutoff 5 Hz–20 kHz. The catalogue labels LP 1–4 and HP 1–4 identify teaching modules, not physical rack/socket numbering. These are separate from the instrument's octave filter bank, which is not included here.
 
-1. Add an oscillator from the catalogue. It is inserted before the final sound-generating oscillator, leaving that source's downstream processors in place. If there is no source yet, it goes first. Each of the 31 catalogue IDs can appear once: up to 28 signal-path modules and 3 separate envelope controls.
+1. Add an oscillator or a noise source from the catalogue. A new oscillator goes before the final sound-generating oscillator or at the start of a noise-only chain. Each of the 33 catalogue IDs can appear once, with up to 30 signal-path modules and 3 separate envelope controls.
 2. Add a filter. It appends to the audible path. Select it to adjust **cutoff** (numeric field or logarithmic slider), **resonance** (0–100%), or bypass. Each filter has independent settings and a fixed LP/HP type.
-3. Use **Πριν / Μετά** (before/after) to reorder, or remove individual units. The chain must start with an oscillator; an inline explanation disables Start if a filter is first. The last oscillator generates the audible signal, which passes through all filters after it.
+3. Use **Πριν / Μετά** (before/after) to reorder, or remove individual units. The chain must start with an oscillator or a noise source. If there are oscillators, noise sources can be placed after the last oscillator in the audible path.
 4. An earlier oscillator controls the next oscillator's pitch. Filters between them process the **CV**, not the audible output. Set outgoing control **Depth** on the source oscillator (±0–12 semitones for normalized CV ±1), or disable that connection. Source amplitude and intervening filters affect the CV before depth. Disabling control sets its gain to zero without changing the order.
 5. Press Start to listen. Adding, removing, clearing, reordering, or loading a preset stops playback. Parameter changes can be heard while playing. Nothing starts sound automatically. Filter bypass smoothly restores the incoming signal; it does not remove a module.
 
-Presets: one oscillator `[1]`, LFO and sound `[10, 1]`, a three-oscillator chain `[11, 10, 1]`, saw → LP `[1, lp1]`, saw → HP `[1, hp1]`, oscillator → VCA with Envelope 1 `[1, vca1]`, and **Osc → LP + envelope** `[1, lp1]`. The static LP/HP presets use the same 440 Hz saw and 700 Hz cutoff. The cutoff-envelope preset uses a 440 Hz saw, cutoff 500–5,000 Hz, resonance 20%, and Envelope 1 with Delay 0 / Attack 1.2 / On 0.4 / Decay 2 s. All 31 modules can coexist. The signal path stays linear, with no feedback, audio fan-out, mixers, or arbitrary matrix patching. Envelope CV may fan out to several VCA and filters through explicit assignments.
+Presets: one oscillator `[1]`, LFO and sound `[10, 1]`, a three-oscillator chain `[11, 10, 1]`, saw → LP `[1, lp1]`, saw → HP `[1, hp1]`, oscillator → VCA with Envelope 1 `[1, vca1]`, and **Osc → LP + envelope** `[1, lp1]`. The static LP/HP presets use the same 440 Hz saw and 700 Hz cutoff. The cutoff-envelope preset uses a 440 Hz saw, cutoff 500–5,000 Hz, resonance 20%, and Envelope 1 with Delay 0 / Attack 1.2 / On 0.4 / Decay 2 s. Envelope CV may fan out to several VCA and filters through explicit assignments.
 
 For example, `Osc 10 → LP 1 → Osc 1 → HP 1` means LP 1 processes the control signal from Osc 10, which controls Osc 1's pitch; HP 1 processes Osc 1's audible output. Cutoff on a CV-path filter is in **Hz of the control signal**, not the carrier note: a high-pass at its minimum 5 Hz substantially removes a slow 0.5 Hz LFO.
 
@@ -46,9 +46,15 @@ The final control link applies `frequency(t) = targetBaseHz × 2^(sourceCV(t) ×
 
 The upper scope reads the actual audio after the final filters, in a 10 ms window. The lower scope reads the final CV link after its filters: a four-second history for a source base frequency up to 10 Hz, or a 10 ms trace for faster sources. Frequency readouts describe the sound-generating oscillator, inferred from its latest incoming CV sample with display latency; a filter may attenuate its fundamental. While stopped, unfiltered mathematical previews use base frequencies without upstream modulation. Paths with active filters show a flat trace and an explicit instruction to Start for real filtered samples. Reduced-motion mode stops moving traces; manual changes still redraw. Very low output frequencies may not be heard as a pitched tone.
 
+## Noise 1 and Noise 2 in the main workshop
+
+The [EMS spec sheet](https://whitefiles.org/rwz/zxe/1977_synthi_100_sheet.pdf#page=2) lists two noise generators with variable colour. In the workshop, each has its own noise buffer, **Colour** (Dark → White → Light), and **Level** (0–100%). Both controls update during playback. To compare the sources, clear the chain, add both, set their Colour differently, and set either Level to zero to hear the other by itself.
+
+Each noise module adds its output at its position in the audible chain. A filter before the second noise source affects only the signal already present; a filter after both affects their sum. The output divides the summed signal by the number of sources in the audible chain to leave headroom. The lower scope still shows oscillator CV, and the upper scope shows real noise samples during playback.
+
 ## VCA and envelopes in the main workshop
 
-The catalogue includes eight educational VCA corresponding to the Synthi 100's voltage-controlled output amplifiers, and three control sources inspired by its trapezoid envelope shapers. A VCA appends to the audible path and can be moved anywhere after the first oscillator. Between oscillators, it scales the CV signal before pitch depth; after the final oscillator, it scales the audible signal. Manual **Gain** ranges from 0 to 100%, with smoothed changes.
+The catalogue includes eight educational VCA corresponding to the Synthi 100's voltage-controlled output amplifiers, and three control sources inspired by its trapezoid envelope shapers. A VCA appends to the audible path and can be moved after any source. Between oscillators it scales the CV signal before pitch depth. In the audible path it scales the signal at its input. Manual **Gain** ranges from 0 to 100%, with smoothed changes.
 
 In a VCA's editor, choose manual control or **Envelope 1/2/3**. Choosing an envelope adds it automatically to the separate **Πηγές ελέγχου** rack, where it can be selected, edited, triggered, or removed. Each envelope has independent Delay, Attack, On and Decay settings using the same simplified ranges as the fixed lesson. Timing edits affect the next trigger, leaving an active cycle intact. One envelope may control several VCA and filters simultaneously, with each destination listed as gain or cutoff. With a VCA envelope, `output = input × VCA gain × envelope(t)`; serial VCA multiply their gain curves. Envelope CV is connected only to control AudioParams and never mixed into speaker audio.
 
@@ -142,7 +148,7 @@ Three 10 ms scopes show actual source noise **after Colour and Level**, noise af
 
 The underlying buffer approximates broadband white noise within the digital audio bandwidth and repeats every four seconds. Every new Start after stopping generates a new buffer; source edits and envelope retriggers keep the same one. Test renders inject a repeatable random generator for precise comparisons. All buffer-source, source-colour filters and gains, external filter, VCA, analyser and CV nodes disconnect after stopping.
 
-Colour and Level are inspired by the real Synthi 100's noise-source controls. This digital teaching model does not reproduce its analogue circuitry and is not calibrated to the Athens instrument. The main workshop catalogue remains unchanged; this lesson introduces noise separately before adding selectable noise modules later.
+Colour and Level are inspired by the real Synthi 100's noise-source controls. The lesson and the two selectable workshop generators share the same ideal digital noise model.
 
 ## Run locally
 

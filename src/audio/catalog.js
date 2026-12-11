@@ -18,14 +18,22 @@ export const FILTERS = Object.freeze(['lowpass', 'highpass'].flatMap(type =>
     min: 5, max: 20000, range: '5–20.000 Hz'
   }))));
 import { ENVELOPE_DEFAULTS, normalizeEnvelope } from './envelope-example.js';
+import { NOISE_SOURCE_DEFAULTS, normalizeNoiseSource } from './noise.js';
+export const NOISE_SOURCES = Object.freeze(Array.from({ length: 2 }, (_, index) => Object.freeze({
+  id: `noise${index + 1}`, name: `Noise ${index + 1}`, family: 'Πηγή ήχου',
+  description: 'Ανεξάρτητη γεννήτρια θορύβου με Colour και Level.', range: 'Dark · White · Light'
+})));
 export const VCAS = Object.freeze(Array.from({ length: 8 }, (_, i) => Object.freeze({ id: `vca${i + 1}`, name: `VCA ${i + 1}`, family: 'Στάθμη / gain', description: 'Πολλαπλασιάζει το σήμα με χειροκίνητη στάθμη ή envelope.', range: 'Gain 0–100%' })));
 export const ENVELOPES = Object.freeze(Array.from({ length: 3 }, (_, i) => Object.freeze({ id: `env${i + 1}`, name: `Envelope ${i + 1}`, family: 'Πηγή ελέγχου / CV', description: 'Ένας κύκλος Delay → Attack → On → Decay.', range: 'CV 0–1' })));
-export const CHAIN_MODULES = Object.freeze([...OSCILLATORS, ...FILTERS, ...VCAS]);
+export const CHAIN_MODULES = Object.freeze([...OSCILLATORS, ...NOISE_SOURCES, ...FILTERS, ...VCAS]);
 export const MODULES = Object.freeze([...CHAIN_MODULES, ...ENVELOPES]);
 export const isFilter = id => typeof id === 'string' && /^(lp|hp)[1-4]$/.test(id);
 export const isVCA = id => typeof id === 'string' && /^vca[1-8]$/.test(id);
 export const isEnvelope = id => typeof id === 'string' && /^env[1-3]$/.test(id);
 export const isOscillator = id => typeof id === 'number';
+export const isNoise = id => NOISE_SOURCES.some(spec => spec.id === id);
+export const isAudioSource = id => isOscillator(id) || isNoise(id);
+export const noiseInControlPath = ids => ids.slice(0, ids.findLastIndex(isOscillator) + 1).some(isNoise);
 export function moduleSpec(id) {
   const spec = MODULES.find(item => item.id === id);
   if (!spec) throw new RangeError('Άγνωστη μονάδα. Διάλεξε από τη λίστα.');
@@ -33,12 +41,14 @@ export function moduleSpec(id) {
 }
 export function defaultModuleSettings(id) {
   const spec = moduleSpec(id);
+  if (isNoise(id)) return { id, ...NOISE_SOURCE_DEFAULTS };
   if (isVCA(id)) return { id, gain: 1, envelope: null };
   if (isEnvelope(id)) { const { delay, attack, on, decay } = ENVELOPE_DEFAULTS;return { id, delay, attack, on, decay }; }
   return isFilter(id) ? { id, cutoff: spec.type === 'lowpass' ? 5000 : 200, resonance: 0, enabled: true, envelope: null, envelopePeak: spec.type === 'lowpass' ? 20000 : 2000 } : defaultSettings(id);
 }
 export function normalizeModuleSettings(value) {
   const spec = moduleSpec(value.id);
+  if (isNoise(value.id)) return { id: spec.id, ...normalizeNoiseSource(value) };
   if (isVCA(value.id)) return { id: value.id, gain: Number.isFinite(value.gain) ? Math.min(1, Math.max(0, value.gain)) : 1,
     envelope: ENVELOPES.some(item => item.id === value.envelope) ? value.envelope : null };
   if (isEnvelope(value.id)) { const { delay, attack, on, decay } = normalizeEnvelope(value);return { id: value.id, delay, attack, on, decay }; }
@@ -52,17 +62,21 @@ export function normalizeModuleSettings(value) {
     envelopePeak: bounded(value.envelopePeak, Math.max(cutoff, defaults.envelopePeak), cutoff, spec.max) };
 }
 
-// Each oscillator generates a new signal. Intervening filters process that signal
-// before it reaches either the next oscillator's pitch input or the audio output.
+// Each oscillator starts a new route. Noise can start an audio-only chain
+// or be summed into the final route at its position in that chain.
 export function chainRoutes(ids) {
   const routes = [];
   for (const id of ids) {
-    if (!isOscillator(id)) {
-      if (routes.length && !isEnvelope(id)) { routes.at(-1).processors.push(id);if (isFilter(id)) routes.at(-1).filters.push(id); }
+    if (isOscillator(id) || (isNoise(id) && !routes.length)) {
+      if (routes.length) routes.at(-1).target = id;
+      routes.push({ source: id, filters: [], processors: [], target: null });
       continue;
     }
-    if (routes.length) routes.at(-1).target = id;
-    routes.push({ source: id, filters: [], processors: [], target: null });
+    const route = routes.at(-1);
+    if (route && !isEnvelope(id)) {
+      route.processors.push(id);
+      if (isFilter(id)) route.filters.push(id);
+    }
   }
   return routes;
 }
@@ -91,11 +105,14 @@ export function normalizeSettings(value) {
 }
 
 export function validateChain(chain) {
-  if (!Array.isArray(chain) || chain.length < 1 || chain.length > 28) throw new RangeError('Η αλυσίδα χρειάζεται 1 έως 28 μονάδες ήχου.');
+  if (!Array.isArray(chain) || chain.length < 1 || chain.length > CHAIN_MODULES.length) {
+    throw new RangeError(`Η αλυσίδα χρειάζεται 1 έως ${CHAIN_MODULES.length} μονάδες ήχου.`);
+  }
   const normalized = chain.map(normalizeModuleSettings);
   if (new Set(normalized.map(item => item.id)).size !== normalized.length) throw new RangeError('Κάθε μονάδα μπορεί να χρησιμοποιηθεί μία φορά.');
   if (normalized.some(item => isEnvelope(item.id))) throw new RangeError('Τα envelopes είναι ξεχωριστές πηγές ελέγχου των VCA και φίλτρων.');
-  if (!isOscillator(normalized[0].id)) throw new RangeError('Βάλε έναν oscillator στην αρχή: φίλτρα και VCA επεξεργάζονται σήμα.');
+  if (!isAudioSource(normalized[0].id)) throw new RangeError('Βάλε έναν oscillator ή μια πηγή θορύβου στην αρχή.');
+  if (noiseInControlPath(normalized.map(item => item.id))) throw new RangeError('Τοποθέτησε τις πηγές θορύβου μετά τον τελευταίο oscillator.');
   return normalized;
 }
 

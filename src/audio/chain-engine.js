@@ -1,6 +1,7 @@
 import { IdealVCO } from './vco.js';
-import { oscillatorSpec, validateChain, normalizeModuleSettings, isFilter, isVCA, isEnvelope, chainRoutes } from './catalog.js';
+import { oscillatorSpec, validateChain, normalizeModuleSettings, isFilter, isVCA, isEnvelope, isNoise, chainRoutes } from './catalog.js';
 import { IdealFilter } from './filter.js';
+import { IdealNoise } from './noise.js';
 import { IdealVCA, TrapezoidEnvelope } from './dynamics.js';
 
 export const MASTER_GAIN = 0.18;
@@ -15,6 +16,8 @@ export class ChainEngine {
     this.createContext = createContext;
     this.context = null;
     this.voices = new Map();
+    this.noises = new Map();
+    this.mixNodes = [];
     this.filters = new Map();
     this.vcas = new Map();this.envelopes = new Map();
     this.links = [];
@@ -54,17 +57,37 @@ export class ChainEngine {
       for (const item of settings) {
         if (isFilter(item.id)) this.filters.set(item.id, new IdealFilter(this.context, item, this.envelopes.get(item.envelope)));
         else if (isVCA(item.id)) this.vcas.set(item.id, new IdealVCA(this.context, item, this.envelopes.get(item.envelope)));
+        else if (isNoise(item.id)) this.noises.set(item.id, new IdealNoise(this.context, item));
         else this.voices.set(item.id, new IdealVCO(this.context, item, oscillatorSpec(item.id)));
       }
       const routes = chainRoutes(settings.map(item => item.id));
       this.outputId = routes.at(-1).source;
       for (const route of routes) {
         const source = settings.find(item => item.id === route.source);
-        let output = this.voices.get(source.id).output;
+        let output = (this.voices.get(source.id) ?? this.noises.get(source.id)).output;
         for (const id of route.processors) {
+          if (isNoise(id)) {
+            const sum = this.context.createGain();
+            this.mixNodes.push(sum);
+            output.connect(sum);
+            this.noises.get(id).output.connect(sum);
+            output = sum;
+            continue;
+          }
           const processor = this.filters.get(id) ?? this.vcas.get(id);output.connect(processor.input);output = processor.output;
         }
-        if (route.target === null) { output.connect(this.analyser);continue; }
+        if (route.target === null) {
+          const sources = 1 + route.processors.filter(isNoise).length;
+          if (sources > 1) {
+            const trim = this.context.createGain();
+            this.mixNodes.push(trim);
+            trim.gain.setValueAtTime(1 / sources, this.context.currentTime);
+            output.connect(trim);
+            output = trim;
+          }
+          output.connect(this.analyser);
+          continue;
+        }
         const limiter = this.context.createWaveShaper();
         // Keep normalized control in ±1, including digital square/saw edge overshoot.
         limiter.curve = new Float32Array([-1, 0, 1]);
@@ -93,6 +116,7 @@ export class ChainEngine {
     const vca = this.vcas.get(setting.id), filter = this.filters.get(setting.id);
     if ((vca ?? filter) && (vca ?? filter).settings.envelope !== setting.envelope) { this.stop();return; }
     this.voices.get(setting.id)?.setParameters(setting);
+    this.noises.get(setting.id)?.setParameters(setting);
     this.filters.get(setting.id)?.setParameters(setting);
     vca?.setParameters(setting);this.envelopes.get(setting.id)?.setParameters(setting);
     const index = this.chain.findIndex(item => item.id === setting.id);
@@ -140,21 +164,26 @@ export class ChainEngine {
     if (gain.cancelAndHoldAtTime) gain.cancelAndHoldAtTime(now);
     else { const value = gain.value;gain.cancelScheduledValues(now);gain.setValueAtTime(value, now); }
     gain.linearRampToValueAtTime(0, now + FADE);
-    const voices = this.voices, links = this.links, filters = this.filters, vcas = this.vcas, envelopes = this.envelopes;
-    this.voices = new Map();this.links = [];this.filters = new Map();this.vcas = new Map();this.envelopes = new Map();
+    const sources = [...this.voices, ...this.noises];
+    const links = this.links, filters = this.filters, vcas = this.vcas, envelopes = this.envelopes, mixNodes = this.mixNodes;
+    this.voices = new Map();this.noises = new Map();this.mixNodes = [];this.links = [];this.filters = new Map();this.vcas = new Map();this.envelopes = new Map();
     for (const envelope of envelopes.values()) envelope.stop(now + FADE + 0.005);
-    let remaining = voices.size;
-    const disposeFilters = () => { for (const module of [...filters.values(), ...vcas.values(), ...envelopes.values()]) module.dispose(); };
-    if (!remaining) disposeFilters();
-    for (const [id, voice] of voices) {
-      voice.oscillator.onended = () => {
+    let remaining = sources.length;
+    const disposeGraph = () => {
+      for (const module of [...filters.values(), ...vcas.values(), ...envelopes.values()]) module.dispose();
+      for (const node of mixNodes) node.disconnect();
+    };
+    if (!remaining) disposeGraph();
+    for (const [id, voice] of sources) {
+      const source = voice.oscillator ?? voice.source;
+      source.onended = () => {
         voice.dispose();
-        if (--remaining === 0) disposeFilters();
+        if (--remaining === 0) disposeGraph();
         for (const link of links.filter(item => item.source === id)) {
           link.limiter.disconnect();link.analyser.disconnect();link.gain.disconnect();
         }
       };
-      voice.oscillator.stop(now + FADE + 0.005);
+      source.stop(now + FADE + 0.005);
     }
   }
 

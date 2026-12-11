@@ -21,13 +21,18 @@
     <section class="intro" aria-labelledby="page-title">
       <p class="eyebrow">ΕΝΑ ΟΡΓΑΝΟ. ΚΟΜΜΑΤΙ ΚΟΜΜΑΤΙ.</p>
       <h1 id="page-title">Φτιάξε το σήμα.<br>Δώσε του <em>σχήμα.</em></h1>
-      <p class="lede">12 oscillators, 8 φίλτρα, 8 VCA και 3 envelopes. Φτιάξε τη διαδρομή του σήματος και έλεγξε τη στάθμη ή το cutoff στον χρόνο. Τα πρώτα μαθήματα παραμένουν στα <a href="./examples.html">Παραδείγματα</a>.</p>
+      <p class="lede">12 oscillators, 2 πηγές θορύβου, 8 φίλτρα, 8 VCA και 3 envelopes. Φτιάξε τη διαδρομή του σήματος και έλεγξε τη στάθμη ή το cutoff στον χρόνο. Τα πρώτα μαθήματα παραμένουν στα <a href="./examples.html">Παραδείγματα</a>.</p>
     </section>
     <details class="bank-catalog" open id="oscillator-bank">
       <summary><span>Οι 12 διαθέσιμοι oscillators</span><small>9 audio · 3 χαμηλής συχνότητας</small></summary>
       <p class="catalog-intro">Κάθε ομάδα έχει το δικό της εύρος και τις δικές της κυματομορφές. Ένας νέος oscillator μπαίνει πριν από την τελευταία πηγή ήχου. Με τα Πριν / Μετά αλλάζεις τη θέση του.</p>
       <div id="catalog" class="catalog-grid"></div>
       <p class="catalog-footnote">Ονομαστικά εύρη χειροκίνητης ρύθμισης, σύμφωνα με το <a href="https://whitefiles.org/rwz/zxe/1977_synthi_100_sheet.pdf#page=2" target="_blank" rel="noopener noreferrer">φυλλάδιο EMS του 1977</a>. Μία ιδανική έξοδος ανά μονάδα· οι συνεχείς παραλλαγές Shape και το sync δεν εξομοιώνονται ακόμη.</p>
+    </details>
+    <details class="bank-catalog filter-catalog" open id="noise-bank">
+      <summary>Οι 2 γεννήτριες θορύβου</summary>
+      <p class="catalog-intro">Πρόσθεσε Noise 1 ή Noise 2. Κάθε πηγή έχει δικό της Colour και Level. Μπορείς να τις ακούσεις χωριστά ή μαζί. Όταν υπάρχει oscillator, ο θόρυβος προστίθεται μετά τον τελευταίο oscillator στη διαδρομή ήχου. Τα φίλτρα και VCA που ακολουθούν επεξεργάζονται το σήμα που φτάνει στην είσοδό τους.</p>
+      <div id="noise-catalog" class="catalog-grid"></div>
     </details>
     <details class="bank-catalog filter-catalog" open id="filter-bank">
       <summary><span>Τα 8 διαθέσιμα φίλτρα</span><small>4 low-pass · 4 high-pass</small></summary>
@@ -43,12 +48,12 @@
       <p class="catalog-footnote">8 ελεγχόμενοι ενισχυτές εξόδου και 3 envelope shapers, σύμφωνα με την τυπική διάταξη EMS. Εδώ προσομοιώνουμε ιδανικό gain 0–1 και έναν γραμμικό κύκλο Delay → Attack → On → Decay. Τα envelopes έχουν μία κανονικοποιημένη έξοδο CV. Δεν εξομοιώνονται το αναλογικό κύκλωμα, οι διπλές έξοδοι και όλοι οι τρόποι trigger των envelope shapers, ούτε το panning και τα πρόσθετα χειριστήρια των καναλιών εξόδου.</p>
     </details>
     <section id="patch" class="patch-builder" aria-labelledby="patch-title">
-      <div class="section-heading"><p class="eyebrow">Η ΣΥΝΔΕΣΜΟΛΟΓΙΑ ΣΟΥ</p><div class="patch-heading"><h2 id="patch-title">Η αλυσίδα σου</h2><span id="chain-count">1 / 28 · CV 0 / 3</span></div><p>Φίλτρα και VCA μετά τον τελευταίο oscillator αλλάζουν τον ήχο. Ανάμεσα σε oscillators επεξεργάζονται το CV του επόμενου. Τα envelopes συνδέονται ξεχωριστά στο gain των VCA ή στο cutoff των φίλτρων.</p></div>
+      <div class="section-heading"><p class="eyebrow">Η ΣΥΝΔΕΣΜΟΛΟΓΙΑ ΣΟΥ</p><div class="patch-heading"><h2 id="patch-title">Η αλυσίδα σου</h2><span id="chain-count">1 / 30 · CV 0 / 3</span></div><p>Φίλτρα και VCA στη διαδρομή ήχου αλλάζουν την έξοδο. Ανάμεσα σε oscillators επεξεργάζονται το CV του επόμενου. Τα envelopes συνδέονται ξεχωριστά στο gain των VCA ή στο cutoff των φίλτρων.</p></div>
       <div class="preset-row"><span>Ξεκίνα από ένα παράδειγμα:</span><button type="button" class="experiment" data-preset="single">Ένας oscillator</button><button type="button" class="experiment" data-preset="pair">LFO και ήχος</button><button type="button" class="experiment" data-preset="triple">Τρεις σε αλυσίδα</button><button type="button" class="experiment" data-preset="lowpass">Saw → LP</button><button type="button" class="experiment" data-preset="highpass">Saw → HP</button><button type="button" class="experiment" data-preset="envelope">Osc → VCA + envelope</button><button type="button" class="experiment" data-preset="cutoff-envelope">Osc → LP + envelope</button></div>
       <ol id="chain" class="chain-list" aria-label="Μονάδες με σειρά από την πηγή προς την έξοδο"></ol>
       <div id="envelope-rack" class="envelope-rack" hidden><h3>Πηγές ελέγχου · envelopes</h3><p class="hint">Κάθε envelope στέλνει CV στο gain των VCA και στο cutoff των φίλτρων που το έχουν επιλεγμένο. Μπορεί να ελέγχει πολλές μονάδες μαζί.</p><ul id="envelope-list" class="chain-list" aria-label="Envelopes και συνδέσεις ελέγχου"></ul></div>
-      <p id="empty-chain" class="empty-chain" hidden>Η αλυσίδα είναι κενή. Πρόσθεσε έναν oscillator από τη λίστα.</p>
-      <p id="chain-warning" class="low-output-note" role="status" hidden>Χρειάζεται oscillator στην αρχή. Φίλτρα και VCA επεξεργάζονται σήμα. Μετακίνησε ή πρόσθεσε έναν oscillator στην αρχή.</p>
+      <p id="empty-chain" class="empty-chain" hidden>Η αλυσίδα είναι κενή. Πρόσθεσε έναν oscillator ή μια πηγή θορύβου.</p>
+      <p id="chain-warning" class="low-output-note" role="status" hidden>Η αλυσίδα χρειάζεται oscillator ή πηγή θορύβου στην αρχή.</p>
       <div class="patch-transport"><div class="transport"><button id="start" class="primary" type="button"><span aria-hidden="true">▶</span> Έναρξη ήχου</button><button id="stop" class="secondary" type="button" disabled><span aria-hidden="true">■</span> Διακοπή</button></div><button id="clear-chain" class="text-button" type="button">Άδειασμα αλυσίδας</button></div>
       <button id="trigger-envelopes" type="button" class="experiment bank-trigger" hidden disabled>Παίξε envelopes</button>
       <p id="audio-status" class="audio-status" role="status">Ο ήχος είναι κλειστός.</p><p id="patch-status" class="hint" role="status">Οι αλλαγές στη σειρά σταματούν τον ήχο. Οι ρυθμίσεις αλλάζουν και κατά την αναπαραγωγή.</p><p class="volume-note">Ξεκίνα με χαμηλή ένταση στα ηχεία ή τα ακουστικά σου. Escape για διακοπή.</p>
@@ -64,6 +69,19 @@
           <div class="parameter"><div class="parameter-heading"><label for="amplitude"><span id="amplitude-label">Πλάτος ήχου</span><span>Amplitude</span></label><output id="amplitude-value" for="amplitude">25%</output></div><input id="amplitude" type="range" min="0" max="100" value="25"><div class="range-labels"><span>0%</span><span>100%</span></div><p class="hint" id="amplitude-help"></p></div>
           <div id="connection-controls" class="connection-controls" hidden><label class="connection-toggle"><input id="link-enabled" type="checkbox" checked><span>Ενεργός έλεγχος του επόμενου</span></label><div class="parameter"><div class="parameter-heading"><label for="depth">Βάθος ελέγχου <span>Depth · ημιτόνια</span></label><output id="depth-value" for="depth">±2</output></div><input id="depth" type="range" min="0" max="12" step="0.1" value="2"><div class="range-labels"><span>0 · χωρίς επίδραση</span><span>±12</span></div><p class="hint" id="depth-help"></p></div></div>
           <div class="selected-live"><span>Συχνότητα επιλεγμένης μονάδας</span><strong id="selected-current">440 Hz</strong></div>
+        </div>
+        <div id="noise-content" hidden>
+          <div class="parameter">
+            <div class="parameter-heading"><label for="bank-noise-colour">Χρώμα <span>Colour</span></label><output id="bank-noise-colour-value" for="bank-noise-colour">White</output></div>
+            <input id="bank-noise-colour" type="range" min="-100" max="100" value="0">
+            <div class="range-labels"><span>Dark</span><span>White</span><span>Light</span></div>
+            <p class="hint">Dark δίνει έμφαση στις χαμηλές συχνότητες. Light δίνει έμφαση στις υψηλές.</p>
+          </div>
+          <div class="parameter">
+            <div class="parameter-heading"><label for="bank-noise-level">Στάθμη <span>Level</span></label><output id="bank-noise-level-value" for="bank-noise-level">25%</output></div>
+            <input id="bank-noise-level" type="range" min="0" max="100" value="25">
+            <div class="range-labels"><span>0%</span><span>100%</span></div>
+          </div>
         </div>
         <div id="filter-content" hidden>
           <p id="filter-description" class="selected-description"></p>

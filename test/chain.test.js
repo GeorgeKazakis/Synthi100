@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { OSCILLATORS, FILTERS, VCAS, ENVELOPES, CHAIN_MODULES, MODULES, defaultSettings, normalizeSettings, validateChain, frequencyAtCV, defaultModuleSettings, normalizeModuleSettings } from '../src/audio/catalog.js';
+import { OSCILLATORS, FILTERS, VCAS, ENVELOPES, NOISE_SOURCES, CHAIN_MODULES, MODULES, defaultSettings, normalizeSettings, validateChain, frequencyAtCV, defaultModuleSettings, normalizeModuleSettings } from '../src/audio/catalog.js';
 import { ChainEngine, MASTER_GAIN } from '../src/audio/chain-engine.js';
 import { resonanceGain } from '../src/audio/filter.js';
 
@@ -28,6 +28,11 @@ class Context {
   createWaveShaper() { return new Node(); }
   createBiquadFilter() { return new Node(); }
   createConstantSource() { return new Node(); }
+  createBufferSource() { return new Node(); }
+  createBuffer(channels, length) {
+    const data = new Float32Array(length);
+    return { getChannelData: () => data };
+  }
   async resume() { this.state = 'running'; }
 }
 
@@ -133,7 +138,7 @@ test('eight fixed filter types have independent bounded settings and require an 
   assert.equal(FILTERS.length, 8);
   assert.equal(FILTERS.filter(item => item.type === 'lowpass').length, 4);
   assert.equal(FILTERS.filter(item => item.type === 'highpass').length, 4);
-  assert.equal(new Set(MODULES.map(item => item.id)).size, 31);
+  assert.equal(new Set(MODULES.map(item => item.id)).size, 33);
   assert.deepEqual(normalizeModuleSettings({ id: 'hp4', cutoff: Infinity, resonance: -1 }), { id: 'hp4', cutoff: 200, resonance: 0, enabled: true, envelope: null, envelopePeak: 2000 });
   assert.equal(normalizeModuleSettings({ id: 'lp1', cutoff: 0, resonance: 200 }).cutoff, 5);
   assert.equal(normalizeModuleSettings({ id: 'lp1', cutoff: 1e6, resonance: 200 }).resonance, 100);
@@ -177,8 +182,8 @@ test('all twenty unique modules can coexist without creating extra CV links for 
   assert.equal(engine.readModulation().frequency, 5);engine.stop();
 });
 
-test('eight VCA and three envelopes use separate signal and control connections across all 31 modules', async () => {
-  assert.equal(VCAS.length, 8);assert.equal(ENVELOPES.length, 3);assert.equal(CHAIN_MODULES.length, 28);
+test('eight VCA and three envelopes use separate signal and control connections across all 33 modules', async () => {
+  assert.equal(VCAS.length, 8);assert.equal(ENVELOPES.length, 3);assert.equal(CHAIN_MODULES.length, 30);
   assert.throws(() => validateChain([defaultModuleSettings('env1')]), /ξεχωριστές/);
   assert.throws(() => validateChain([defaultModuleSettings('vca1')]), /oscillator/);
   const context = new Context(), engine = new ChainEngine(() => context);
@@ -187,19 +192,73 @@ test('eight VCA and three envelopes use separate signal and control connections 
   assert.equal(engine.voices.size, 12);assert.equal(engine.filters.size, 8);assert.equal(engine.vcas.size, 8);assert.equal(engine.envelopes.size, 3);
   assert.equal(engine.links.length, 11);
   assert.deepEqual(engine.filters.get('hp4').output.connections, [engine.vcas.get('vca1').input]);
-  assert.deepEqual(engine.vcas.get('vca8').output.connections, [engine.analyser]);
+  assert.deepEqual(engine.vcas.get('vca8').output.connections, [engine.mixNodes.at(-1)]);
+  assert.deepEqual(engine.mixNodes.at(-1).connections, [engine.analyser]);
   for (const [id, vca] of engine.vcas) {
     assert.equal(vca.output.gain.value, 0);
     assert.deepEqual(vca.control.connections, [vca.inputs.gain]);
     assert.ok(engine.envelopes.get(vca.settings.envelope).output.connections.includes(vca.control));
   }
   const sources = [...engine.envelopes.values()], processors = [...engine.vcas.values()], voices = [...engine.voices.values()];
+  const noises = [...engine.noises.values()], mixNodes = engine.mixNodes;
   assert.ok(sources.every(source => source.note));
   engine.stop();assert.equal(engine.envelopes.size, 0);assert.equal(engine.vcas.size, 0);
   for (const source of sources) assert.ok(Math.abs(source.source.stopTimes[0] - 1.03) < 1e-8);
   for (const voice of voices) voice.oscillator.onended();
+  for (const noise of noises) noise.source.onended();
+  for (const node of mixNodes) assert.deepEqual(node.connections, []);
   for (const source of sources) { assert.deepEqual(source.output.connections, []);assert.deepEqual(source.source.connections, []); }
   for (const vca of processors) { assert.deepEqual(vca.output.connections, []);assert.deepEqual(vca.control.connections, []); }
+});
+
+test('either noise can start the audio path; together they have independent live controls', async () => {
+  assert.deepEqual(NOISE_SOURCES.map(spec => spec.id), ['noise1', 'noise2']);
+  const engine = new ChainEngine(() => new Context());
+  for (const id of ['noise1', 'noise2']) {
+    await engine.start([defaultModuleSettings(id)]);
+    const noise = engine.noises.get(id);
+    assert.deepEqual(noise.output.connections, [engine.analyser]);
+    assert.equal(engine.readModulation(), null);
+    engine.stop();
+    assert.equal(noise.source.stopTimes.length, 1);
+    noise.source.onended();
+    assert.deepEqual(noise.output.connections, []);
+  }
+  await engine.start(['noise1', 'noise2', 'lp1', 'vca1'].map(defaultModuleSettings));
+  const first = engine.noises.get('noise1'), second = engine.noises.get('noise2');
+  const [sum, trim] = engine.mixNodes;
+  assert.notEqual(first.source.buffer, second.source.buffer);
+  assert.deepEqual(first.output.connections, [sum]);
+  assert.deepEqual(second.output.connections, [sum]);
+  assert.deepEqual(sum.connections, [engine.filters.get('lp1').input]);
+  assert.deepEqual(engine.filters.get('lp1').output.connections, [engine.vcas.get('vca1').input]);
+  assert.equal(trim.gain.value, 0.5);
+  engine.update({ id: 'noise1', colour: -1, level: 0.7 });
+  engine.update({ id: 'noise2', colour: 1, level: 0.1 });
+  assert.equal(first.dark.gain.value, 1);
+  assert.equal(second.bright.gain.value, 1);
+  assert.equal(first.output.gain.value, 0.7);
+  assert.equal(second.output.gain.value, 0.1);
+  assert.equal(engine.playing, true);
+  engine.stop();
+  first.source.onended();
+  second.source.onended();
+  assert.deepEqual(sum.connections, []);
+  assert.deepEqual(trim.connections, []);
+});
+
+test('noise can join after processors without changing oscillator CV routes', async () => {
+  const engine = new ChainEngine(() => new Context());
+  assert.throws(() => validateChain([10, 'noise1', 1].map(defaultModuleSettings)), /τελευταίο oscillator/);
+  await engine.start([10, 1, 'lp1', 'noise1', 'vca1'].map(defaultModuleSettings));
+  assert.equal(engine.links.length, 1);
+  assert.equal(engine.links[0].source, 10);
+  assert.equal(engine.links[0].target, 1);
+  const [sum] = engine.mixNodes;
+  assert.deepEqual(engine.filters.get('lp1').output.connections, [sum]);
+  assert.deepEqual(engine.noises.get('noise1').output.connections, [sum]);
+  assert.deepEqual(sum.connections, [engine.vcas.get('vca1').input]);
+  engine.stop();
 });
 
 test('envelopes stay independent, share across VCA, and new timings take effect on the next trigger', async () => {
