@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { CutoffEnvelopeEngine, CUTOFF_ENV_SOURCE, CUTOFF_ENV_DEFAULTS, normalizeCutoffEnvelope, cutoffAtCV } from '../src/audio/cutoff-envelope-example.js';
+import { MASTER_GAIN } from '../src/audio/master-output.js';
 
 class Param {
   constructor(value = 0) { this.value = value; }
@@ -23,6 +24,7 @@ class Context {
   createOscillator() { const node = new Node();this.oscillators.push(node);return node; }
   createConstantSource() { return new Node(); }
   createGain() { return new Node(); }
+  createWaveShaper() { return new Node(); }
   createAnalyser() { return new Node(); }
   createBiquadFilter() { return new Node(); }
   async resume() { this.state = 'running'; }
@@ -47,7 +49,7 @@ test('envelope CV drives only filter detune while oscillator frequency and ampli
   assert.deepEqual(filter.output.connections, [after]);assert.deepEqual(after.connections, [engine.master]);
   assert.deepEqual(envelope.output.connections, [depth]);assert.deepEqual(depth.connections, [filter.inputs.detune]);
   assert.equal(filter.filter.type, 'lowpass');assert.equal(filter.inputs.cutoff.value, 500);
-  assert.ok(Math.abs(depth.gain.value - 1200 * Math.log2(10)) < 1e-8);assert.equal(engine.master.gain.value, 0.18);
+  assert.ok(Math.abs(depth.gain.value - 1200 * Math.log2(10)) < 1e-8);assert.equal(engine.master.gain.value, MASTER_GAIN);
   envelope.output.sample = 0.5;assert.ok(Math.abs(engine.readControl().cutoff - Math.sqrt(500 * 5000)) < 1e-3);
   const first = engine.note;engine.context.currentTime = 1.1;engine.trigger();assert.notEqual(engine.note, first);
   assert.equal(voice.oscillator.frequency.value, 440);assert.equal(voice.level.gain.value, 0.25);engine.stop();

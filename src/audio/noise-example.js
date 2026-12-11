@@ -3,6 +3,7 @@ import { IdealFilter } from './filter.js';
 import { IdealVCA, TrapezoidEnvelope } from './dynamics.js';
 import { normalizeEnvelope } from './envelope-example.js';
 import { clamp } from './vco.js';
+import { createMasterOutput, MASTER_GAIN } from './master-output.js';
 
 export const NOISE_DEFAULTS = Object.freeze({ ...NOISE_SOURCE_DEFAULTS, type: 'lowpass', cutoff: 1200, resonance: 0, filterEnabled: true,
   envelopeEnabled: true, delay: 0, attack: 1.2, on: 0.8, decay: 2 });
@@ -37,8 +38,8 @@ export class NoiseExampleEngine {
     this.settings = normalizeNoise(value);
     const generation = ++this.generation;this.playing = false;this.mute();
     if (!this.context || this.context.state === 'closed') {
-      this.context = this.createContext();this.master = this.context.createGain();
-      this.master.gain.setValueAtTime(0, this.context.currentTime);this.master.connect(this.context.destination);
+      this.context = this.createContext();
+      this.master = createMasterOutput(this.context);
       this.context.onstatechange = () => { if (this.context.state !== 'running') this.stop(); };
     }
     await this.context.resume();
@@ -59,7 +60,7 @@ export class NoiseExampleEngine {
       noise.output.connect(raw);raw.connect(filter.input);filter.output.connect(filtered);
       filtered.connect(vca.input);vca.output.connect(after);after.connect(this.master);
       const now = this.context.currentTime;
-      this.master.gain.cancelScheduledValues(now);this.master.gain.setValueAtTime(0, now);this.master.gain.linearRampToValueAtTime(0.18, now + 0.025);
+      this.master.gain.cancelScheduledValues(now);this.master.gain.setValueAtTime(0, now);this.master.gain.linearRampToValueAtTime(MASTER_GAIN, now + 0.025);
       this.playing = true;this.trigger();this.onStateChange(true);return true;
     } catch (error) { this.stop();throw error; }
   }

@@ -1,12 +1,13 @@
 import { IdealVCO, clamp } from './vco.js';
 import { resonanceToQ } from './filter.js';
+import { createMasterOutput, MASTER_GAIN } from './master-output.js';
 export { resonanceToQ } from './filter.js';
 
 export const FILTER_DEFAULTS = Object.freeze({ cutoff: 5000, resonance: 0, enabled: true });
 export const FILTER_SOURCE = Object.freeze({ frequency: 440, amplitude: 0.25, waveform: 'sawtooth' });
 export const MIN_CUTOFF = 50;
 export const MAX_CUTOFF = 12000;
-export const FILTER_MASTER_GAIN = 0.18;
+export { MASTER_GAIN as FILTER_MASTER_GAIN };
 
 export function normalizeFilter(value) {
   return {
@@ -35,8 +36,8 @@ export class FilterExampleEngine {
     if (!this.context || this.context.state === 'closed') {
       this.context = this.createContext();
       this.after = this.context.createAnalyser();this.after.fftSize = 4096;
-      this.master = this.context.createGain();this.master.gain.setValueAtTime(0, this.context.currentTime);
-      this.after.connect(this.master);this.master.connect(this.context.destination);
+      this.master = createMasterOutput(this.context);
+      this.after.connect(this.master);
       this.context.onstatechange = () => { if (this.context.state !== 'running') this.stop(); };
     }
     await this.context.resume();
@@ -53,7 +54,7 @@ export class FilterExampleEngine {
     this.update(this.settings, true);
     const now = this.context.currentTime;
     this.master.gain.cancelScheduledValues(now);this.master.gain.setValueAtTime(0, now);
-    this.master.gain.linearRampToValueAtTime(FILTER_MASTER_GAIN, now + 0.025);
+    this.master.gain.linearRampToValueAtTime(MASTER_GAIN, now + 0.025);
     this.playing = true;this.onStateChange(true);return true;
   }
 

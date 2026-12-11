@@ -4,9 +4,10 @@ import { IdealFilter } from './filter.js';
 import { IdealNoise } from './noise.js';
 import { IdealRingModulator } from './ring-modulator.js';
 import { OUTPUT, signalSources, validatePins } from './patch.js';
+import { createMasterOutput, MASTER_GAIN } from './master-output.js';
 import { IdealVCA, TrapezoidEnvelope } from './dynamics.js';
 
-export const MASTER_GAIN = 0.18;
+export { MASTER_GAIN };
 const FADE = 0.025;
 
 export class ChainEngine {
@@ -61,10 +62,8 @@ export class ChainEngine {
       this.context = this.createContext();
       this.analyser = this.context.createAnalyser();
       this.analyser.fftSize = 4096;
-      this.master = this.context.createGain();
-      this.master.gain.setValueAtTime(0, this.context.currentTime);
+      this.master = createMasterOutput(this.context);
       this.analyser.connect(this.master);
-      this.master.connect(this.context.destination);
       this.context.onstatechange = () => { if (this.context.state !== 'running') this.stop(); };
     }
     await this.context.resume();

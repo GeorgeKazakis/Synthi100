@@ -21,6 +21,7 @@ class Context {
   constructor() { this.currentTime = 1;this.state = 'suspended';this.destination = new Node();this.oscillators = []; }
   createOscillator() { const node = new Node();this.oscillators.push(node);return node; }
   createGain() { return new Node(); }
+  createWaveShaper() { return new Node(); }
   createAnalyser() { return new Node(); }
   createBiquadFilter() { return new Node(); }
   async resume() { this.state = 'running'; }

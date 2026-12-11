@@ -1,10 +1,11 @@
 import { LowFrequencyOscillator } from './lfo.js';
+import { createMasterOutput, MASTER_GAIN } from './master-output.js';
 
 export const DEFAULTS = Object.freeze({ frequency: 440, amplitude: 0.25, waveform: 'sine' });
 export const WAVEFORMS = Object.freeze(['sine', 'sawtooth', 'square', 'triangle']);
 export const MIN_FREQUENCY = 20;
 export const MAX_FREQUENCY = 2000;
-export const MASTER_GAIN = 0.18;
+export { MASTER_GAIN };
 const FADE_SECONDS = 0.025;
 
 export function clamp(value, min, max) {
@@ -84,10 +85,8 @@ export class AudioEngine {
       this.context = this.createContext();
       this.analyser = this.context.createAnalyser();
       this.analyser.fftSize = 4096;
-      this.master = this.context.createGain();
-      this.master.gain.setValueAtTime(0, this.context.currentTime);
+      this.master = createMasterOutput(this.context);
       this.analyser.connect(this.master);
-      this.master.connect(this.context.destination);
       this.context.onstatechange = () => {
         if (this.context.state !== 'running') this.stop();
       };

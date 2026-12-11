@@ -1,9 +1,10 @@
 import { IdealVCO, clamp } from './vco.js';
+import { createMasterOutput, MASTER_GAIN } from './master-output.js';
 
 export const ENVELOPE_SOURCE = Object.freeze({ frequency: 440, amplitude: 0.25, waveform: 'sine' });
 export const ENVELOPE_DEFAULTS = Object.freeze({ delay: 0, attack: 0.15, on: 0.5, decay: 0.8, enabled: true, manualGain: 1 });
 export const ENVELOPE_RANGES = Object.freeze({ delay: [0, 2], attack: [0.01, 2], on: [0.05, 2], decay: [0.02, 3] });
-export const ENVELOPE_MASTER_GAIN = 0.18;
+export { MASTER_GAIN as ENVELOPE_MASTER_GAIN };
 
 export function normalizeEnvelope(value = {}) {
   const result = {};
@@ -48,9 +49,8 @@ export class EnvelopeExampleEngine {
     const generation = ++this.generation;
     this.playing = false;this.mute();
     if (!this.context || this.context.state === 'closed') {
-      this.context = this.createContext();this.master = this.context.createGain();
-      this.master.gain.setValueAtTime(0, this.context.currentTime);
-      this.master.connect(this.context.destination);
+      this.context = this.createContext();
+      this.master = createMasterOutput(this.context);
       this.context.onstatechange = () => { if (this.context.state !== 'running') this.stop(); };
     }
     await this.context.resume();
@@ -70,7 +70,7 @@ export class EnvelopeExampleEngine {
       control.connect(cv);cv.connect(vca.gain);control.start();
       const now = this.context.currentTime;
       this.master.gain.cancelScheduledValues(now);this.master.gain.setValueAtTime(0, now);
-      this.master.gain.linearRampToValueAtTime(ENVELOPE_MASTER_GAIN, now + 0.025);
+      this.master.gain.linearRampToValueAtTime(MASTER_GAIN, now + 0.025);
       this.playing = true;this.trigger();this.onStateChange(true);return true;
     } catch (error) { this.stop();throw error; }
   }

@@ -23,6 +23,7 @@ class Context {
   constructor() { this.currentTime = 1; this.state = 'suspended'; this.destination = new Node(); this.oscillators = []; this.sampleRate = 48000; }
   createOscillator() { const node = new Node(); this.oscillators.push(node); return node; }
   createGain() { return new Node(); }
+  createWaveShaper() { return new Node(); }
   createAnalyser() { return new Node(); }
   async resume() { this.state = 'running'; }
 }
@@ -68,9 +69,9 @@ test('no context exists before explicit start; output is attenuated and smoothly
   assert.equal(engine.playing, true);
   assert.deepEqual(engine.voice.output.connections, [engine.analyser]);
   assert.deepEqual(engine.analyser.connections, [engine.master]);
-  assert.deepEqual(engine.master.connections, [context.destination]);
+  assert.deepEqual(engine.master.connections.map(node => node.connections), [[context.destination]]);
   assert.equal(engine.master.gain.value, MASTER_GAIN);
-  assert.equal(MASTER_GAIN, 0.18);
+  assert.equal(MASTER_GAIN, 0.72);
   engine.stop();
   assert.equal(engine.playing, false);
   assert.equal(engine.voice, null);

@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { EnvelopeExampleEngine, ENVELOPE_DEFAULTS, ENVELOPE_SOURCE, normalizeEnvelope, envelopeLevel, envelopeDuration, envelopeStage } from '../src/audio/envelope-example.js';
+import { MASTER_GAIN } from '../src/audio/master-output.js';
 
 class Param {
   constructor(value = 0) { this.value = value;this.events = []; }
@@ -23,6 +24,7 @@ class Context {
   createOscillator() { const node = new Node();this.oscillators.push(node);return node; }
   createConstantSource() { const node = new Node();this.controls.push(node);return node; }
   createGain() { return new Node(); }
+  createWaveShaper() { return new Node(); }
   createAnalyser() { return new Node(); }
   async resume() { this.state = 'running'; }
 }
@@ -47,9 +49,10 @@ test('a fixed oscillator passes through a VCA whose zero intrinsic gain is drive
   const { voice, before, vca, after, control, cv } = engine.graph;
   assert.deepEqual(voice.settings, ENVELOPE_SOURCE);
   assert.deepEqual(voice.output.connections, [before]);assert.deepEqual(before.connections, [vca]);assert.deepEqual(vca.connections, [after]);
-  assert.deepEqual(after.connections, [engine.master]);assert.deepEqual(engine.master.connections, [context.destination]);
+  assert.deepEqual(after.connections, [engine.master]);
+  assert.deepEqual(engine.master.connections.map(node => node.connections), [[context.destination]]);
   assert.equal(vca.gain.value, 0);assert.deepEqual(control.connections, [cv]);assert.deepEqual(cv.connections, [vca.gain]);
-  assert.equal(control.started, true);assert.equal(engine.master.gain.value, 0.18);
+  assert.equal(control.started, true);assert.equal(engine.master.gain.value, MASTER_GAIN);
   cv.sample = 0.5;assert.equal(engine.readControl().level, 0.5);
   const ramps = control.offset.events.filter(e => e[0] === 'ramp');
   assert.deepEqual(ramps, [['ramp', 0, 1], ['ramp', 1, 1.15], ['ramp', 0, 2.45]]);

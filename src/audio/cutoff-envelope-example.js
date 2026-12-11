@@ -2,6 +2,7 @@ import { IdealVCO, clamp } from './vco.js';
 import { IdealFilter } from './filter.js';
 import { TrapezoidEnvelope } from './dynamics.js';
 import { normalizeEnvelope } from './envelope-example.js';
+import { createMasterOutput, MASTER_GAIN } from './master-output.js';
 
 export const CUTOFF_ENV_SOURCE = Object.freeze({ frequency: 440, amplitude: 0.25, waveform: 'sawtooth' });
 export const CUTOFF_ENV_DEFAULTS = Object.freeze({ base: 500, peak: 5000, delay: 0, attack: 0.25, on: 0.4, decay: 1.2, enabled: true });
@@ -34,8 +35,8 @@ export class CutoffEnvelopeEngine {
     const generation = ++this.generation;
     this.playing = false;this.mute();
     if (!this.context || this.context.state === 'closed') {
-      this.context = this.createContext();this.master = this.context.createGain();
-      this.master.gain.setValueAtTime(0, this.context.currentTime);this.master.connect(this.context.destination);
+      this.context = this.createContext();
+      this.master = createMasterOutput(this.context);
       this.context.onstatechange = () => { if (this.context.state !== 'running') this.stop(); };
     }
     await this.context.resume();
@@ -59,7 +60,7 @@ export class CutoffEnvelopeEngine {
       envelope.output.connect(depth);depth.connect(filter.inputs.detune);
       const now = this.context.currentTime;
       this.master.gain.cancelScheduledValues(now);this.master.gain.setValueAtTime(0, now);
-      this.master.gain.linearRampToValueAtTime(0.18, now + 0.025);
+      this.master.gain.linearRampToValueAtTime(MASTER_GAIN, now + 0.025);
       this.playing = true;this.trigger();this.onStateChange(true);return true;
     } catch (error) { this.stop();throw error; }
   }

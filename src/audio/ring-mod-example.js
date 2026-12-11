@@ -1,4 +1,5 @@
-import { IdealVCO, MASTER_GAIN } from './vco.js';
+import { IdealVCO } from './vco.js';
+import { createOutputLimiter, MASTER_GAIN } from './master-output.js';
 import { IdealRingModulator } from './ring-modulator.js';
 
 export const RING_FREQUENCIES = Object.freeze({ a: 440, b: 110 });
@@ -26,6 +27,7 @@ export class RingModExampleEngine {
     const generation = ++this.generation;
     if (!this.context || this.context.state === 'closed') {
       this.context = this.createContext();
+      this.limiter = createOutputLimiter(this.context);
       this.context.onstatechange = () => {
         if (this.context.state !== 'running') this.stop();
       };
@@ -51,7 +53,7 @@ export class RingModExampleEngine {
     inputA.connect(ring.input);
     inputB.connect(ring.inputB);
     ring.output.connect(output);
-    output.connect(master).connect(context.destination);
+    output.connect(master).connect(this.limiter);
     master.gain.setValueAtTime(0, now);
     master.gain.linearRampToValueAtTime(MASTER_GAIN, now + FADE_SECONDS);
 

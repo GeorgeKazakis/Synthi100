@@ -84,7 +84,7 @@ test('all twelve can form eleven CV links with only the final oscillator routed 
   }
   assert.deepEqual(engine.voices.get(1).output.connections, [engine.analyser]);
   assert.deepEqual(engine.analyser.connections, [engine.master]);
-  assert.deepEqual(engine.master.connections, [context.destination]);
+  assert.deepEqual(engine.master.connections.map(node => node.connections), [[context.destination]]);
   assert.equal(engine.master.gain.value, MASTER_GAIN);
   engine.stop();
 });

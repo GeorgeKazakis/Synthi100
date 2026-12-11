@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createWhiteNoiseBuffer, NOISE_BUFFER_SECONDS, IdealNoise, normalizeNoiseSource } from '../src/audio/noise.js';
 import { NoiseExampleEngine, NOISE_DEFAULTS, NOISE_PRESETS, normalizeNoise } from '../src/audio/noise-example.js';
+import { MASTER_GAIN } from '../src/audio/master-output.js';
 
 function seeded(seed = 123) { return () => { seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;return seed / 4294967296; }; }
 class Param {
@@ -23,6 +24,7 @@ class Node {
 class Context {
   constructor() { this.sampleRate = 48000;this.currentTime = 1;this.state = 'suspended';this.destination = new Node();this.sources = []; }
   createGain() { return new Node(); }
+  createWaveShaper() { return new Node(); }
   createAnalyser() { return new Node(); }
   createBiquadFilter() { return new Node(); }
   createConstantSource() { return new Node(); }
@@ -57,7 +59,7 @@ test('noise flows through filter then CV-driven VCA, and retrigger preserves its
   const engine = new NoiseExampleEngine(() => { creations++;return context; }, seeded());
   assert.equal(creations, 0);await engine.start(NOISE_DEFAULTS);
   const { noise, raw, filtered, filter, vca, after, envelope } = engine.graph;
-  assert.equal(noise.source.loop, true);assert.equal(noise.output.gain.value, 0.25);assert.equal(engine.master.gain.value, 0.18);
+  assert.equal(noise.source.loop, true);assert.equal(noise.output.gain.value, 0.25);assert.equal(engine.master.gain.value, MASTER_GAIN);
   assert.deepEqual(noise.output.connections, [raw]);assert.deepEqual(raw.connections, [filter.input]);assert.deepEqual(filter.output.connections, [filtered]);
   assert.deepEqual(filtered.connections, [vca.input]);assert.deepEqual(vca.output.connections, [after]);assert.deepEqual(after.connections, [engine.master]);
   assert.deepEqual(envelope.output.connections, [vca.control]);assert.deepEqual(vca.control.connections, [vca.inputs.gain]);assert.equal(vca.inputs.gain.value, 0);
