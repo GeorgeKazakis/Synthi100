@@ -6,7 +6,7 @@ import { FilterExampleEngine } from '../src/audio/filter-example.js';
 import { EnvelopeExampleEngine, ENVELOPE_DEFAULTS, envelopeLevel } from '../src/audio/envelope-example.js';
 import { CutoffEnvelopeEngine, CUTOFF_ENV_DEFAULTS } from '../src/audio/cutoff-envelope-example.js';
 import { NoiseExampleEngine, NOISE_DEFAULTS } from '../src/audio/noise-example.js';
-import { createMasterOutput, MASTER_GAIN } from '../src/audio/master-output.js';
+import { createMasterOutput, MASTER_GAIN, setOutputVolume } from '../src/audio/master-output.js';
 import { RingModExampleEngine } from '../src/audio/ring-mod-example.js';
 import { OUTPUT } from '../src/audio/patch.js';
 const results = document.querySelector('#results');
@@ -54,22 +54,39 @@ await check('a single sine oscillator connected to the matrix output plays at th
   const samples = await render([defaultSettings(1)], 1, [], pins);
   assert(Math.abs(pitch(samples, 0.2, 0.5) - 440) <= 3, 'Pitch is not 440 Hz');
   let peak = 0;for (const value of samples) peak = Math.max(peak, Math.abs(value));
-  assert(peak > 0.179 && peak < 0.181, `Unexpected peak: ${peak}`);
+  assert(peak > 0.449 && peak < 0.451, `Unexpected peak: ${peak}`);
 });
 await check('master output passes normal levels linearly and limits overloads in both directions', async () => {
   const { offline, context } = makeOffline(0.1);
   const master = createMasterOutput(context);
   master.gain.setValueAtTime(MASTER_GAIN, 0);
   const source = context.createConstantSource();
-  source.offset.setValueAtTime(1, 0);
+  source.offset.setValueAtTime(0.4, 0);
   source.offset.setValueAtTime(2, 0.03);
   source.offset.setValueAtTime(-2, 0.06);
   source.connect(master);
   source.start();
   const samples = (await offline.startRendering()).getChannelData(0);
   assert(Math.abs(samples[960] - 0.72) < 1e-6, 'The limiter changed a normal signal');
-  assert(Math.abs(samples[2400] - 0.875) < 1e-6, 'The limiter missed a positive overload');
-  assert(Math.abs(samples[3840] + 0.875) < 1e-6, 'The limiter missed a negative overload');
+  assert(Math.abs(samples[2400] - 0.96875) < 1e-6, 'The limiter missed a positive overload');
+  assert(Math.abs(samples[3840] + 0.96875) < 1e-6, 'The limiter missed a negative overload');
+});
+await check('master volume boosts a quiet running patch and mutes it without restarting playback', async () => {
+  const { offline, context } = makeOffline(1);
+  const engine = new ChainEngine(() => context);
+  await engine.start([{ ...defaultSettings(1), amplitude: 0.1 }]);
+  const boost = offline.suspend(0.25).then(() => { setOutputVolume(400);return offline.resume(); });
+  const mute = offline.suspend(0.65).then(() => { setOutputVolume(0);return offline.resume(); });
+  try {
+    const rendering = offline.startRendering();
+    const [buffer] = await Promise.all([rendering, boost, mute]);
+    const samples = buffer.getChannelData(0);
+    assert(Math.abs(amplitudeAt(samples, 440, 0.1, 0.1) - 0.18) < 1e-4, 'Default gain changed');
+    assert(Math.abs(amplitudeAt(samples, 440, 0.5, 0.1) - 0.72) < 1e-4, 'Boost did not reach the playing patch');
+    assert(amplitudeAt(samples, 440, 0.9, 0.08) < 1e-6, 'The volume control did not mute playback');
+  } finally {
+    setOutputVolume(100);
+  }
 });
 await check('a real triangle LFO changes the audible carrier frequency', async () => {
   const source = { ...defaultSettings(10), depth: 7 };
@@ -84,7 +101,7 @@ await check('a bypassed LFO leaves the audible carrier at 440 Hz', async () => {
 await check('all twelve real oscillators render finite output through eleven CV links', async () => {
   const samples = await render([10, 11, 12, 2, 3, 4, 5, 6, 7, 8, 9, 1].map(defaultSettings), 1);
   let peak = 0;for (const value of samples) { assert(Number.isFinite(value), 'Non-finite audio sample');peak = Math.max(peak, Math.abs(value)); }
-  assert(peak > 0.04 && peak < 0.24, `Unexpected final output peak: ${peak}`);
+  assert(peak > 0.1 && peak < 0.6, `Unexpected final output peak: ${peak}`);
 });
 await check('a 700 Hz low-pass attenuates upper saw harmonics while preserving the 440 Hz pitch', async () => {
   const bright = await renderFilter({ cutoff: 5000, resonance: 0, enabled: true });
@@ -128,7 +145,7 @@ await check('main-chain filter bypass restores the exact source waveform', async
 await check('all eight filters at maximum resonance render finite bounded output in series', async () => {
   const samples = await render([defaultSettings(1), ...FILTERS.map(spec => ({ ...defaultModuleSettings(spec.id), cutoff: 440, resonance: 100 }))], 2);
   let peak = 0;for (const value of samples) { assert(Number.isFinite(value), 'Non-finite audio sample');peak = Math.max(peak, Math.abs(value)); }
-  assert(peak > 0.04 && peak < 0.8, `Unexpected resonant-chain peak: ${peak}`);
+  assert(peak > 0.1 && peak <= 0.96875, `Unexpected resonant-chain peak: ${peak}`);
 });
 async function renderEnvelope(settings) {
   const { offline, context } = makeOffline(2, 2);
@@ -210,7 +227,7 @@ await check('a real cutoff envelope brightens the saw spectrum while its oscilla
   assert(open > closed * 3, `Insufficient spectrum change: ${closed} → ${open}`);
   assert(Math.abs(pitch(cutoffSweep.before, 0.6, 0.5) - 440) <= 4, 'Source pitch changed');
   let peak = 0;for (const sample of cutoffSweep.after) { assert(Number.isFinite(sample), 'Non-finite sample');peak = Math.max(peak, Math.abs(sample)); }
-  assert(peak < 0.4, `Unexpected output peak ${peak}`);
+  assert(peak < 0.9, `Unexpected output peak ${peak}`);
 });
 await check('after the envelope ends, the cutoff returns to base and filtered audio continues', async () => {
   const sweep = cutoffSweep ?? await renderCutoffEnvelope(cutoffSweepSettings);
@@ -260,7 +277,7 @@ await check('bypassing an envelope-controlled filter restores exact dry audio wh
 await check('all eight filters can share cutoff CV at maximum resonance with finite conservative output', async () => {
   const samples = await render([bankSaw, ...FILTERS.map(spec => ({ ...defaultModuleSettings(spec.id), cutoff: 440, envelopePeak: 5000, resonance: 100, envelope: 'env1' }))], 2, [bankSweepEnvelope]);
   let peak = 0;for (const value of samples) { assert(Number.isFinite(value), 'Non-finite swept filter sample');peak = Math.max(peak, Math.abs(value)); }
-  assert(peak > 0.004 && peak < 0.8, `Unexpected swept-filter peak ${peak}`);
+  assert(peak > 0.01 && peak <= 0.96875, `Unexpected swept-filter peak ${peak}`);
 });
 async function renderNoise(settings, sourceChange = null) {
   const { offline, context } = makeOffline(2, 3);let seed = 123;
@@ -296,12 +313,12 @@ await check('LP and HP filters colour real white noise in opposite spectral dire
 await check('noise filter bypass and an open manual VCA preserve the source at the boosted output level', async () => {
   const samples = await renderNoise({ ...NOISE_DEFAULTS, filterEnabled: false, envelopeEnabled: false });let error = 0, peak = 0;
   for (let i = 4800; i < samples.after.length; i++) { error = Math.max(error, Math.abs(samples.filtered[i] - samples.raw[i]), Math.abs(samples.after[i] - samples.raw[i] * MASTER_GAIN));peak = Math.max(peak, Math.abs(samples.after[i])); }
-  assert(error < 1e-6, `Bypass/manual gain changed noise: ${error}`);assert(peak > 0.179 && peak < 0.181, `Unexpected raw noise peak ${peak}`);
+  assert(error < 1e-6, `Bypass/manual gain changed noise: ${error}`);assert(peak > 0.449 && peak < 0.451, `Unexpected raw noise peak ${peak}`);
 });
 await check('maximum-resonance filtered noise stays finite with conservative output', async () => {
   const samples = await renderNoise({ ...NOISE_DEFAULTS, resonance: 100, envelopeEnabled: false });let peak = 0;
   for (const value of samples.after) { assert(Number.isFinite(value), 'Non-finite noise sample');peak = Math.max(peak, Math.abs(value)); }
-  assert(peak > 0.02 && peak < 0.8, `Unexpected resonant noise peak ${peak}`);
+  assert(peak > 0.05 && peak <= 0.96875, `Unexpected resonant noise peak ${peak}`);
 });
 await check('source Colour changes the spectrum before the external filter, with neutral white at centre', async () => {
   const config = { ...NOISE_DEFAULTS, filterEnabled: false, envelopeEnabled: false };
@@ -331,7 +348,7 @@ await check('all source Colour extremes at maximum Level and resonance stay fini
   for (const colour of [-1, 0, 1]) for (const type of ['lowpass', 'highpass']) {
     const samples = await renderNoise({ ...NOISE_DEFAULTS, colour, level: 1, type, resonance: 100, envelopeEnabled: false });let peak = 0;
     for (const value of samples.after) { assert(Number.isFinite(value), 'Non-finite source-coloured noise');peak = Math.max(peak, Math.abs(value)); }
-    assert(peak > 0.004 && peak <= 0.875, `Unexpected full-Level coloured-noise peak: ${peak}`);
+    assert(peak > 0.004 && peak <= 0.96875, `Unexpected full-Level coloured-noise peak: ${peak}`);
   }
 });
 async function renderRing({ silentInput, dry = false } = {}) {

@@ -50,7 +50,9 @@ test('a fixed oscillator passes through a VCA whose zero intrinsic gain is drive
   assert.deepEqual(voice.settings, ENVELOPE_SOURCE);
   assert.deepEqual(voice.output.connections, [before]);assert.deepEqual(before.connections, [vca]);assert.deepEqual(vca.connections, [after]);
   assert.deepEqual(after.connections, [engine.master]);
-  assert.deepEqual(engine.master.connections.map(node => node.connections), [[context.destination]]);
+  const [volumeStage] = engine.master.connections;
+  const [limiter] = volumeStage.connections;
+  assert.deepEqual(limiter.connections, [context.destination]);
   assert.equal(vca.gain.value, 0);assert.deepEqual(control.connections, [cv]);assert.deepEqual(cv.connections, [vca.gain]);
   assert.equal(control.started, true);assert.equal(engine.master.gain.value, MASTER_GAIN);
   cv.sample = 0.5;assert.equal(engine.readControl().level, 0.5);

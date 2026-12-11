@@ -7,11 +7,15 @@
   <meta name="description" content="Εξερεύνησε 12 oscillators, 8 φίλτρα, 8 VCA και 3 envelopes: φτιάξε διαδρομές ήχου και ελέγχου και άκου τι αλλάζει.">
   <title>Synthi100 · Εργαστήριο ήχου</title>
   <link rel="icon" href="./favicon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="./styles.css?v=shared-header">
+  <link rel="stylesheet" href="./styles.css?v=output-volume">
   <link rel="stylesheet" href="./src/ui/bank.css?v=shared-header">
   <link rel="stylesheet" href="./src/ui/patch.css?v=shared-header">
   <link rel="stylesheet" href="./src/ui/envelope.css">
+  <script type="importmap">
+    {"imports": {"./src/audio/master-output.js": "./src/audio/master-output.js?v=output-volume"}}
+  </script>
   <script type="module" src="./src/bank-app.js?v=matrix-first"></script>
+  <script type="module" src="./src/ui/output-volume.js"></script>
 </head>
 <body class="bank-page">
   <header class="topbar wrap">
@@ -31,6 +35,11 @@
       </div>
       <div class="patch-scope-controls">
       <div class="patch-transport"><div class="transport"><button id="start" class="primary" type="button"><span aria-hidden="true">▶</span> Έναρξη ήχου</button><button id="stop" class="secondary" type="button" disabled><span aria-hidden="true">■</span> Διακοπή</button></div></div>
+      <div class="output-volume">
+        <label for="output-volume">Ένταση εξόδου</label>
+        <output id="output-volume-value" for="output-volume" aria-live="off">100%</output>
+        <input id="output-volume" type="range" min="0" max="400" step="5" value="100">
+      </div>
       <button id="trigger-envelopes" type="button" class="experiment bank-trigger" hidden disabled>Παίξε envelopes</button>
       <p id="audio-status" class="audio-status" role="status">Ο ήχος είναι κλειστός.</p><p class="volume-note">Ξεκίνα με χαμηλή ένταση στα ηχεία ή τα ακουστικά σου. Escape για διακοπή.</p>
       </div>

@@ -7,16 +7,20 @@
   <meta name="description" content="Επτά παραδείγματα σύνθεσης ήχου: oscillator, LFO, φίλτρο, VCA, envelopes, θόρυβος και ring modulation.">
   <title>Synthi100 · Απλά παραδείγματα</title>
   <link rel="icon" href="./favicon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="./styles.css?v=shared-header">
+  <link rel="stylesheet" href="./styles.css?v=output-volume">
   <link rel="stylesheet" href="./src/ui/lfo.css">
   <link rel="stylesheet" href="./src/ui/filter.css">
   <link rel="stylesheet" href="./src/ui/envelope.css">
+  <script type="importmap">
+    {"imports": {"./src/audio/master-output.js": "./src/audio/master-output.js?v=output-volume"}}
+  </script>
   <script type="module" src="./src/app.js"></script>
   <script type="module" src="./src/filter-app.js"></script>
   <script type="module" src="./src/envelope-app.js"></script>
   <script type="module" src="./src/cutoff-envelope-app.js"></script>
   <script type="module" src="./src/noise-app.js"></script>
   <script type="module" src="./src/ring-mod-app.js"></script>
+  <script type="module" src="./src/ui/output-volume.js"></script>
 </head>
 <body>
   <header class="topbar wrap">
@@ -29,6 +33,12 @@
       <h1 id="page-title">Ο ήχος ξεκινά<br>από μια <em>ταλάντωση.</em></h1>
       <p class="lede">Επτά παραδείγματα από τον oscillator μέχρι το ring modulation. Κάθε παράδειγμα απομονώνει μία ιδέα.</p><nav class="examples-jumps" aria-label="Παραδείγματα"><a href="#module-title">Ένας oscillator</a><a href="#lfo-module">LFO και VCO</a><a href="#filter-example">Oscillator και φίλτρο</a><a href="#envelope-example">VCA και envelope</a><a href="#cutoff-envelope-example">Envelope στο cutoff</a><a href="#noise-example">Θόρυβος, φίλτρο και envelope</a><a href="#ring-mod-example">Ring modulator</a></nav><p><a href="./">Άνοιξε το εργαστήριο των modules</a></p>
     </section>
+    <div class="output-volume">
+      <label for="output-volume">Ένταση εξόδου</label>
+      <output id="output-volume-value" for="output-volume" aria-live="off">100%</output>
+      <input id="output-volume" type="range" min="0" max="400" step="5" value="100">
+    </div>
+
     <section class="instrument" aria-labelledby="module-title">
       <div class="panel-heading"><div><p class="eyebrow">Η ΠΗΓΗ ΤΟΥ ΗΧΟΥ</p><h2 id="module-title">Oscillator 1 <span>VCO</span></h2></div><span class="tag">Ιδανικό μοντέλο</span></div>
       <div class="workbench">

@@ -227,7 +227,7 @@ Control path: `LFO OscillatorNode → AnalyserNode → depth GainNode (semitones
 
 `IdealVCO` exposes `output` and `inputs.frequency` / `inputs.detune` / `inputs.amplitude` AudioParams. `IdealVCA` exposes `input`, `output`, and `inputs.gain`; its envelope control branch scales normalized CV by the VCA's gain setting. `TrapezoidEnvelope` exposes a sampled CV output and single trigger. The workshop builds its audio and CV graph from explicit pins. The Examples page uses its fixed teaching patches.
 
-The workshop and all examples use a master gain of **0.72** with 25 ms start/stop ramps. The default 25% oscillator amplitude gives a peak of 0.18 for an unfiltered sine. An output stage softens peaks above 0.75 and bounds audio samples at ±0.875 of digital full scale. Frequency and amplitude changes are smoothed. Reduced-motion preference disables the moving scope trace; manual changes still redraw it.
+The workshop and all examples have an **Ένταση εξόδου** (output volume) control from 0% to 400%. It starts at 100%, which applies a gain of 1.8 and gives an unfiltered sine with 25% oscillator amplitude a peak of 0.45. Volume changes apply during playback and carry between pages in the same tab. Output volume is downstream of the scopes and patch modules. A soft limiter bounds audio samples at ±0.96875 of digital full scale. Playback fades in and out over 25 ms. Frequency and amplitude changes are smoothed. Reduced-motion preference disables the moving scope trace; manual changes still redraw it.
 
 ## Development roadmap
 

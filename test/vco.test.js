@@ -69,9 +69,11 @@ test('no context exists before explicit start; output is attenuated and smoothly
   assert.equal(engine.playing, true);
   assert.deepEqual(engine.voice.output.connections, [engine.analyser]);
   assert.deepEqual(engine.analyser.connections, [engine.master]);
-  assert.deepEqual(engine.master.connections.map(node => node.connections), [[context.destination]]);
+  const [volumeStage] = engine.master.connections;
+  const [limiter] = volumeStage.connections;
+  assert.deepEqual(limiter.connections, [context.destination]);
   assert.equal(engine.master.gain.value, MASTER_GAIN);
-  assert.equal(MASTER_GAIN, 0.72);
+  assert.equal(MASTER_GAIN, 1.8);
   engine.stop();
   assert.equal(engine.playing, false);
   assert.equal(engine.voice, null);
