@@ -74,13 +74,15 @@ export function createPatchWorkbench({ select, connect, deploy, announce, descri
       }
       return levels.get(id);
     }
-    const points = nodes.map(id => {
+    const defaultPoints = nodes.map(id => {
       const col = rank(id), row = rows.get(col) ?? 0;
       rows.set(col, row + 1);
-      return positions.get(id) ?? { x: 18 + col * 191, y: 22 + row * 146 };
+      return { x: 18 + col * 191, y: 22 + row * 146 };
     });
-    const width = Math.max(board.clientWidth, ...points.map(point => point.x + 168));
-    const height = Math.max(164, ...points.map(point => point.y + 137));
+    const points = nodes.map((id, index) => positions.get(id) ?? defaultPoints[index]);
+    const bounds = [...defaultPoints, ...points];
+    const width = Math.max(...bounds.map(point => point.x + 168));
+    const height = Math.max(...bounds.map(point => point.y + 137));
     board.innerHTML = `<div class="patch-canvas" style="width:${width}px;height:${height}px"><canvas aria-hidden="true"></canvas>${nodes.map((id, index) => {
       const { x, y } = points[index];
       const [kind, label] = family(id);
@@ -228,7 +230,7 @@ export function createPatchWorkbench({ select, connect, deploy, announce, descri
     tracing = !tracing;
     picked = null;
     render();
-    if (tracing) trace.scrollIntoView({ block: 'nearest' });
+    if (tracing) trace.scrollIntoView({ block: 'start' });
   };
   $('reset-layout').onclick = () => { positions.clear(); render(); };
 
@@ -289,20 +291,36 @@ export function createPatchWorkbench({ select, connect, deploy, announce, descri
       source.onpointercancel = () => { target = null; };
       return;
     }
-    const title = event.target.closest('.patch-node-title[data-module]');
-    if (!title || event.button !== 0) return;
-    const node = title.closest('.patch-node'), surface = node.parentElement, id = readId(title.dataset.module);
-    const offsetX = event.clientX - node.offsetLeft, offsetY = event.clientY - node.offsetTop;
-    title.setPointerCapture(event.pointerId);
-    title.onpointermove = move => {
-      const x = Math.max(3, Math.min(surface.clientWidth - node.offsetWidth, move.clientX - offsetX));
-      const y = Math.max(3, Math.min(surface.clientHeight - node.offsetHeight, move.clientY - offsetY));
+    const header = event.target.closest('.patch-node-head');
+    if (!header || event.button !== 0 || !event.isPrimary) return;
+    const node = header.closest('.patch-node');
+    const surface = node.parentElement;
+    const id = readId(node.dataset.node);
+    const start = node.getBoundingClientRect();
+    const offsetX = event.clientX - start.left;
+    const offsetY = event.clientY - start.top;
+    const handle = event.target;
+    let moved = false;
+
+    handle.setPointerCapture(event.pointerId);
+    handle.onpointermove = move => {
+      if (move.pointerId !== event.pointerId) return;
+      if (!moved && Math.hypot(move.clientX - event.clientX, move.clientY - event.clientY) < 6) return;
+      moved = true;
+      const rect = surface.getBoundingClientRect();
+      const x = Math.max(3, Math.min(surface.clientWidth - node.offsetWidth, move.clientX - rect.left - offsetX));
+      const y = Math.max(3, Math.min(surface.clientHeight - node.offsetHeight, move.clientY - rect.top - offsetY));
       positions.set(id, { x, y });
       node.style.left = x + 'px';
       node.style.top = y + 'px';
       drawWires();
     };
-    title.onlostpointercapture = () => { title.onpointermove = null; };
+    handle.onlostpointercapture = () => {
+      handle.onpointermove = null;
+      if (!moved) return;
+      skipClick = true;
+      setTimeout(() => { skipClick = false; }, 0);
+    };
   });
 
   board.addEventListener('dragover', event => {
@@ -317,12 +335,9 @@ export function createPatchWorkbench({ select, connect, deploy, announce, descri
     deploy(id);
   });
 
-  let width = 0;
   new ResizeObserver(() => {
-    if (matrix.clientWidth === width) return;
-    width = matrix.clientWidth;
-    if (state && tracing) renderBoard(chosenPin());
-  }).observe(matrix);
+    if (state && tracing) drawWires();
+  }).observe(board);
 
   return {
     render,
