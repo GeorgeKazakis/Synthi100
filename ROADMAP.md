@@ -1,0 +1,59 @@
+# Synthi 100 component roadmap
+
+The goal is a playable browser implementation of the standard EMS Synthi 100 facilities, using the 1977 EMS brochure as the inventory. Keep the existing linear workshop and fixed lessons available as we add matrix patching. The KSYME-CMRC instrument in Athens is the reference for later instrument-specific validation. Its panel labels, wiring, service revisions and calibration should be verified before we make claims about that unit.
+
+## Start here in the next session
+
+**Next task: M1, ring modulator lesson.** Build a single ring modulator using two existing oscillator sources and an ideal bipolar multiplier. Use 440 Hz and 110 Hz sine waves and verify output at 330 Hz and 550 Hz. Show both inputs and the output, and include a dry comparison. Leave the workshop's ordered routing in place. Add all three independently patchable units in M5, after the routing model supports two inputs.
+
+Useful entry points include [the catalogue](src/audio/catalog.js), [the workshop engine](src/audio/chain-engine.js), [the workshop UI](src/bank-app.js), [the fixed lessons](examples.html), and [the chain tests](test/chain.test.js). The Noise → LP preset is a small example of how a workshop preset is wired.
+
+## Component inventory
+
+| EMS facility | Coverage in the repo | Remaining work |
+| --- | --- | --- |
+| 12 oscillators: 6 sine/ramp, 3 audio square/triangle, 3 low-frequency square/triangle | All 12 selectable; one ideal waveform output per unit | Simultaneous outputs, continuous shaping, sync and documented CV ports (M5) |
+| 2 variable-colour noise generators | Both playable with independent Colour and Level; Noise → LP preset | Expose both through the signal matrix (M2). Characterise the Athens colour response in M8 |
+| 4 low-pass and 4 high-pass VCFs | All eight modelled as ideal biquads, with resonance, bypass and cutoff CV | Expose matrix ports in M2. Check response, resonance and voltage scaling in M8 |
+| 3 envelope shapers | Three ideal Delay–Attack–On–Decay CV sources with a single trigger mode | Add dual CV outputs, integrated audio shaping, CV over timing, and the five documented modes (M4) |
+| 8 voltage-controlled output amplifiers | Eight ideal gain stages with envelope control | Provide individual outputs, fader, tone filter, mute, pan and AC/DC metering (M6) |
+| 1 dual-output random voltage generator | Planned | Stepped CV with adjustable range, mean interval and timing variation (M4) |
+| 3 ring modulators | Planned | Two-input lesson (M1), then three units with independent audio ports (M5) |
+| 1 octave filter bank, 8 fixed bands | Planned | Parallel band-pass stages with individual levels, one octave apart from 62.5 Hz to 8 kHz (M3) |
+| 2 spring reverbs | Planned | Independent spring-like responses with CV over the wet/dry ratio (M5) |
+| 3 voltage-controlled slew limiters | Planned | Smooth stepped CV with an adjustable, CV-controlled slew rate (M4) |
+| 2 envelope followers and 1 frequency-to-voltage converter | Planned | Amplitude-to-CV and frequency-to-CV paths, with explicit silence and out-of-range behaviour (M5) |
+| 2 pin matrices, 60 × 60 each | Educational chain plus envelope assignments | Explicit signal and control ports, fan-in, fan-out and documented links between the matrices (M2) |
+| 8 AC/DC inputs and 4 treatment send/return paths | Planned | Virtual inputs and external audio where available, with AC/DC behaviour and return levels (M6) |
+| 2 five-octave dynamic keyboards and 2 X/Y joysticks | Planned | Keyboard pitch, dynamics and trigger outputs; two independent axes on each joystick (M7) |
+| 1 digital sequencer, 256 events and six CV streams | Planned | A clock and editable CV/trigger events, recording, variable speed, forward/reverse playback and panel controls (M7) |
+| Oscilloscope, 8 monitoring meters, digital frequency meter/timer/counter | Scopes show the workshop output and selected CV path | Add selectable scope channels and sources, AC/DC meter readings and frequency, period and event measurements (M6) |
+| External control connector | Planned | Document the connector and map its exposed control points to explicit virtual ports (M7). Verify any physical interface separately |
+
+The brochure also describes Computer Synthi integration, vocoder expansion, and optional displays for voltage and sequencer capacity. Track these as options and confirm what is fitted on the Athens unit during M8.
+
+## Milestones
+
+| ID | Status | Deliverable and completion check |
+| --- | --- | --- |
+| M0 | Done | Existing workshop and six fixed lessons run, including two independent noise sources and the Noise → LP preset. |
+| M1 | Next | Standalone ring modulation lesson. Verify the sum and difference frequencies, and silence with either input at zero. |
+| M2 | Planned | Add an explicit patch graph alongside the workshop. Give modules named signal, CV and trigger ports with documented ranges and units. Route a source to two destinations, sum two sources, and use one source for both audio and CV where the port mapping permits it. Keep feedback paths out of the first graph until delayed, bounded feedback has a defined behaviour. Map the documented instrument sockets as hardware evidence becomes available. |
+| M3 | Planned | Add the octave filter bank. Check each band in isolation and provide a white-noise preset to hear its effect. |
+| M4 | Planned | Add the random voltage generator and the three slew limiters. Expand the envelope shapers to threshold triggering, sustained hold, single shot, free-run and gate-enabled looping. Verify timing, both output shapes and independent trigger paths using the audio clock. |
+| M5 | Planned | Integrate the ring modulators, spring reverbs, envelope followers, frequency-to-voltage converter, and richer oscillator ports. Verify independent instances, wet/dry control and the CV produced from known input tones and levels. |
+| M6 | Planned | Add the input and output stages, treatment paths and monitoring. Verify stereo pan, mute and individual output routing, plus meter readings against known signal levels. Model DC internally where the physical input path is available only as audio in the browser. |
+| M7 | Planned | Add keyboard and joystick controllers, the sequencer and virtual external control ports. Verify pitch, velocity and trigger routing, six-stream timing, event editing and forward/reverse playback on the audio clock. Confirm the sequencer's exact event and trigger layout against its operating documentation and the Athens unit. |
+| M8 | Planned | Record the Athens panel and fitted options. With authorised documentation and measurements, compare routing, voltage scales, oscillator and noise responses, filters, shapers, spring decay and sequencer timing. Publish the evidence and limitations where cleared. |
+
+## Handoff between sessions
+
+For each milestone, update the inventory and the **Start here** section in the same commit as the work. Record the status, commit or PR, test or demo patch, and one concrete next step. For partial work, list the remaining acceptance check and any hardware evidence still needed.
+
+Run `npm test` and exercise the new preset or lesson in a browser. Where possible, check output using known signals in the test suite. For audio features, check explicit Start, Stop and repeated starts, and document the educational model and any difference from the EMS specification. Where Athens calibration is unavailable, keep normalized browser control values and identify the physical quantities still to be measured.
+
+## References
+
+- [EMS Synthi 100 brochure, 1977, pp. 1–2](https://whitefiles.org/rwz/zxe/1977_synthi_100_sheet.pdf). Panel inventory and nominal specifications.
+- [documenta 14, KSYME-CMRC, EMS and Fylkingen](https://www.documenta14.de/en/calendar/16442/ksyme-cmrc-ems-and-fylkingen-electronic-music-from-greece-and-sweden). Athens restoration and performance context.
+- [Science Museum Group Journal, From obsolete technology to performance instrument](https://journal.sciencemuseum.ac.uk/article/from-obsolete-technology-to-performance-instrument-new-live-presentations-of-the-ems-synthi-100/). Athens and Belgrade restorations and documented use of the Athens sequencer.

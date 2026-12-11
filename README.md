@@ -211,9 +211,10 @@ Control path: `LFO OscillatorNode → AnalyserNode → depth GainNode (semitones
 
 The master gain is capped at **0.18** of digital full-scale gain, with 25 ms start/stop ramps; default amplitude is 25%. Frequency and amplitude changes are smoothed. This is conservative output attenuation, not a guarantee of listening volume: browser, operating system, amplifier, headphones, and waveform all affect perceived loudness. Switching waveform can still produce a transient. Reduced-motion preference disables the moving scope trace; manual changes still redraw it.
 
-## Next modules, as we learn
+## Development roadmap
 
-Add more flexible patch connections and new modules when we can explain what each does. Validate each step by listening and by checking its signal. Any later instrument-specific emulator needs verified schematics, provenance-cleared measurements, parameter identification, and comparisons against the actual Athens instrument. Keep those claims separate from ideal educational modules.
+See the [Synthi 100 component roadmap](ROADMAP.md) for the hardware inventory, implementation status and next task for a new session.
+
 
 ## GitHub Pages
 
