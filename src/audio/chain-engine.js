@@ -1,8 +1,9 @@
 import { IdealVCO } from './vco.js';
-import { oscillatorSpec, validateChain, normalizeModuleSettings, isFilter, isVCA, isEnvelope, isNoise, isRingModulator, chainRoutes } from './catalog.js?v=ring-modulator';
+import { oscillatorSpec, validateChain, normalizeModuleSettings, isFilter, isVCA, isEnvelope, isNoise, isRingModulator, RING_MODULATOR, chainRoutes } from './catalog.js?v=ring-modulator';
 import { IdealFilter } from './filter.js';
 import { IdealNoise } from './noise.js';
 import { IdealRingModulator } from './ring-modulator.js';
+import { OUTPUT, signalSources, validatePins } from './patch.js';
 import { IdealVCA, TrapezoidEnvelope } from './dynamics.js';
 
 export const MASTER_GAIN = 0.18;
@@ -29,8 +30,23 @@ export class ChainEngine {
     this.onStateChange = () => {};
   }
 
-  async start(chain, envelopeSettings = [], ringSourceSettings = null) {
-    const settings = validateChain(chain);
+  async start(chain, envelopeSettings = [], ringSourceSettings = null, pins = null) {
+    const settings = pins ? chain.map(item => {
+      if (isVCA(item.id) || isFilter(item.id)) {
+        const envelope = pins.find(pin => pin.id === item.id && pin.port === (isVCA(item.id) ? 'gain' : 'cutoff'))?.from ?? null;
+        return normalizeModuleSettings({ ...item, envelope });
+      }
+      if (isRingModulator(item.id)) {
+        const sourceB = pins.find(pin => pin.id === item.id && pin.port === 'b')?.from;
+        return normalizeModuleSettings({ ...item, sourceB: sourceB ?? item.sourceB });
+      }
+      return normalizeModuleSettings(item);
+    }) : validateChain(chain);
+    if (pins) {
+      const ids = [...settings, ...envelopeSettings].map(item => item.id);
+      if (settings.some(item => isEnvelope(item.id)) || new Set(ids).size !== ids.length) throw new RangeError('Κάθε μονάδα χρησιμοποιείται μία φορά.');
+      validatePins(ids, pins);
+    }
     if (!Array.isArray(envelopeSettings) || envelopeSettings.length > 3) throw new RangeError('Διάλεξε έως 3 envelopes.');
     const controls = envelopeSettings.map(normalizeModuleSettings);
     if (controls.some(item => !isEnvelope(item.id)) || new Set(controls.map(item => item.id)).size !== controls.length) throw new RangeError('Κάθε envelope χρησιμοποιείται μία φορά.');
@@ -65,56 +81,17 @@ export class ChainEngine {
       }
       if (ringSettings) {
         const { sourceB, dry } = ringSettings;
-        if (!this.voices.has(sourceB)) {
+        if (!pins && !this.voices.has(sourceB)) {
           const settingsB = normalizeModuleSettings({ ...ringSourceSettings, id: sourceB });
           this.voices.set(sourceB, new IdealVCO(this.context, settingsB, oscillatorSpec(sourceB)));
         }
         const module = new IdealRingModulator(this.context, dry);
         this.ring = { module, sourceB };
-        this.voices.get(sourceB).output.connect(module.inputB);
+        if (!pins) this.voices.get(sourceB).output.connect(module.inputB);
       }
-      const routes = chainRoutes(settings.map(item => item.id));
-      this.outputId = routes.at(-1).source;
-      for (const route of routes) {
-        const source = settings.find(item => item.id === route.source);
-        let output = (this.voices.get(source.id) ?? this.noises.get(source.id)).output;
-        for (const id of route.processors) {
-          if (isNoise(id)) {
-            const sum = this.context.createGain();
-            this.mixNodes.push(sum);
-            output.connect(sum);
-            this.noises.get(id).output.connect(sum);
-            output = sum;
-            continue;
-          }
-          const processor = isRingModulator(id) ? this.ring.module : this.filters.get(id) ?? this.vcas.get(id);
-          output.connect(processor.input);
-          output = processor.output;
-        }
-        if (route.target === null) {
-          const sources = 1 + route.processors.filter(isNoise).length;
-          if (sources > 1) {
-            const trim = this.context.createGain();
-            this.mixNodes.push(trim);
-            trim.gain.setValueAtTime(1 / sources, this.context.currentTime);
-            output.connect(trim);
-            output = trim;
-          }
-          output.connect(this.analyser);
-          continue;
-        }
-        const limiter = this.context.createWaveShaper();
-        // Keep normalized control in ±1, including digital square/saw edge overshoot.
-        limiter.curve = new Float32Array([-1, 0, 1]);
-        const analyser = this.context.createAnalyser();
-        analyser.fftSize = 1024;
-        const gain = this.context.createGain();
-        gain.gain.setValueAtTime(source.enabled ? source.depth * 100 : 0, this.context.currentTime);
-        output.connect(limiter);
-        limiter.connect(analyser);analyser.connect(gain);
-        gain.connect(this.voices.get(route.target).inputs.detune);
-        this.links.push({ source: source.id, target: route.target, filters: route.filters, limiter, analyser, gain, samples: new Float32Array(1024) });
-      }
+      if (pins) this.connectPatch(settings, pins);
+      else this.connectChain(settings);
+
       const now = this.context.currentTime;
       this.master.gain.cancelScheduledValues(now);
       this.master.gain.setValueAtTime(0, now);
@@ -124,6 +101,92 @@ export class ChainEngine {
       this.onStateChange(true);
       return true;
     } catch (error) { this.stop();throw error; }
+  }
+
+  connectChain(settings) {
+    const routes = chainRoutes(settings.map(item => item.id));
+    this.outputId = routes.at(-1).source;
+    for (const route of routes) {
+      const source = settings.find(item => item.id === route.source);
+      let output = (this.voices.get(source.id) ?? this.noises.get(source.id)).output;
+      for (const id of route.processors) {
+        if (isNoise(id)) {
+          const sum = this.context.createGain();
+          this.mixNodes.push(sum);
+          output.connect(sum);
+          this.noises.get(id).output.connect(sum);
+          output = sum;
+          continue;
+        }
+        const processor = isRingModulator(id) ? this.ring.module : this.filters.get(id) ?? this.vcas.get(id);
+        output.connect(processor.input);
+        output = processor.output;
+      }
+      if (route.target === null) {
+        const sources = 1 + route.processors.filter(isNoise).length;
+        if (sources > 1) {
+          const trim = this.context.createGain();
+          this.mixNodes.push(trim);
+          trim.gain.setValueAtTime(1 / sources, this.context.currentTime);
+          output.connect(trim);
+          output = trim;
+        }
+        output.connect(this.analyser);
+        continue;
+      }
+      this.connectPitch(output, source, route.target, route.filters);
+    }
+  }
+
+  connectPitch(output, source, target, filters = []) {
+    const limiter = this.context.createWaveShaper();
+    // Bound normalized CV, including overshoot from digital square/saw edges.
+    limiter.curve = new Float32Array([-1, 0, 1]);
+    const analyser = this.context.createAnalyser();
+    analyser.fftSize = 1024;
+    const gain = this.context.createGain();
+    gain.gain.setValueAtTime(source.enabled ? source.depth * 100 : 0, this.context.currentTime);
+    output.connect(limiter);
+    limiter.connect(analyser);
+    analyser.connect(gain);
+    gain.connect(this.voices.get(target).inputs.detune);
+    this.links.push({ source: source.id, target, filters, limiter, analyser, gain, samples: new Float32Array(1024) });
+  }
+
+  connectPatch(settings, pins) {
+    const nodes = new Map([...this.voices, ...this.noises, ...this.filters, ...this.vcas]);
+    if (this.ring) nodes.set(RING_MODULATOR.id, this.ring.module);
+    const outputs = pins.filter(pin => pin.id === OUTPUT);
+    const sources = outputs.flatMap(pin => signalSources(pins, pin.from));
+    this.outputId = new Set(sources).size === 1 ? sources[0] : null;
+    // Count parallel paths as well as independent sources for conservative headroom.
+    const counts = new Map();
+    function pathCount(id) {
+      if (!counts.has(id)) counts.set(id, isAudioSourceNode(id) ? 1 :
+        pins.filter(pin => pin.id === id && pin.port === 'in').reduce((sum, pin) => sum + pathCount(pin.from), 0));
+      return counts.get(id);
+    }
+    const isAudioSourceNode = id => this.voices.has(id) || this.noises.has(id);
+    const paths = outputs.reduce((sum, pin) => sum + pathCount(pin.from), 0);
+    let outputBus = this.analyser;
+    if (paths > 1) {
+      outputBus = this.context.createGain();
+      outputBus.gain.setValueAtTime(1 / paths, this.context.currentTime);
+      outputBus.connect(this.analyser);
+      this.mixNodes.push(outputBus);
+    }
+    for (const { from, id, port } of pins) {
+      if (port === 'gain' || port === 'cutoff') continue; // Wired by the module constructors.
+      const output = nodes.get(from).output;
+      if (port === 'out') output.connect(outputBus);
+      if (port === 'in') output.connect(nodes.get(id).input);
+      if (port === 'b') output.connect(this.ring.module.inputB);
+      if (port === 'pitch') {
+        const [origin] = signalSources(pins, from);
+        const source = settings.find(item => item.id === origin);
+        if (source) this.connectPitch(output, source, id);
+      }
+    }
   }
 
   update(value) {
@@ -140,8 +203,7 @@ export class ChainEngine {
     vca?.setParameters(setting);this.envelopes.get(setting.id)?.setParameters(setting);
     const index = this.chain.findIndex(item => item.id === setting.id);
     if (index >= 0) this.chain[index] = setting;
-    const link = this.links.find(item => item.source === setting.id);
-    if (link) {
+    for (const link of this.links.filter(item => item.source === setting.id)) {
       const now = this.context.currentTime;
       link.gain.gain.cancelScheduledValues(now);
       link.gain.gain.setTargetAtTime(setting.enabled ? setting.depth * 100 : 0, now, 0.015);

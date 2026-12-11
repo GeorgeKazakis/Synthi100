@@ -14,7 +14,7 @@ export class ControlMonitor {
 
   draw() {
     const ctx = this.context, source = this.getSource(), engine = this.getEngine();
-    const reading = engine.readModulation();
+    const reading = engine.controlSource && engine.readOscillator(engine.controlSource.target);
     const fast = source && source.frequency > 10;
     const seconds = fast ? 0.01 : 4;
     if (this.lastSource !== engine.controlSource) { this.history = [];this.lastSource = engine.controlSource; }

@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { OSCILLATORS, FILTERS, VCAS, ENVELOPES, NOISE_SOURCES, CHAIN_MODULES, MODULES, defaultSettings, normalizeSettings, validateChain, frequencyAtCV, defaultModuleSettings, normalizeModuleSettings } from '../src/audio/catalog.js';
 import { ChainEngine, MASTER_GAIN } from '../src/audio/chain-engine.js';
+import { OUTPUT, signalPath, togglePin, validatePins } from '../src/audio/patch.js';
 import { resonanceGain } from '../src/audio/filter.js';
 
 class Param {
@@ -369,4 +370,39 @@ test('the ring modulator receives upstream audio and an independent oscillator a
   for (const node of [module.input, module.multiplier, module.wet, module.dry, module.output]) {
     assert.deepEqual(node.connections, []);
   }
+});
+
+test('matrix pins wire parallel audio, processed pitch and envelope controls through existing modules', async () => {
+  const engine = new ChainEngine(() => new Context());
+  const pins = [
+    { from: 10, id: 'lp1', port: 'in' },
+    { from: 'lp1', id: 1, port: 'pitch' },
+    { from: 1, id: 'vca1', port: 'in' },
+    { from: 'env1', id: 'vca1', port: 'gain' },
+    { from: 'vca1', id: OUTPUT, port: 'out' },
+    { from: 'noise1', id: OUTPUT, port: 'out' }
+  ];
+  await engine.start([10, 1, 'lp1', 'vca1', 'noise1'].map(defaultModuleSettings), [defaultModuleSettings('env1')], null, pins);
+  const filter = engine.filters.get('lp1'), vca = engine.vcas.get('vca1'), envelope = engine.envelopes.get('env1');
+  assert.deepEqual(engine.voices.get(10).output.connections, [filter.input]);
+  assert.deepEqual(filter.output.connections, [engine.links[0].limiter]);
+  assert.deepEqual(engine.links[0].gain.connections, [engine.voices.get(1).inputs.detune]);
+  assert.deepEqual(envelope.output.connections, [vca.control]);
+  assert.deepEqual(vca.output.connections, [engine.mixNodes[0]]);
+  assert.deepEqual(engine.noises.get('noise1').output.connections, [engine.mixNodes[0]]);
+  assert.equal(engine.mixNodes[0].gain.value, 0.5);
+  assert.equal(engine.readModulation(), null);
+  engine.stop();
+});
+
+test('both views can toggle pins and trace the selected branch without including unrelated outputs', () => {
+  const input = { from: 1, id: 'lp1', port: 'in' };
+  const output = { from: 'lp1', id: OUTPUT, port: 'out' };
+  const other = { from: 2, id: OUTPUT, port: 'out' };
+  const target = { from: 2, id: 1, port: 'pitch' };
+  const pins = [input, output, other, target];
+  assert.deepEqual(togglePin(pins, { ...input }), [output, other, target]);
+  assert.deepEqual(signalPath(pins, input), [input, target, output]);
+  assert.throws(() => validatePins([1, 2, 'lp1'], [...pins, { from: 'lp1', id: 2, port: 'pitch' }]), /ανάδρασης/);
+  assert.throws(() => validatePins([1, 2, 'lp1', 'noise1'], [...pins, { from: 'noise1', id: 2, port: 'pitch' }]), /Pitch/);
 });

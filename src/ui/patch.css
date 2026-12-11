@@ -1,0 +1,102 @@
+.bank-page .wrap { max-width: 1540px; }
+.workshop-title { margin: 24px 0 15px; font-size: clamp(24px, 3vw, 36px); letter-spacing: -.8px; }
+.patch-scope { display: grid; grid-template-columns: minmax(0, 1fr) 260px; margin-bottom: 16px; }
+.patch-scope .bank-scopes { padding: 14px; }
+.patch-scope .scope-display { height: 118px; }
+.patch-scope .scope-heading { margin-bottom: 7px; }
+.patch-scope .scope-axis.bottom { bottom: 24px; }
+.patch-scope .bank-readouts { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin: 0; padding: 10px 0 0; border: 0; }
+.patch-scope .bank-readouts strong { font-size: 15px; }
+.patch-scope .bank-readouts span { font-size: 9px; }
+.patch-scope-controls { padding: 15px; border-left: 1px solid var(--line); }
+.patch-scope-controls .patch-transport .transport { margin: 0; min-width: 0; width: 100%; }
+.patch-scope-controls .transport button { padding: 8px; }
+.patch-control-scope summary { cursor: pointer; color: var(--muted); font-size: 12px; margin-top: 6px; }
+.patch-control-scope .control-heading { margin-top: 12px; }
+.patch-workshop { display: grid; grid-template-columns: 215px minmax(0, 1fr) 292px; gap: 12px; align-items: start; }
+.patch-library, .patch-workshop .patch-builder { min-width: 0; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 13px; margin: 0; }
+.patch-library > h2, .patch-heading h2 { font-size: 19px; }
+.patch-library > h2 { margin: 0 0 12px; }
+.patch-library .bank-catalog { padding: 7px; margin: 6px 0; }
+.patch-library .bank-catalog summary { font-size: 13px; }
+.patch-library .bank-catalog summary small,
+.patch-library .catalog-intro,
+.patch-library .catalog-range,
+.patch-library .catalog-footnote,
+.patch-library .catalog-item > p,
+.patch-library .catalog-name > span { display: none; }
+.patch-library .catalog-group-title { font-size: 12px; margin: 12px 0 6px; }
+.patch-library .catalog-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 4px; max-height: 256px; overflow: auto; margin: 6px 0 0; padding: 2px; }
+.patch-library .catalog-item { display: flex; align-items: center; justify-content: space-between; gap: 5px; padding: 5px; cursor: grab; }
+.patch-library .catalog-name h3 { margin: 0; font-size: 12px; }
+.patch-library .catalog-item > button { width: auto; min-width: 0; font-size: 10px; min-height: 28px; padding: 3px 5px; margin: 0; }
+.patch-panel-head { display: flex; justify-content: space-between; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 13px; }
+.patch-panel-head .patch-heading { justify-content: flex-start; gap: 10px; }
+.patch-panel-head .patch-heading span { font-size: 11px; }
+.patch-tabs { display: inline-flex; gap: 4px; }
+.patch-tabs button, .patch-trace-actions button { padding: 6px 9px; }
+.patch-tabs [aria-pressed=true] { background: var(--green); color: #172310; border-color: var(--green); }
+.patch-workshop .preset-row { gap: 5px; padding-bottom: 10px; margin-bottom: 10px; border-bottom: 1px solid var(--line); }
+.patch-workshop .preset-row button { padding: 5px 7px; font-size: 11px; }
+.patch-workshop .preset-row span { margin-right: 4px; font-size: 12px; }
+.patch-matrix, .patch-board, #patch-trace { border: 1px solid var(--line); border-radius: 8px; background: #101714; overflow: auto; margin-top: 10px; }
+.patch-matrix { min-height: 195px; max-height: 370px; }
+.patch-matrix table { border-spacing: 3px; font-size: 12px; }
+.patch-matrix th { font-weight: 500; text-align: left; padding: 4px 7px; background: #1d2721; white-space: nowrap; }
+.patch-matrix thead th { position: sticky; top: 0; z-index: 1; }
+.patch-matrix th:first-child { position: sticky; left: 0; }
+.patch-matrix thead th:first-child { z-index: 2; }
+.patch-matrix td { min-width: 56px; padding: 0; text-align: center; background: #18201b; border-radius: 4px; }
+.patch-matrix tr:focus-within > th, .patch-matrix tr:hover > th { color: var(--green); }
+.patch-axis { background: none; border: 0; color: var(--text); padding: 2px; font-size: 12px; }
+.patch-axis[aria-pressed=true] { color: var(--green); text-decoration: underline; text-underline-offset: 3px; }
+.patch-matrix th small { color: var(--muted); font-size: 11px; }
+.patch-pin { display: grid; place-items: center; width: 100%; min-height: 35px; border: 1px solid #3e4c40; background: #242f26; }
+.patch-pin span { width: 8px; height: 8px; border: 1px solid #859683; border-radius: 50%; background: #101714; }
+.patch-pin[aria-pressed=true] span { width: 13px; height: 13px; background: var(--orange); border-color: var(--orange); box-shadow: 0 0 9px #f0ad7260; }
+.patch-pin:hover, .patch-pin.current { border-color: var(--orange); }
+.patch-pin:focus-visible { outline-offset: -2px; }
+.patch-incompatible { color: #72816f; }
+.patch-empty { color: var(--muted); padding: 4px 12px; }
+.patch-trace-actions { display: flex; gap: 9px; align-items: center; flex-wrap: wrap; margin-top: 10px; }
+.patch-trace-actions .hint { margin: 0; }
+.patch-board { max-height: 450px; }
+#patch-trace { max-height: 260px; }
+.patch-canvas { position: relative; background: radial-gradient(circle, #364639 1px, transparent 1px) 0 0 / 16px 16px; }
+.patch-canvas canvas { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.patch-node { position: absolute; width: 137px; padding: 6px 7px; border: 1px solid #536a54; border-top: 2px solid #a7cf86; border-radius: 7px; background: #202b23; }
+.patch-node.selected { box-shadow: 0 0 0 2px var(--green); }
+.patch-node-title { display: block; color: var(--text); font-size: 12px; font-weight: 650; background: none; border: 0; padding: 4px 0; text-align: left; }
+button.patch-node-title { touch-action: none; cursor: grab; }
+.patch-node-ports { display: flex; flex-wrap: wrap; gap: 3px; margin-top: 5px; }
+.patch-node-ports button, .patch-node-ports span { font-size: 10px; color: var(--muted); background: #161f19; border: 1px solid #536a54; padding: 4px; border-radius: 4px; }
+.patch-node-ports [data-source], .patch-node-ports [data-wire-output] { margin-left: auto; color: var(--green); }
+.patch-node-ports [aria-pressed=true], .patch-node-ports button:hover { border-color: var(--green); background: #344532; }
+.patch-workshop #patch-status { min-height: 32px; }
+.patch-workshop #editor { min-width: 0; }
+.patch-workshop #editor .panel-heading { display: block; padding: 12px; }
+.patch-workshop #editor .panel-heading h2 { margin-bottom: 5px; font-size: 19px; }
+.patch-workshop #editor .tag { display: inline-block; font-size: 10px; max-width: 100%; }
+.patch-inspector .controls { padding: 12px; border: 0; }
+.patch-inspector .parameter { margin-top: 16px; }
+.patch-inspector .number-unit input { width: 80px; font-size: 19px; }
+.patch-inspector output { font-size: 17px; }
+.patch-inspector .wave-options { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.patch-inspector .hint { font-size: 12px; }
+.patch-inspector #remove-module { margin-top: 15px; }
+@media (max-width: 1180px) {
+  .patch-workshop { grid-template-columns: 172px minmax(0, 1fr) 250px; gap: 8px; }
+}
+@media (max-width: 960px) {
+  .patch-workshop { grid-template-columns: 155px minmax(0, 1fr); }
+  .patch-workshop #editor { grid-column: 2; }
+  .patch-library { grid-row: span 2; }
+}
+@media (max-width: 600px) {
+  .patch-scope, .patch-workshop { grid-template-columns: minmax(0, 1fr); }
+  .patch-workshop #editor { grid-column: 1; }
+  .patch-library { grid-row: auto; }
+  .patch-library .catalog-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); max-height: 112px; }
+  .patch-scope-controls { border-top: 1px solid var(--line); border-left: 0; }
+  .patch-workshop .patch-builder { grid-row: 1; }
+}
