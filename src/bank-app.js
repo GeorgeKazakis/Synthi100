@@ -294,6 +294,10 @@ document.querySelectorAll('[data-preset]').forEach(button => button.addEventList
     const filter = preset === 'lowpass' ? 'lp1' : 'hp1';
     ids = [1, filter];settings.get(1).waveform = 'sawtooth';settings.get(filter).cutoff = 700;
   }
+  if (preset === 'noise-lowpass') {
+    ids = ['noise1', 'lp1'];
+    settings.get('lp1').cutoff = 1200;
+  }
   if (preset === 'envelope') { ids = [1, 'vca1'];controlIds = ['env1'];settings.get('vca1').envelope = 'env1'; }
   if (preset === 'cutoff-envelope') {
     ids = [1, 'lp1'];controlIds = ['env1'];settings.get(1).waveform = 'sawtooth';
