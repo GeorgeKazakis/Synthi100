@@ -11,8 +11,6 @@
   color: var(--text);
   min-height: 100vh;
 }
-.bank-page .topbar { border-color: #2e4033; padding-block: 18px 14px; }
-.bank-page .brand svg { color: #bde88c; }
 .bank-page .patch-scope {
   color-scheme: dark; --text: #e8f1e7; --muted: #b2c7b5; --green: #c6eb9c; --line: #3c5143;
   background: #16251c; box-shadow: 0 7px 18px #08120c66;
@@ -28,7 +26,6 @@
 .bank-page .patch-inspector :is(select, #vca-envelope, #filter-envelope) { background: #15241b; color: #dce9dc; border-color: #4a6350; }
 .bank-page .patch-inspector .wave-options input:checked + span { background: #2b442e; color: #d6f1bc; }
 .bank-page .patch-inspector .wave-options label > span { border-color: #526a56; }
-.bank-page .wrap { max-width: 1540px; }
 .workshop-title { margin: 15px 0 12px; font-size: clamp(24px, 3vw, 36px); letter-spacing: -.8px; }
 .patch-scope { display: grid; grid-template-columns: minmax(0, 1fr) 260px; margin-bottom: 16px; }
 .patch-scope .bank-scopes { padding: 14px; }
