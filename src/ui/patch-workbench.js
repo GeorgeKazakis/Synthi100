@@ -30,7 +30,9 @@ export function createPatchWorkbench({ select, connect, deploy, announce, descri
   const $ = id => document.getElementById(id);
   const matrix = $('patch-matrix'), board = $('patch-board'), trace = $('patch-trace');
   const positions = new Map();
+  const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
   let state, activePin = null, tracing = false, picked = null, cableDrag = null, skipClick = false;
+  let frame = 0, lastFrame = 0;
 
   function chosenPin() {
     return state.pins.find(pin => activePin && samePin(activePin, pin)) ??
@@ -97,13 +99,17 @@ export function createPatchWorkbench({ select, connect, deploy, announce, descri
     drawWires();
   }
 
-  function drawWires() {
+  function drawWires(time = 0) {
     const canvas = board.querySelector('canvas'), surface = canvas.parentElement;
     const rect = surface.getBoundingClientRect(), ratio = Math.min(window.devicePixelRatio || 1, 2);
-    canvas.width = Math.round(rect.width * ratio);
-    canvas.height = Math.round(rect.height * ratio);
+    const width = Math.round(rect.width * ratio), height = Math.round(rect.height * ratio);
+    if (canvas.width !== width || canvas.height !== height) {
+      canvas.width = width;
+      canvas.height = height;
+    }
     const ctx = canvas.getContext('2d');
-    ctx.scale(ratio, ratio);
+    ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
+    ctx.clearRect(0, 0, rect.width, rect.height);
     ctx.lineCap = 'round';
     const chosen = chosenPin();
     const lit = tracedPins();
@@ -117,13 +123,24 @@ export function createPatchWorkbench({ select, connect, deploy, announce, descri
       ctx.moveTo(x, y);
       ctx.bezierCurveTo(x + bend, y, endX - bend, endY, endX, endY);
       ctx.lineWidth = pin === chosen ? 7 : 6;
-      ctx.strokeStyle = '#090f18';
+      ctx.strokeStyle = '#0a140c';
       ctx.stroke();
       ctx.lineWidth = pin === chosen ? 4 : 2.5;
-      ctx.setLineDash(controlPath(state.pins, pin) ? [6, 4] : []);
-      ctx.strokeStyle = !lit.has(pin) ? '#59677b' : controlPath(state.pins, pin) ? '#a8bbfe' : '#f4bc67';
+      const cv = controlPath(state.pins, pin), highlighted = lit.has(pin);
+      ctx.setLineDash(cv ? [6, 4] : []);
+      ctx.strokeStyle = !highlighted ? '#5d7763' : cv ? '#f0b879' : '#c8ed8f';
       ctx.stroke();
       ctx.setLineDash([]);
+      if (time && highlighted) {
+        const progress = (time % 1450) / 1450, remaining = 1 - progress;
+        const px = remaining ** 3 * x + 3 * remaining ** 2 * progress * (x + bend) +
+          3 * remaining * progress ** 2 * (endX - bend) + progress ** 3 * endX;
+        const py = remaining ** 2 * (1 + 2 * progress) * y + progress ** 2 * (3 - 2 * progress) * endY;
+        ctx.beginPath();
+        ctx.arc(px, py, 3.2, 0, 2 * Math.PI);
+        ctx.fillStyle = cv ? '#ffe4ba' : '#f1ffce';
+        ctx.fill();
+      }
     }
     if (cableDrag?.moved) {
       const from = surface.querySelector(`[data-source="${cableDrag.source}"] i`).getBoundingClientRect();
@@ -134,11 +151,29 @@ export function createPatchWorkbench({ select, connect, deploy, announce, descri
       ctx.moveTo(x, y);
       ctx.bezierCurveTo(x + bend, y, endX - bend, endY, endX, endY);
       ctx.lineWidth = 3;
-      ctx.strokeStyle = '#d7e5ff';
+      ctx.strokeStyle = '#e6f4ce';
       ctx.setLineDash([6, 4]);
       ctx.stroke();
     }
   }
+
+  function updateAnimation() {
+    cancelAnimationFrame(frame);
+    frame = 0;
+    if (!tracing || !state?.playing || reducedMotion.matches || document.hidden) return;
+    function tick(time) {
+      if (time - lastFrame >= 33) {
+        drawWires(time);
+        lastFrame = time;
+      }
+      frame = requestAnimationFrame(tick);
+    }
+    frame = requestAnimationFrame(tick);
+  }
+  reducedMotion.addEventListener('change', () => {
+    updateAnimation();
+    if (tracing && reducedMotion.matches) drawWires();
+  });
 
   function render(next = state) {
     state = next;
@@ -151,6 +186,7 @@ export function createPatchWorkbench({ select, connect, deploy, announce, descri
     trace.hidden = !tracing;
     renderMatrix(state, edge);
     if (tracing) renderBoard(edge);
+    updateAnimation();
   }
 
   function setPin(pin) {

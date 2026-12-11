@@ -116,7 +116,7 @@ function renderModules() {
   $('trigger-envelopes').hidden = !usedEnvelopes().length;
   $('trigger-envelopes').disabled = !engine.playing;
   $('remove-module').hidden = !inChainOrControls(selectedId);
-  workbench.render({ ids: [...chain, ...controlIds], selected: selectedId, pins });
+  workbench.render({ ids: [...chain, ...controlIds], selected: selectedId, pins, playing: engine.playing });
 }
 function setRange(id, value, max = 100, min = 0) {
   $(id).value = value;$(id).style.setProperty('--progress', `${(value - min) / (max - min) * 100}%`);
