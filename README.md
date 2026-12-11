@@ -1,6 +1,6 @@
 # Synthi100
 
-A small browser sound lab: learn synthesis by hearing and seeing one module at a time, with Greek explanations and familiar English synthesis terms. The main page offers **12 oscillators, 2 noise generators, 8 filters, 8 VCA, and 3 envelopes**, with an ordered signal chain and separate envelope connections to VCA gain or filter cutoff. The separate Examples page has six lessons: single oscillator, LFO → VCO, oscillator → low-pass, oscillator → VCA controlled by an envelope, envelope → filter cutoff, and noise → filter → VCA controlled by an envelope.
+A small browser sound lab: learn synthesis by hearing and seeing one module at a time, with Greek explanations and familiar English synthesis terms. The main page offers **12 oscillators, 2 noise generators, 8 filters, 8 VCA, and 3 envelopes**, with an ordered signal chain and separate envelope connections to VCA gain or filter cutoff. The separate Examples page has seven lessons: single oscillator, LFO → VCO, oscillator → low-pass, oscillator → VCA controlled by an envelope, envelope → filter cutoff, noise → filter → VCA controlled by an envelope, and ring modulation.
 
 [Open the live sound lab](https://georgekazakis.github.io/Synthi100/)
 
@@ -13,6 +13,8 @@ A small browser sound lab: learn synthesis by hearing and seeing one module at a
 [Try the envelope → filter cutoff example](https://georgekazakis.github.io/Synthi100/examples.html#cutoff-envelope-example)
 
 [Try the noise + filter + VCA + envelope example](https://georgekazakis.github.io/Synthi100/examples.html#noise-example)
+
+[Try the ring modulator example](https://georgekazakis.github.io/Synthi100/examples.html#ring-mod-example)
 
 An educational prototype for incremental exploration in the context of SYNTHESIS WP3. **It is not yet calibrated to the Athens Synthi 100, is not a validated digital twin, and does not claim to reproduce its circuitry or sound.** This repository contains only the standalone demonstrator and general educational material; no confidential proposal documents, partner discussions, budgets, recordings, or measurement data are included.
 
@@ -60,7 +62,7 @@ In a VCA's editor, choose manual control or **Envelope 1/2/3**. Choosing an enve
 
 Start audio to trigger all connected envelopes once, including envelopes assigned only to filters. Press **Παίξε envelopes** to retrigger them together, or a particular envelope's Play button to trigger only that source. The VCA closes after Decay while its oscillator continues; a filter returns to its initial cutoff. Unassigned envelopes do not trigger automatically. A selected envelope shows its scheduled curve and real sampled CV. Changing assignment or topology stops audio. Removing an envelope returns its assigned filters to manual cutoff and resets assigned VCA to manual gain zero, avoiding an unexpected sustained tone. Clear and presets reset the control rack as well as the signal path. Stop, Escape and tab changes end both audio and CV sources.
 
-These are ideal linear gain stages and single-output, single-trigger DAOD controls, not measured Synthi 100 circuitry. The real output channels' panning, tone controls, and muting facilities, and the shapers' dual outputs, integrated audio-shaping facilities, triggering modes and voltage/time calibration are not reproduced. Envelope-to-pitch connections are not yet available. All six fixed lessons remain available in Examples.
+These are ideal linear gain stages and single-output, single-trigger DAOD controls, not measured Synthi 100 circuitry. The real output channels' panning, tone controls, and muting facilities, and the shapers' dual outputs, integrated audio-shaping facilities, triggering modes and voltage/time calibration are not reproduced. Envelope-to-pitch connections are not yet available. The fixed lessons remain available in Examples.
 
 ## Envelope → cutoff in the main workshop
 
@@ -150,6 +152,12 @@ The underlying buffer approximates broadband white noise within the digital audi
 
 Colour and Level are inspired by the real Synthi 100's noise-source controls. The lesson and the two selectable workshop generators share the same ideal digital noise model.
 
+## Ring modulator example
+
+Two sine oscillators feed a bipolar multiplier: A at 440 Hz and B at 110 Hz. The product of two sines contains a cosine at the difference frequency (330 Hz) and one at the sum (550 Hz), with equal amplitudes. The individual input levels are adjustable during playback. Set either level to zero to hear the product fall silent. Turn on **Μόνο είσοδος A (dry)** to hear the original 440 Hz sine at its current level, then switch back to compare the sound. The three scopes show both inputs and the monitored output at the same scale before speaker attenuation.
+
+The Web Audio graph connects A to a GainNode and B to its gain AudioParam with an intrinsic value of zero. This applies B, including its negative half-cycle, as the multiplier at audio rate. The lesson uses normalized levels and an ideal transfer function. Athens measurements are still needed for physical voltage scale, carrier leakage, balance and frequency response. The three patchable ring modulators are scheduled for M5.
+
 ## Run locally
 
 No package installation or build step. Requires Node.js 20+ for the optional local server and tests.
@@ -164,13 +172,13 @@ Open the printed `http://127.0.0.1:4173/` URL in a modern browser. Serve over HT
 node --test
 ```
 
-Tests cover the examples plus catalogue families/ranges, duplicate/invalid chain rejection, all-31 routing, CV/audio processor placement, independent envelopes, shared envelope connections, cutoff mapping and endpoint bounds, noise sample statistics, live source edits without retrigger, bypass, graph cleanup, start/stop races, restart, and master gain limiting using a small Web Audio test double. To check real Web Audio nodes without playing through speakers, open `http://127.0.0.1:4173/test/audio-browser.html` for offline renders, including LP/HP spectral effects, CV filtering, exact bypass, all eight filters in series at maximum resonance, sample-level VCA/envelope multiplication, cutoff-envelope brightening and return to base cutoff, shared cutoff/VCA control, HP sweeps, all eight filters sharing CV, noise filtering, noise VCA silence, source Colour before the external filter, live Level changes, zero-Level silence, and full-Level Colour extremes with resonance. They do not replace listening on a real device.
+Tests cover the examples plus catalogue families/ranges, duplicate/invalid chain rejection, all-31 routing, CV/audio processor placement, independent envelopes, shared envelope connections, cutoff mapping and endpoint bounds, noise sample statistics, live source edits without retrigger, bypass, graph cleanup, start/stop races, restart, and master gain limiting using a small Web Audio test double. To check real Web Audio nodes without playing through speakers, open `http://127.0.0.1:4173/test/audio-browser.html` for offline renders, including LP/HP spectral effects, CV filtering, exact bypass, all eight filters in series at maximum resonance, sample-level VCA/envelope multiplication, cutoff-envelope brightening and return to base cutoff, shared cutoff/VCA control, HP sweeps, all eight filters sharing CV, noise filtering, noise VCA silence, source Colour before the external filter, live Level changes, zero-Level silence, full-Level Colour extremes with resonance, and ring modulation sidebands, zero-input silence, and the dry signal. They do not replace listening on a real device.
 
 ## Keep it simple
 
 ```text
 index.html             31-module catalogue, signal chain, envelope controls, editor
-examples.html          Six lessons, including noise → filter → VCA with envelope
+examples.html          Seven lessons, including the ring modulator
 styles.css             Responsive instrument panel
 src/bank-app.js        Catalogue/chain/editor state and interactions
 src/app.js             Original examples' state and interactions

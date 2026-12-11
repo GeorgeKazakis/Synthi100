@@ -6,6 +6,7 @@ import { FilterExampleEngine } from '../src/audio/filter-example.js';
 import { EnvelopeExampleEngine, ENVELOPE_DEFAULTS, envelopeLevel } from '../src/audio/envelope-example.js';
 import { CutoffEnvelopeEngine, CUTOFF_ENV_DEFAULTS } from '../src/audio/cutoff-envelope-example.js';
 import { NoiseExampleEngine, NOISE_DEFAULTS } from '../src/audio/noise-example.js';
+import { RingModExampleEngine } from '../src/audio/ring-mod-example.js';
 const results = document.querySelector('#results');
 let failures = 0;
 async function check(name, run) {
@@ -311,6 +312,33 @@ await check('all source Colour extremes at maximum Level and resonance stay fini
     for (const value of samples.after) { assert(Number.isFinite(value), 'Non-finite source-coloured noise');peak = Math.max(peak, Math.abs(value)); }
     assert(peak > 0.001 && peak < 0.5, `Unexpected full-Level coloured-noise peak: ${peak}`);
   }
+});
+async function renderRing({ silentInput, dry = false } = {}) {
+  const { offline, context } = makeOffline(1);
+  const engine = new RingModExampleEngine(() => context);
+  if (silentInput) engine.setLevel(silentInput, 0);
+  engine.setDry(dry);
+  await engine.start();
+  return (await offline.startRendering()).getChannelData(0);
+}
+await check('a bipolar ring modulator produces only the expected 330 and 550 Hz sidebands', async () => {
+  const samples = await renderRing();
+  for (const hz of [330, 550]) {
+    const amplitude = harmonic(samples, hz);
+    assert(Math.abs(amplitude - 0.045) < 1e-5, `Unexpected amplitude at ${hz} Hz: ${amplitude}`);
+  }
+  for (const hz of [0, 110, 440]) assert(harmonic(samples, hz) < 1e-6, `Unexpected component at ${hz} Hz`);
+});
+await check('zero level on either ring input gives silence', async () => {
+  for (const silentInput of ['a', 'b']) {
+    const samples = await renderRing({ silentInput });
+    assert(samples.every(sample => sample === 0), `Input ${silentInput} at zero leaked audio`);
+  }
+});
+await check('ring modulator dry comparison outputs only the 440 Hz input, even with B silent', async () => {
+  const samples = await renderRing({ dry: true, silentInput: 'b' });
+  assert(Math.abs(harmonic(samples, 440) - 0.09) < 1e-5, 'Dry comparison changed the 440 Hz amplitude');
+  for (const hz of [110, 330, 550]) assert(harmonic(samples, hz) < 1e-6, `Dry comparison leaked ${hz} Hz`);
 });
 document.querySelector('#status').textContent = failures ? `${failures} checks failed` : `${results.children.length} checks passed`;
 </script></body></html>

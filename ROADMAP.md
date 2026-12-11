@@ -4,9 +4,9 @@ The goal is a playable browser implementation of the standard EMS Synthi 100 fac
 
 ## Start here in the next session
 
-**Next task: M1, ring modulator lesson.** Build a single ring modulator using two existing oscillator sources and an ideal bipolar multiplier. Use 440 Hz and 110 Hz sine waves and verify output at 330 Hz and 550 Hz. Show both inputs and the output, and include a dry comparison. Leave the workshop's ordered routing in place. Add all three independently patchable units in M5, after the routing model supports two inputs.
+**Next task: M2, first patch graph.** Define named signal, CV and trigger ports with ranges and units. Implement a minimal acyclic signal graph alongside the workshop. Start with one noise source feeding two filters, then verify summing two sources at one input.
 
-Useful entry points include [the catalogue](src/audio/catalog.js), [the workshop engine](src/audio/chain-engine.js), [the workshop UI](src/bank-app.js), [the fixed lessons](examples.html), and [the chain tests](test/chain.test.js). The Noise → LP preset is a small example of how a workshop preset is wired.
+**M1 handoff.** The [ring modulator lesson](examples.html#ring-mod-example) is implemented in [Add the ring modulator lesson](https://github.com/GeorgeKazakis/Synthi100/compare/main...codex/ring-modulator-lesson). The [offline checks](test/audio-browser.html) cover 330 Hz and 550 Hz, silence with either level at zero, and dry 440 Hz playback. Athens voltage scales, carrier leakage, balance and frequency response still need measurement in M8.
 
 ## Component inventory
 
@@ -18,7 +18,7 @@ Useful entry points include [the catalogue](src/audio/catalog.js), [the workshop
 | 3 envelope shapers | Three ideal Delay–Attack–On–Decay CV sources with a single trigger mode | Add dual CV outputs, integrated audio shaping, CV over timing, and the five documented modes (M4) |
 | 8 voltage-controlled output amplifiers | Eight ideal gain stages with envelope control | Provide individual outputs, fader, tone filter, mute, pan and AC/DC metering (M6) |
 | 1 dual-output random voltage generator | Planned | Stepped CV with adjustable range, mean interval and timing variation (M4) |
-| 3 ring modulators | Planned | Two-input lesson (M1), then three units with independent audio ports (M5) |
+| 3 ring modulators | One ideal bipolar unit in a two-input lesson (M1) | Three units with independent audio ports (M5) |
 | 1 octave filter bank, 8 fixed bands | Planned | Parallel band-pass stages with individual levels, one octave apart from 62.5 Hz to 8 kHz (M3) |
 | 2 spring reverbs | Planned | Independent spring-like responses with CV over the wet/dry ratio (M5) |
 | 3 voltage-controlled slew limiters | Planned | Smooth stepped CV with an adjustable, CV-controlled slew rate (M4) |
@@ -37,8 +37,8 @@ The brochure also describes Computer Synthi integration, vocoder expansion, and 
 | ID | Status | Deliverable and completion check |
 | --- | --- | --- |
 | M0 | Done | Existing workshop and six fixed lessons run, including two independent noise sources and the Noise → LP preset. |
-| M1 | Next | Standalone ring modulation lesson. Verify the sum and difference frequencies, and silence with either input at zero. |
-| M2 | Planned | Add an explicit patch graph alongside the workshop. Give modules named signal, CV and trigger ports with documented ranges and units. Route a source to two destinations, sum two sources, and use one source for both audio and CV where the port mapping permits it. Keep feedback paths out of the first graph until delayed, bounded feedback has a defined behaviour. Map the documented instrument sockets as hardware evidence becomes available. |
+| M1 | Done | Standalone ring modulation lesson with dry comparison. Offline checks cover the sum and difference frequencies and silence with either input at zero. |
+| M2 | Next | Add an explicit patch graph alongside the workshop. Give modules named signal, CV and trigger ports with documented ranges and units. Route a source to two destinations, sum two sources, and use one source for both audio and CV where the port mapping permits it. Keep feedback paths out of the first graph until delayed, bounded feedback has a defined behaviour. Map the documented instrument sockets as hardware evidence becomes available. |
 | M3 | Planned | Add the octave filter bank. Check each band in isolation and provide a white-noise preset to hear its effect. |
 | M4 | Planned | Add the random voltage generator and the three slew limiters. Expand the envelope shapers to threshold triggering, sustained hold, single shot, free-run and gate-enabled looping. Verify timing, both output shapes and independent trigger paths using the audio clock. |
 | M5 | Planned | Integrate the ring modulators, spring reverbs, envelope followers, frequency-to-voltage converter, and richer oscillator ports. Verify independent instances, wet/dry control and the CV produced from known input tones and levels. |
