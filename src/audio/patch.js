@@ -1,4 +1,4 @@
-import { chainRoutes, isAudioSource, isEnvelope, isFilter, isNoise, isOctaveBank, isOscillator, isRingModulator, isTrack, isVCA, moduleSpec, RING_MODULATOR } from './catalog.js?v=sequencer';
+import { chainRoutes, isAudioSource, isEnvelope, isFilter, isNoise, isOctaveBank, isOscillator, isRingModulator, isTrack, isVCA, moduleSpec, RING_MODULATOR } from './catalog.js?v=phone-audio';
 
 export const OUTPUT = 'speaker';
 export const portKey = ({ id, port }) => id + ':' + port;

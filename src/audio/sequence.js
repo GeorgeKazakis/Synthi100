@@ -1,4 +1,4 @@
-import { isFilter, isOscillator, isVCA, TRACKS } from './catalog.js?v=sequencer';
+import { isFilter, isOscillator, isVCA, TRACKS } from './catalog.js?v=phone-audio';
 
 // The visitor's melody, as plain data. Notes are MIDI numbers (69 = A4 = 440 Hz); null is a rest.
 // Every pattern stores 16 steps for all six tracks. `steps` only sets how many of them play.

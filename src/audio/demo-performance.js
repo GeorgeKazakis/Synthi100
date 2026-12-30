@@ -1,8 +1,8 @@
-import { defaultModuleSettings, isEnvelope, isNoise, isOscillator, normalizeModuleSettings } from './catalog.js?v=sequencer';
-import { OUTPUT } from './patch.js?v=sequencer';
-import { BARS, BAR, pieceNotes, SIXTEENTH } from './invention.js?v=sequencer';
-import { ASTURIAS_LOOP, ASTURIAS_SIXTEENTH, asturiasNotes, ELISE_LENGTH, ELISE_SIXTEENTH, eliseNotes, KING_LOOP, KING_SIXTEENTH, kingNotes } from './classic-songs.js?v=sequencer';
-import { flightNotes, FLIGHT_SIXTEENTH, machineNotes, MACHINE_SIXTEENTH } from './electronic-songs.js?v=sequencer';
+import { defaultModuleSettings, isEnvelope, isNoise, isOscillator, normalizeModuleSettings } from './catalog.js?v=phone-audio';
+import { OUTPUT } from './patch.js?v=phone-audio';
+import { BARS, BAR, pieceNotes, SIXTEENTH } from './invention.js?v=phone-audio';
+import { ASTURIAS_LOOP, ASTURIAS_SIXTEENTH, asturiasNotes, ELISE_LENGTH, ELISE_SIXTEENTH, eliseNotes, KING_LOOP, KING_SIXTEENTH, kingNotes } from './classic-songs.js?v=phone-audio';
+import { flightNotes, FLIGHT_SIXTEENTH, machineNotes, MACHINE_SIXTEENTH } from './electronic-songs.js?v=phone-audio';
 
 // "Oscillator → LP → VCA" shorthand: each pair is [from, id, port].
 const wire = pairs => pairs.map(([from, id, port]) => ({ from, id, port }));

@@ -1,5 +1,5 @@
-import { isEnvelope, isFilter, isNoise, isOctaveBank, isOscillator, isRingModulator, isTrack, isVCA } from '../audio/catalog.js?v=sequencer';
-import { acceptsPin, OUTPUT, patchInputs, patchName, portLabel, samePin, signalPath } from '../audio/patch.js?v=sequencer';
+import { isEnvelope, isFilter, isNoise, isOctaveBank, isOscillator, isRingModulator, isTrack, isVCA } from '../audio/catalog.js?v=phone-audio';
+import { acceptsPin, OUTPUT, patchInputs, patchName, portLabel, samePin, signalPath } from '../audio/patch.js?v=phone-audio';
 
 const isControl = port => ['pitch', 'cutoff', 'gain', 'trigger'].includes(port);
 const shortName = id => isOscillator(id) ? `OSC ${id}` : isEnvelope(id) ? `ENV ${id.at(-1)}` : isTrack(id) ? `SEQ ${patchName(id).at(-1)}` : isRingModulator(id) ? 'RING' : patchName(id);
