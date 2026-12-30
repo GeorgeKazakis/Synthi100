@@ -191,6 +191,12 @@ export function createSequencerPanel({ getState, onEdit, onKnobTarget, onPlay, o
   });
   $('seq-erase').onclick = () => edit(cursor.row, cursor.step, null);
 
+  function renderTempo() {
+    const { tempo } = getState().sequence, slider = $('seq-tempo');
+    slider.value = tempo;
+    slider.style.setProperty('--progress', `${(tempo - TEMPO.min) / (TEMPO.max - TEMPO.min) * 100}%`);
+    $('seq-tempo-value').textContent = `${Math.round(tempo)} BPM`;
+  }
   const setting = (id, key) => $(id).addEventListener('change', event => {
     const value = Number(event.target.value);
     getState().sequence[key] = key === 'scale' ? event.target.value : value;
@@ -200,7 +206,7 @@ export function createSequencerPanel({ getState, onEdit, onKnobTarget, onPlay, o
   setting('seq-steps', 'steps');setting('seq-root', 'root');setting('seq-scale', 'scale');
   $('seq-tempo').addEventListener('input', event => {
     getState().sequence.tempo = Number(event.target.value);
-    $('seq-tempo-value').textContent = `${event.target.value} BPM`;
+    renderTempo();
     onEdit();
   });
   $('seq-only').onchange = event => { only = event.target.checked; };
@@ -274,8 +280,7 @@ export function createSequencerPanel({ getState, onEdit, onKnobTarget, onPlay, o
     build(state);
     $('seq-play').innerHTML = playing && !paused ? '<span aria-hidden="true">❚❚</span> Παύση' : `<span aria-hidden="true">▶</span> ${paused ? 'Συνέχεια' : 'Παίξε'}`;
     $('seq-play').disabled = !canPlay;
-    $('seq-tempo').value = sequence.tempo;$('seq-tempo-value').textContent = `${Math.round(sequence.tempo)} BPM`;
-    $('seq-tempo').style.setProperty('--progress', `${(sequence.tempo - TEMPO.min) / (TEMPO.max - TEMPO.min) * 100}%`);
+    renderTempo();
     $('seq-steps').value = sequence.steps;$('seq-root').value = sequence.root;$('seq-scale').value = sequence.scale;
     $('seq-root').disabled = sequence.scale === 'free';
     $('seq-add').disabled = tracks.length === TRACKS.length;

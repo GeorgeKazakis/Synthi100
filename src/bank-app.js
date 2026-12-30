@@ -6,7 +6,7 @@ import { applyKnob, emptySequence, knobsOf, lockedNote, noteFrequency, trackInde
 import { playStep, StepSequencer } from './audio/step-sequencer.js?v=sequencer';
 import { songPatch, STARTER } from './audio/starter-melody.js?v=sequencer';
 import { decodePatch, encodePatch, hasPatchLink } from './audio/patch-link.js?v=sequencer';
-import { createSequencerPanel } from './ui/sequencer-panel.js?v=sequencer';
+import { createSequencerPanel } from './ui/sequencer-panel.js?v=tempo-bar';
 import { createDemoPlayer } from './ui/demo-player.js?v=sequencer';
 import { createOctaveBandControls } from './ui/octave-band-controls.js';
 import { Scope } from './ui/scope.js';
