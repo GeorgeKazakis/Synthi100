@@ -57,8 +57,11 @@ export class IdealVCO {
   }
 
   // Sequenced pitch at an audio-clock time. The manual base frequency in settings stays unchanged.
-  setFrequencyAt(frequency, when) {
-    this.oscillator.frequency.setValueAtTime(clamp(frequency, this.range.min, this.range.max), when);
+  // An optional glide target gives a fast pitch drop, as in a kick drum.
+  setFrequencyAt(frequency, when, glideTo = null) {
+    const bounded = value => clamp(value, this.range.min, this.range.max);
+    this.oscillator.frequency.setValueAtTime(bounded(frequency), when);
+    if (glideTo) this.oscillator.frequency.exponentialRampToValueAtTime(bounded(glideTo), when + 0.07);
   }
 
   dispose() {

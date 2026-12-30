@@ -51,9 +51,9 @@ export class IdealVCA {
     if (envelope) { this.output.gain.setValueAtTime(0, context.currentTime);envelope.output.connect(this.control);this.control.connect(this.output.gain); }
     this.setParameters(settings, true);
   }
-  setParameters(settings, immediate = false) {
+  setParameters(settings, immediate = false, when = this.context.currentTime) {
     this.settings = normalizeModuleSettings(settings);
-    const now = this.context.currentTime, param = this.control?.gain ?? this.output.gain;
+    const now = when, param = this.control?.gain ?? this.output.gain;
     param.cancelScheduledValues(now);
     if (immediate) param.setValueAtTime(this.settings.gain, now);else param.setTargetAtTime(this.settings.gain, now, 0.015);
   }

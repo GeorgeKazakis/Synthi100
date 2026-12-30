@@ -2,7 +2,7 @@ import { OSCILLATORS, FILTERS, VCAS, ENVELOPES, NOISE_SOURCES, RING_MODULATOR, O
 import { OUTPUT, patchName, presetPins, signalPath, signalSources, togglePin, validatePins } from './audio/patch.js?v=octave-bank';
 import { createPatchWorkbench } from './ui/patch-workbench.js?v=octave-bank';
 import { ChainEngine } from './audio/chain-engine.js?v=demo';
-import { DEMO_CHAIN, DEMO_CONTROLS, DEMO_PINS, demoSettings, PIECE, playNote } from './audio/demo-performance.js';
+import { playNote } from './audio/demo-performance.js';
 import { EventScheduler } from './audio/event-scheduler.js';
 import { createDemoPlayer } from './ui/demo-player.js';
 import { createOctaveBandControls } from './ui/octave-band-controls.js';
@@ -21,8 +21,8 @@ let settings = newSettings();
 let chain = [1], controlIds = [], selectedId = 1, starting = false;
 let pins = presetPins(chain, settings);
 let envelopeTimers = [];
-// "edited" guards the visitor's own patch. "melody" is on while the loaded demo patch plays the piece.
-let edited = false, melody = false, sequence = null;
+// "edited" guards the visitor's own patch. "melody" is the song whose demo patch is loaded.
+let edited = false, melody = null, sequence = null;
 const ringSource = () => pins.find(pin => pin.port === 'b')?.from;
 const inChainOrControls = id => chain.includes(id) || controlIds.includes(id);
 const speakerPins = () => pins.filter(pin => pin.id === OUTPUT);
@@ -348,7 +348,7 @@ $('remove-module').addEventListener('click', () => {
   changePins(pins.filter(pin => pin.id !== id && pin.from !== id), chain.at(-1) ?? controlIds.at(-1) ?? null, `Αφαιρέθηκε: ${patchName(id)}.`);
 });
 $('clear-chain').addEventListener('click', () => {
-  setMelody(false);
+  setMelody(null);
   settings = newSettings();
   chain = [];
   controlIds = [];
@@ -356,7 +356,7 @@ $('clear-chain').addEventListener('click', () => {
   changePins([], null, 'Το patch άδειασε.');
 });
 document.querySelectorAll('[data-preset]').forEach(button => button.addEventListener('click', () => {
-  setMelody(false);
+  setMelody(null);
   settings = newSettings();
   controlIds = [];
   const preset = button.dataset.preset;
@@ -461,7 +461,7 @@ $('start').addEventListener('click', async () => {
       for (const id of chain) engine.update(settings.get(id));
       for (const id of controlIds) engine.update(settings.get(id));
       if (playsMelody()) {
-        sequence = new EventScheduler(engine.context, PIECE.events, (note, when) => playNote(engine, note, when), { duration: PIECE.duration, loop: true });
+        sequence = new EventScheduler(engine.context, melody.piece.events, (note, when) => playNote(engine, melody, note, when), { duration: melody.piece.duration, loop: true });
         sequence.start();
       }
     }
@@ -472,21 +472,23 @@ $('start').addEventListener('click', async () => {
 $('stop').addEventListener('click', () => stop());
 
 const playsMelody = () => melody && $('play-melody').checked;
-function setMelody(value) {
-  melody = value;
-  $('melody-control').hidden = !value;
-  if (value) $('play-melody').checked = true;
+function setMelody(song) {
+  melody = song;
+  $('melody-control').hidden = !song;
+  if (!song) return;
+  $('play-melody').checked = true;
+  $('melody-title').textContent = song.title;
 }
 $('play-melody').addEventListener('change', () => stop());
-function loadDemoPatch() {
+function loadDemoPatch(song) {
   if (edited && !confirm('Το patch του demo θα αντικαταστήσει το δικό σου. Να συνεχίσω;')) return false;
   settings = newSettings();
-  for (const [id, value] of demoSettings()) settings.set(id, value);
-  chain = [...DEMO_CHAIN];
-  controlIds = [...DEMO_CONTROLS];
+  for (const [id, value] of song.settings()) settings.set(id, value);
+  chain = [...song.chain];
+  controlIds = [...song.controls];
   workbench.reset();
-  changePins(DEMO_PINS.map(pin => ({ ...pin })), 'lp1', 'Φορτώθηκε το patch του demo. Πάτησε Έναρξη ήχου και άλλαξε το Cutoff του LP 1 όσο παίζει.');
-  setMelody(true);
+  changePins(song.pins.map(pin => ({ ...pin })), 'lp1', `Φορτώθηκε το patch «${song.title}». Πάτησε Έναρξη ήχου και άλλαξε το Cutoff του LP 1 όσο παίζει.`);
+  setMelody(song);
   edited = false;
   document.querySelector('.patch-scope').scrollIntoView({ block: 'start' });
   $('start').focus({ preventScroll: true });

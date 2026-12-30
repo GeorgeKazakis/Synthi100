@@ -28,20 +28,21 @@
     <h1 class="workshop-title">Εργαστήριο Synthi 100</h1>
     <section id="demo" class="demo" aria-labelledby="demo-title">
       <div class="demo-intro">
-        <div><h2 id="demo-title">Άκουσε τι μπορεί να κάνει</h2><p>Από έναν απλό τόνο μέχρι Bach, με εννέα μονάδες του εργαστηρίου. Διαρκεί 80 δευτερόλεπτα και δεν αλλάζει το δικό σου patch.</p></div>
+        <div><h2 id="demo-title">Άκουσε τι μπορεί να κάνει</h2><p>Διάλεξε κομμάτι και δες πώς χτίζεται, μονάδα προς μονάδα. Το demo δεν αλλάζει το δικό σου patch.</p></div>
         <div class="demo-transport"><button id="demo-play" class="primary" type="button"><span aria-hidden="true">▶</span> Παίξε το demo</button><button id="demo-stop" class="secondary" type="button" hidden><span aria-hidden="true">■</span> Διακοπή</button></div>
       </div>
+      <fieldset id="demo-songs" class="demo-songs"><legend>Κομμάτι</legend></fieldset>
       <p id="demo-error" class="error" role="alert" hidden></p>
       <div id="demo-stage" hidden>
         <ol id="demo-steps" class="demo-steps"></ol>
         <p id="demo-caption" class="demo-caption" role="status"></p>
-        <canvas id="demo-roll" class="demo-roll" role="img" aria-label="Οι νότες των δύο φωνών καθώς παίζουν."></canvas>
+        <canvas id="demo-roll" class="demo-roll" role="img" aria-label="Οι νότες κάθε φωνής καθώς παίζουν."></canvas>
         <div class="demo-view">
           <div id="demo-modules" class="demo-modules" aria-label="Ρυθμίσεις των μονάδων, μόνο για προβολή"></div>
           <div><p class="hint">Οι συνδέσεις στο patch matrix · μόνο για προβολή</p><div id="demo-matrix" class="patch-matrix demo-matrix" tabindex="0" aria-label="Μήτρα συνδέσεων του demo"></div></div>
         </div>
         <div class="demo-try"><button id="demo-load" class="primary" type="button">Δοκίμασέ το μόνος σου</button><p class="hint">Φορτώνει αυτό το patch στο εργαστήριο. Η μουσική συνεχίζει να παίζει όσο αλλάζεις τις ρυθμίσεις.</p></div>
-        <p class="demo-credit">J. S. Bach, Invention αρ. 8 σε Φα μείζονα, BWV 779. Νότες από την έκδοση CC0 του <a href="https://www.mutopiaproject.org/" target="_blank" rel="noopener noreferrer">Mutopia Project</a>.</p>
+        <p id="demo-credit" class="demo-credit"></p>
       </div>
     </section>
     <section class="patch-scope instrument" aria-label="Παλμογράφος και αναπαραγωγή"><div class="scope-section bank-scopes">
@@ -61,7 +62,7 @@
         <input id="output-volume" type="range" min="0" max="400" step="5" value="100">
       </div>
       <button id="trigger-envelopes" type="button" class="experiment bank-trigger" hidden disabled>Παίξε envelopes</button>
-      <label id="melody-control" class="melody-control" hidden><input id="play-melody" type="checkbox" checked> Παίξε την Invention με αυτό το patch</label>
+      <label id="melody-control" class="melody-control" hidden><input id="play-melody" type="checkbox" checked> <span>Παίξε «<span id="melody-title"></span>» με αυτό το patch</span></label>
       <p id="audio-status" class="audio-status" role="status">Ο ήχος είναι κλειστός.</p><p class="volume-note">Ξεκίνα με χαμηλή ένταση στα ηχεία ή τα ακουστικά σου. Escape για διακοπή.</p>
       </div>
     </section>

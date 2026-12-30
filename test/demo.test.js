@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { BAR, BARS, LOWER, noteFrequency, pieceNotes, UPPER } from '../src/audio/invention.js';
-import { DEMO, DEMO_CHAIN, DEMO_CONTROLS, DEMO_PINS, demoSettings, PIECE } from '../src/audio/demo-performance.js';
+import { BARS, LOWER, noteFrequency, pieceNotes, UPPER } from '../src/audio/invention.js';
+import { SONGS } from '../src/audio/demo-performance.js';
 import { EventScheduler } from '../src/audio/event-scheduler.js';
 import { normalizeModuleSettings } from '../src/audio/catalog.js';
 import { validatePins } from '../src/audio/patch.js';
@@ -17,19 +17,18 @@ test('both voices fill all 34 bars of 3/4', () => {
   assert.equal(first.name, 'F3');
 });
 
-test('the demo patch is valid and its settings are already normalized', () => {
-  validatePins([...DEMO_CHAIN, ...DEMO_CONTROLS], DEMO_PINS);
-  for (const value of demoSettings().values()) assert.deepEqual(normalizeModuleSettings(value), value);
-});
-
-test('demo steps are contiguous, sorted, and set state before their first note', () => {
+for (const song of SONGS) test(`${song.id}: valid patch, contiguous steps, and state before notes`, () => {
+  validatePins([...song.chain, ...song.controls], song.pins);
+  for (const value of song.settings().values()) assert.deepEqual(normalizeModuleSettings(value), value);
+  for (const event of song.events) for (const item of event.state ?? []) assert.deepEqual(normalizeModuleSettings(item), item);
   let end = 0;
-  for (const step of DEMO.steps) {
+  for (const step of song.steps) {
     assert.ok(Math.abs(step.start - end) < 1e-9);end = step.end;
-    assert.equal(DEMO.events.find(event => event.time >= step.start - 1e-9).type, 'step');
+    assert.equal(song.events.find(event => event.time >= step.start - 1e-9).type, 'step');
   }
-  assert.ok(DEMO.events.every((event, i) => !i || event.time >= DEMO.events[i - 1].time));
-  assert.ok(Math.abs(PIECE.duration - 34 * BAR) < 1e-9);
+  assert.deepEqual(new Set(song.steps.at(-1).active), new Set(song.order));
+  assert.equal(song.steps.at(-1).pins, song.pins.length);
+  assert.ok(song.piece.events.every(note => song.voices[note.voice] && note.time < song.piece.duration));
 });
 
 test('the scheduler queues exact audio times, resumes at an offset, loops, and stops', t => {
