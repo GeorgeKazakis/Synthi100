@@ -48,3 +48,43 @@ const KING = [
   ...bass.slice(0, -1).map(({ time }) => ({ type: 'note', voice: 'hat', time: time + 2 * KING_SIXTEENTH, duration: KING_SIXTEENTH }))
 ].sort((a, b) => a.time - b.time);
 export const kingNotes = (from, to, voices) => slice(KING, from * 16 * KING_SIXTEENTH, to * 16 * KING_SIXTEENTH, voices);
+
+// I. Albéniz, "Asturias (Leyenda)", first published as the Preludio of "Cantos de España", Op. 232.
+// Opening section, read from an early Unión Musical Española piano print. The closing bar is added here.
+// Each bar holds six melody notes on the even sixteenths; a repeated D (or Eb) fills the odd ones.
+// "*" marks the big chords, with the first note as their bass.
+export const ASTURIAS_SIXTEENTH = 60 / 138 / 4;
+export const ASTURIAS_LOOP = 50;
+const HOME = 'G3 D4 Eb4 C4 D4 Bb3', TURN = 'C4 A3 Bb3 C4 A3 Bb3', FALL = 'C4 A3 Bb3 G3 F3 Eb3';
+const LOW = 'D3 D4 Eb4 C4 D4 A3', RISE = 'D3 A3 C4 D4 Eb4 F4', ANSWER = 'D4 Eb4 C4 D4 Bb3 A3';
+const TENSE = '*C#3 Eb4 F4 D4 Eb4 Bb3', LEAD = '*D3 D4 Eb4 C#4 D4 A3', SETTLE = '*D3 D4 Eb4 C4 D4 Bb3';
+const ASTURIAS = [
+  HOME, HOME, HOME, TURN, HOME, HOME, HOME, FALL,
+  LOW, LOW, RISE, ANSWER, LOW, LOW, 'D3 C4 D4 Eb4 F4 D4', 'Eb4 C4 D4 Bb3 C4 A3',
+  HOME, HOME, HOME, TURN, HOME, HOME, HOME, FALL,
+  `*${LOW}`, `*${LOW}`, `*${RISE}`, ANSWER, `*${LOW}`, `*${LOW}`, `*${RISE}`, 'D4 Eb4 C4 D4 Bb3 D4',
+  '*G2 D4 Eb4 C4 D4 Bb3', '*G2 D4 Eb4 C4 D4 Bb3', '*G2 D4 Eb4 C4 D4 Bb3', TURN,
+  TENSE, TENSE, TENSE, 'C4 A3 Bb3 C4 G3 A3',
+  LEAD, TENSE, LEAD, TENSE, SETTLE, TURN,
+  'G3 A3 Bb3 C4 A3 Bb3', 'G3 A3 Bb3 G3 F3 Eb3', SETTLE, TURN
+];
+const CHORDS = { D3: ['D2', 'F#5', 'A5'], G2: ['G1', 'Bb5', 'D6'], 'C#3': ['C#2', 'G5', 'Bb5'] };
+const asturias = (() => {
+  const notes = [], step = ASTURIAS_SIXTEENTH;
+  const add = (voice, name, position, length) => notes.push({ type: 'note', voice, name, frequency: noteFrequency(name), time: position * step, duration: length * step });
+  const chord = (names, position, length) => ['chordBass', 'chordLow', 'chordHigh'].forEach((voice, i) => add(voice, names[i], position, length));
+  ASTURIAS.forEach((text, bar) => {
+    const melody = text.replace('*', '').split(' '), at = bar * 12;
+    const pedal = [36, 37, 38, 39, 41, 43].includes(bar) ? 'Eb' : 'D';
+    melody.forEach((name, i) => {
+      add('melody', name, at + 2 * i, 1);
+      add('pedal', `${pedal}4`, at + 2 * i + 1, 1);
+      if (bar >= 16 && bar < 48) add('octave', `${pedal}5`, at + 2 * i + 1, 1);
+    });
+    if (text.startsWith('*')) chord(CHORDS[melody[0]], at, 2);
+  });
+  add('melody', 'G3', ASTURIAS_LOOP * 12, 4);
+  chord(CHORDS.G2, ASTURIAS_LOOP * 12, 4);
+  return notes.sort((a, b) => a.time - b.time);
+})();
+export const asturiasNotes = (from, to, voices) => slice(asturias, from * 12 * ASTURIAS_SIXTEENTH, to * 12 * ASTURIAS_SIXTEENTH, voices);

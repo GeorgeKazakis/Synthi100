@@ -8,17 +8,21 @@
 .demo .primary:hover { background: #d9f5b9; }
 .demo .secondary { color: var(--text); background: transparent; border-color: #65815d; }
 .demo .secondary:hover { background: #283b2c; }
+/* Two classes outrank the shared .bank-page .output-volume rule. */
+.demo .demo-volume { display: flex; align-items: center; gap: 12px; max-width: 24rem; margin: 14px 0 0; font-size: 14px; }
+.demo .demo-volume input[type=range] { flex: 1; min-width: 0; margin: 0; }
+.demo .demo-volume output { min-width: 3.2em; text-align: right; }
 .demo-transport { display: flex; flex-wrap: wrap; gap: 8px; }
-.demo-songs { display: flex; flex-wrap: wrap; gap: 8px; border: 0; margin: 14px 0 0; padding: 0; }
+.demo-songs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; border: 0; margin: 14px 0 0; padding: 0; }
 .demo-songs legend { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-.demo-songs label { position: relative; flex: 1 1 200px; cursor: pointer; }
+.demo-songs label { position: relative; cursor: pointer; }
 .demo-songs input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
 .demo-songs label > span { display: block; height: 100%; padding: 9px 13px; border: 1px solid #3f5845; border-radius: 7px; background: #15221a; }
 .demo-songs label:hover > span { background: #283b2c; }
 .demo-songs input:checked + span { border-color: var(--green); background: #2b442e; }
 .demo-songs input:focus-visible + span { outline: 2px solid var(--orange); outline-offset: 2px; }
 .demo-songs strong { display: block; font-size: 15px; font-weight: 600; }
-.demo-songs small { color: var(--muted); font-size: 12px; }
+.demo-songs small { display: block; color: var(--muted); font-size: 12px; line-height: 1.4; margin-top: 2px; }
 .demo-steps { list-style: none; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 6px; margin: 14px 0 0; padding: 0; }
 .demo-steps button { position: relative; overflow: hidden; width: 100%; height: 100%; padding: 8px 8px 11px; font-size: 12px; line-height: 1.35; color: var(--muted); background: #15221a; border: 1px solid #3f5845; border-radius: 6px; }
 .demo-steps button:hover { background: #283b2c; }
@@ -54,6 +58,9 @@
 .melody-control input { width: 17px; height: 17px; flex-shrink: 0; margin-top: 1px; accent-color: var(--green); }
 @media (max-width: 960px) { .demo-view { grid-template-columns: minmax(0, 1fr); } }
 @media (max-width: 600px) {
+  .demo-songs { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .demo-songs label > span { padding: 8px 10px; }
+  .demo-songs strong { font-size: 13px; }
   .demo-steps { grid-auto-flow: row; grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .demo-modules { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .demo-transport, .demo-transport button, .demo-try button { width: 100%; }

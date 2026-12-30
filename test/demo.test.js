@@ -98,3 +98,10 @@ test('pause suspends without ending playback, resume continues, and stop release
   engine.pause();engine.stop();t.mock.timers.tick(100);
   assert.deepEqual(calls, ['suspend', 'resume', 'resume']);assert.equal(engine.playing, false);
 });
+
+test('Asturias alternates melody and pedal on every sixteenth', () => {
+  const { piece } = SONGS.find(song => song.id === 'asturias');
+  const times = piece.events.filter(note => ['melody', 'pedal'].includes(note.voice)).map(note => note.time);
+  assert.equal(times.length, 50 * 12);
+  assert.equal(new Set(times.map(time => time.toFixed(4))).size, times.length);
+});
