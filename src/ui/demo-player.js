@@ -1,11 +1,12 @@
 import { acceptsPin, OUTPUT, patchName, portLabel } from '../audio/patch.js?v=octave-bank';
 import { isEnvelope, isFilter, isNoise, isOscillator } from '../audio/catalog.js?v=octave-bank';
-import { ChainEngine } from '../audio/chain-engine.js?v=demo';
-import { DemoPerformer, SONGS } from '../audio/demo-performance.js';
-import { EventScheduler } from '../audio/event-scheduler.js';
+import { ChainEngine } from '../audio/chain-engine.js?v=songs';
+import { DemoPerformer, SONGS } from '../audio/demo-performance.js?v=songs';
+import { EventScheduler } from '../audio/event-scheduler.js?v=songs';
 
 const VISIBLE = 32; // sixteenths in the piano roll
 const hertz = new Intl.NumberFormat('el-GR', { maximumFractionDigits: 0 });
+const decimal = new Intl.NumberFormat('el-GR', { maximumFractionDigits: 1 });
 const short = id => isOscillator(id) ? `OSC ${id}` : isEnvelope(id) ? `ENV ${id.at(-1)}` : patchName(id);
 
 // The demo owns its engine and settings. It never reads or writes the workshop patch.
@@ -34,7 +35,7 @@ export function createDemoPlayer({ beforePlay, load }) {
     $('demo-matrix').innerHTML = `<table><thead><tr><th scope="col"><span class="matrix-corner">IN / OUT</span></th>${song.order.map(id => `<th scope="col">${short(id)}</th>`).join('')}</tr></thead>
       <tbody>${rows.map(({ id, port }) => `<tr><th scope="row">${id === OUTPUT ? 'Master' : short(id)} <small>${id === OUTPUT ? 'OUT' : portLabel(id, port)}</small></th>${song.order.map(from => {
         const pin = song.pins.findIndex(item => item.from === from && item.id === id && item.port === port);
-        return `<td>${acceptsPin(from, id, port) ? `<span class="demo-pin"${pin < 0 ? '' : ` data-pin="${pin}"`} data-signal="${isEnvelope(from) ? 'cv' : 'audio'}"></span>` : '·'}</td>`;
+        return `<td>${acceptsPin(from, id, port) ? `<span class="demo-pin"${pin < 0 ? '' : ` data-pin="${pin}"`} data-signal="${isEnvelope(from) || port === 'pitch' ? 'cv' : 'audio'}"></span>` : '·'}</td>`;
       }).join('')}</tr>`).join('')}</tbody></table>`;
     $('demo-credit').innerHTML = song.credit;
     modules = new Map(song.order.map(id => {
@@ -67,6 +68,8 @@ export function createDemoPlayer({ beforePlay, load }) {
     const settings = step.state.find(item => item.id === id) ?? song.settings().get(id);
     if (isNoise(id)) return [`Level ${Math.round(settings.level * 100)}%`, settings.level];
     if (isOscillator(id)) {
+      // A low-frequency source has no notes of its own.
+      if (!Object.values(song.voices).some(voice => voice.source === id)) return [`${decimal.format(settings.frequency)} Hz · LFO`, settings.depth];
       const note = notes.findLast(item => song.voices[item.voice].source === id && item.time <= position && item.time >= step.start);
       if (!note) return ['—', 0];
       if (note.glideTo) return [`${hertz.format(note.frequency)} → ${hertz.format(note.glideTo)} Hz`, position < note.time + note.duration ? 1 : 0];
@@ -128,22 +131,37 @@ export function createDemoPlayer({ beforePlay, load }) {
     drawRoll(position);
   }
   function animate(time) {
-    if (!engine.playing) return;
+    if (!engine.playing || engine.paused) return;
     if (time - lastDraw > (reducedMotion.matches ? 250 : 33)) { draw();lastDraw = time; }
     frame = requestAnimationFrame(animate);
   }
 
-  function setPlaying(playing) {
-    $('demo-play').hidden = playing;
-    $('demo-stop').hidden = !playing;
-    $('demo').classList.toggle('playing', playing);
+  const LABELS = { idle: ['▶', 'Παίξε το demo'], playing: ['❚❚', 'Παύση'], paused: ['▶', 'Συνέχεια'], ended: ['▶', 'Παίξε το ξανά'] };
+  function setState(state) {
+    const [icon, label] = LABELS[state];
+    $('demo-play').innerHTML = `<span aria-hidden="true">${icon}</span> ${label}`;
+    $('demo-restart').hidden = state === 'idle' || state === 'ended';
+  }
+  function pause() {
+    if (!engine.playing || engine.paused) return;
+    engine.pause();
+    cancelAnimationFrame(frame);
+    setState('paused');
+  }
+  async function resume() {
+    beforePlay();
+    await engine.resume();
+    if (!engine.playing || engine.paused) return;
+    setState('playing');
+    cancelAnimationFrame(frame);
+    frame = requestAnimationFrame(animate);
   }
   function stop() {
     ++request;
     scheduler?.stop();
     cancelAnimationFrame(frame);
     if (engine.playing) engine.stop();
-    setPlaying(false);
+    setState('idle');
   }
   async function play(index = 0) {
     stop();
@@ -163,13 +181,12 @@ export function createDemoPlayer({ beforePlay, load }) {
         duration: song.duration,
         onEnd: () => {
           stop();
-          $('demo-play').innerHTML = '<span aria-hidden="true">▶</span> Παίξε το ξανά';
+          setState('ended');
           $('demo-caption').textContent = `Αυτό ήταν όλο: ${song.order.length} μονάδες και ${song.pins.length} συνδέσεις. Δοκίμασε τώρα να τις αλλάξεις.`;
         }
       });
       scheduler.start(song.steps[index].start);
-      setPlaying(true);
-      if (document.activeElement?.name !== 'demo-song') $('demo-stop').focus({ preventScroll: true });
+      setState('playing');
       frame = requestAnimationFrame(animate);
     } catch (error) {
       stop();
@@ -177,10 +194,14 @@ export function createDemoPlayer({ beforePlay, load }) {
       $('demo-error').hidden = false;
     }
   }
-  engine.onStateChange = playing => { if (!playing) { scheduler?.stop();setPlaying(false); } };
+  engine.onStateChange = playing => { if (!playing) { scheduler?.stop();setState('idle'); } };
 
-  $('demo-play').addEventListener('click', () => play());
-  $('demo-stop').addEventListener('click', () => { stop();$('demo-play').focus({ preventScroll: true }); });
+  $('demo-play').addEventListener('click', () => {
+    if (!engine.playing) play();
+    else if (engine.paused) resume();
+    else pause();
+  });
+  $('demo-restart').addEventListener('click', () => { play();$('demo-play').focus({ preventScroll: true }); });
   $('demo-steps').addEventListener('click', event => {
     const button = event.target.closest('[data-step]');
     if (button) play(Number(button.dataset.step));
@@ -191,5 +212,5 @@ export function createDemoPlayer({ beforePlay, load }) {
     play();
   });
   chooseSong(Number(document.querySelector('[name=demo-song]:checked').value));
-  return { stop };
+  return { stop, pause };
 }

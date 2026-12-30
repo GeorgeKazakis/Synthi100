@@ -6,6 +6,7 @@ import { EventScheduler } from '../src/audio/event-scheduler.js';
 import { normalizeModuleSettings } from '../src/audio/catalog.js';
 import { validatePins } from '../src/audio/patch.js';
 import { TrapezoidEnvelope } from '../src/audio/dynamics.js';
+import { ChainEngine } from '../src/audio/chain-engine.js';
 import { IdealVCO } from '../src/audio/vco.js';
 
 test('both voices fill all 34 bars of 3/4', () => {
@@ -75,4 +76,25 @@ test('changing another oscillator parameter leaves sequenced pitch alone', () =>
   assert.deepEqual(calls, []);assert.equal(voice.settings.frequency, 440);
   voice.setParameters({ frequency: 500 });
   assert.equal(calls.at(-1)[0], 'target');
+});
+
+test('songs with a tempo change keep notes in order and inside their step', () => {
+  const king = SONGS.find(song => song.id === 'king');
+  const lengths = king.steps.slice(0, 4).map(step => step.end - step.start);
+  assert.ok(lengths.every((length, i) => !i || length < lengths[i - 1]));
+  for (const song of SONGS) for (const note of song.events.filter(event => event.type === 'note')) assert.ok(note.duration > 0 && note.time < song.duration);
+});
+
+test('pause suspends without ending playback, resume continues, and stop releases the clock', async t => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const engine = new ChainEngine(), calls = [];
+  engine.playing = true;
+  engine.master = { gain: Object.assign(new Param(), { value: 1 }) };
+  engine.context = { currentTime: 5, suspend: () => calls.push('suspend'), resume: async () => { calls.push('resume'); } };
+  engine.pause();engine.pause();t.mock.timers.tick(100);
+  assert.deepEqual(calls, ['suspend']);assert.equal(engine.playing, true);assert.equal(engine.paused, true);
+  await engine.resume();
+  assert.equal(engine.paused, false);assert.ok(engine.master.gain.calls.at(-1)[1] > 0);
+  engine.pause();engine.stop();t.mock.timers.tick(100);
+  assert.deepEqual(calls, ['suspend', 'resume', 'resume']);assert.equal(engine.playing, false);
 });

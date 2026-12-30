@@ -8,6 +8,7 @@
 .demo .primary:hover { background: #d9f5b9; }
 .demo .secondary { color: var(--text); background: transparent; border-color: #65815d; }
 .demo .secondary:hover { background: #283b2c; }
+.demo-transport { display: flex; flex-wrap: wrap; gap: 8px; }
 .demo-songs { display: flex; flex-wrap: wrap; gap: 8px; border: 0; margin: 14px 0 0; padding: 0; }
 .demo-songs legend { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 .demo-songs label { position: relative; flex: 1 1 200px; cursor: pointer; }

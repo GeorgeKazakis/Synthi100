@@ -1,12 +1,12 @@
-import { IdealVCO } from './vco.js?v=demo';
+import { IdealVCO } from './vco.js?v=songs';
 import { oscillatorSpec, validateChain, normalizeModuleSettings, isFilter, isVCA, isEnvelope, isNoise, isOctaveBank, isRingModulator, RING_MODULATOR, chainRoutes } from './catalog.js?v=octave-bank';
-import { IdealFilter } from './filter.js?v=demo';
+import { IdealFilter } from './filter.js?v=songs';
 import { IdealNoise } from './noise.js';
 import { IdealRingModulator } from './ring-modulator.js';
 import { OctaveFilterBank } from './octave-filter-bank.js?v=workshop';
 import { OUTPUT, signalSources, validatePins } from './patch.js?v=octave-bank';
 import { createMasterOutput, MASTER_GAIN } from './master-output.js';
-import { IdealVCA, TrapezoidEnvelope } from './dynamics.js?v=demo';
+import { IdealVCA, TrapezoidEnvelope } from './dynamics.js?v=songs';
 
 export { MASTER_GAIN };
 const FADE = 0.025;
@@ -29,6 +29,7 @@ export class ChainEngine {
     this.links = [];
     this.chain = [];
     this.playing = false;
+    this.paused = false;
     this.generation = 0;
     this.onStateChange = () => {};
   }
@@ -59,6 +60,7 @@ export class ChainEngine {
     const ringSettings = settings.find(item => isRingModulator(item.id));
     const generation = ++this.generation;
     this.playing = false;
+    this.endPause();
     this.mute();
     if (!this.context || this.context.state === 'closed') {
       this.context = this.createContext();
@@ -66,7 +68,7 @@ export class ChainEngine {
       this.analyser.fftSize = 4096;
       this.master = createMasterOutput(this.context);
       this.analyser.connect(this.master);
-      this.context.onstatechange = () => { if (this.context.state !== 'running') this.stop(); };
+      this.context.onstatechange = () => { if (this.context.state !== 'running' && !this.paused) this.stop(); };
     }
     await this.context.resume();
     if (generation !== this.generation) return false;
@@ -280,5 +282,37 @@ export class ChainEngine {
     }
   }
 
-  stop() { ++this.generation;this.playing = false;this.mute();this.onStateChange(false); }
+  // Suspending the context freezes its clock, so everything already scheduled resumes in place.
+  pause() {
+    if (!this.playing || this.paused) return;
+    this.paused = true;
+    this.fadeMaster(0);
+    this.pauseTimer = setTimeout(() => { if (this.paused) this.context.suspend(); }, FADE * 1000 + 15);
+  }
+
+  async resume() {
+    if (!this.paused) return;
+    clearTimeout(this.pauseTimer);
+    await this.context.resume();
+    if (!this.paused) return; // Stopped while waiting.
+    this.paused = false;
+    this.fadeMaster(MASTER_GAIN);
+  }
+
+  // A stopped patch needs a running clock to end its sources. The master is already silent.
+  endPause() {
+    if (!this.paused) return;
+    clearTimeout(this.pauseTimer);
+    this.paused = false;
+    this.context.resume();
+  }
+
+  fadeMaster(target) {
+    const now = this.context.currentTime, gain = this.master.gain, value = gain.value;
+    gain.cancelScheduledValues(now);
+    gain.setValueAtTime(value, now);
+    gain.linearRampToValueAtTime(target, now + FADE);
+  }
+
+  stop() { ++this.generation;this.playing = false;this.endPause();this.mute();this.onStateChange(false); }
 }

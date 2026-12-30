@@ -1,30 +1,42 @@
 import { defaultModuleSettings, isEnvelope, normalizeModuleSettings } from './catalog.js?v=octave-bank';
 import { OUTPUT } from './patch.js?v=octave-bank';
-import { BARS, BAR, pieceNotes, SIXTEENTH } from './invention.js';
-import { flightNotes, FLIGHT_SIXTEENTH, machineNotes, MACHINE_SIXTEENTH } from './electronic-songs.js';
+import { BARS, BAR, pieceNotes, SIXTEENTH } from './invention.js?v=songs';
+import { ELISE_LENGTH, ELISE_SIXTEENTH, eliseNotes, KING_LOOP, KING_SIXTEENTH, kingNotes } from './classic-songs.js?v=songs';
+import { flightNotes, FLIGHT_SIXTEENTH, machineNotes, MACHINE_SIXTEENTH } from './electronic-songs.js?v=songs';
 
 // "Oscillator → LP → VCA" shorthand: each pair is [from, id, port].
 const wire = pairs => pairs.map(([from, id, port]) => ({ from, id, port }));
 
+// Maps score time (0 to length) to played time. `tempo` is [start, end] relative to the written tempo.
+function pace(length, [from, to] = [1, 1]) {
+  const change = to - from;
+  return time => Math.abs(change) < 1e-9 ? time / from : length / change * Math.log(1 + change * time / (length * from));
+}
+
 // A song is data: a patch, a note source, and steps. Each step shows the first `pins` pins.
 // `state` overrides the full patch until that step; `hold` keeps envelopes open.
+// `tempo` speeds a step up or down.
 function createSong({ modules, voices, steps, pins, notes, bar, sixteenth, loopBars, ...info }) {
-  const ids = Object.keys(modules).map(key => /^\d+$/.test(key) ? Number(key) : key);
+  const readId = key => /^\d+$/.test(key) ? Number(key) : key; // Object keys are strings; oscillator IDs are numbers.
+  const ids = Object.keys(modules).map(readId);
   const order = [...new Set([...pins.flatMap(pin => [pin[0], pin[1]])])].filter(id => id !== OUTPUT);
   const settings = () => new Map(ids.map(id => [id, normalizeModuleSettings({ ...defaultModuleSettings(id), ...modules[id] })]));
-  const touched = [...new Set(steps.flatMap(step => [...Object.keys(step.state ?? {}), ...Object.keys(step.sweep?.(0) ?? {})]))];
+  const touched = [...new Set(steps.flatMap(step => [...Object.keys(step.state ?? {}), ...Object.keys(step.sweep?.(0) ?? {})]))].map(readId);
   const stateOf = changes => touched.map(id => ({ ...settings().get(id), ...changes?.[id] }));
   const events = [], timeline = [];
   let start = 0;
   steps.forEach((step, index) => {
-    const [from, to] = step.bars, length = (to - from) * bar, state = stateOf(step.state);
+    const [from, to] = step.bars, written = (to - from) * bar, played = pace(written, step.tempo), length = played(written), state = stateOf(step.state);
     timeline.push({ ...step, start, end: start + length, state,
       active: steps.slice(0, index + 1).flatMap(item => item.fresh) });
     events.push({ type: 'step', time: start, hold: step.hold ?? [], state });
-    for (const note of notes(from, to, step.voices)) events.push({ ...note, time: note.time + start });
+    for (const note of notes(from, to, step.voices)) {
+      const time = played(note.time);
+      events.push({ ...note, time: start + time, duration: played(note.time + note.duration) - time });
+    }
     if (step.sweep) {
-      const count = Math.round(length / sixteenth);
-      for (let i = 1; i < count; i++) events.push({ type: 'state', time: start + i * sixteenth, state: stateOf(step.sweep(i / count)) });
+      const count = Math.round(written / sixteenth);
+      for (let i = 1; i < count; i++) events.push({ type: 'state', time: start + played(i * sixteenth), state: stateOf(step.sweep(i / count)) });
     }
     start += length;
   });
@@ -175,7 +187,103 @@ const bach = createSong({
   ]
 });
 
-export const SONGS = Object.freeze([flight, machine, bach]);
+const king = createSong({
+  id: 'king', title: 'Grieg, Στο παλάτι του βασιλιά του βουνού', style: 'Peer Gynt, 1875 · όλο και πιο γρήγορα',
+  credit: 'E. Grieg, «In the Hall of the Mountain King», έργο 46 αρ. 4 (κοινό κτήμα). Διασκευή για το Synthi100, με νότες από το <a href="https://www.mutopiaproject.org/" target="_blank" rel="noopener noreferrer">Mutopia Project</a>.',
+  bar: 16 * KING_SIXTEENTH, sixteenth: KING_SIXTEENTH, loopBars: KING_LOOP, notes: kingNotes,
+  voices: {
+    theme: { source: 1, envelopes: ['env1'], colour: '#c6eb9c' },
+    octave: { source: 3, envelopes: [], colour: '#8bd2ab' },
+    bass: { source: 2, envelopes: ['env2'], colour: '#f3bb83' },
+    kick: { source: 4, envelopes: [], colour: '#8bbfd2' },
+    hat: { source: 'noise1', envelopes: ['env3'], colour: '#d9c3e8' }
+  },
+  modules: {
+    1: { waveform: 'sawtooth', amplitude: 0.8 },
+    3: { waveform: 'sawtooth', amplitude: 0.5 },
+    lp1: { cutoff: 700, envelopePeak: 3500, resonance: 40, envelope: 'env1' },
+    vca1: { envelope: 'env1' },
+    2: { waveform: 'sawtooth', amplitude: 0.8, frequency: 61.74 },
+    lp2: { cutoff: 600, resonance: 20 },
+    vca2: { envelope: 'env2' },
+    4: { waveform: 'sine', amplitude: 1, frequency: 50 },
+    vca3: { envelope: 'env2' },
+    noise1: { level: 0.5 },
+    hp1: { cutoff: 5000 },
+    vca4: { envelope: 'env3' },
+    env1: { delay: 0, attack: 0.01, on: 0.05, decay: 0.16 },
+    env2: { delay: 0, attack: 0.01, on: 0.05, decay: 0.2 },
+    env3: { delay: 0, attack: 0.01, on: 0.05, decay: 0.07 }
+  },
+  pins: [
+    [1, 'lp1', 'in'], ['lp1', 'vca1', 'in'], ['vca1', OUTPUT, 'out'], ['env1', 'vca1', 'gain'], ['env1', 'lp1', 'cutoff'],
+    [2, 'lp2', 'in'], ['lp2', 'vca2', 'in'], ['vca2', OUTPUT, 'out'], ['env2', 'vca2', 'gain'],
+    [4, 'vca3', 'in'], ['vca3', OUTPUT, 'out'], ['env2', 'vca3', 'gain'],
+    ['noise1', 'hp1', 'in'], ['hp1', 'vca4', 'in'], ['vca4', OUTPUT, 'out'], ['env3', 'vca4', 'gain'],
+    [3, 'lp1', 'in']
+  ],
+  steps: [
+    { title: 'Θέμα', bars: [0, 4], tempo: [0.72, 0.78], voices: ['theme'], fresh: [1, 'lp1', 'vca1', 'env1'], pins: 5,
+      caption: 'Ένα σκοτεινό saw με σύντομο envelope περπατά στις μύτες των ποδιών.',
+      state: { lp1: { cutoff: 350, envelopePeak: 1000 }, 3: { amplitude: 0 }, vca3: { gain: 0 } } },
+    { title: '+ Μπάσο', bars: [4, 8], tempo: [0.78, 0.86], voices: ['theme', 'bass'], fresh: [2, 'lp2', 'vca2', 'env2'], pins: 9,
+      caption: 'Δεύτερος oscillator για το μπάσο. Το θέμα ανεβαίνει μία οκτάβα και το tempo αρχίζει να ανεβαίνει.',
+      state: { lp1: { cutoff: 450, envelopePeak: 1800 }, 3: { amplitude: 0 }, vca3: { gain: 0 } } },
+    { title: '+ Kick', bars: [8, 12], tempo: [0.86, 0.96], voices: ['theme', 'bass', 'kick'], fresh: [4, 'vca3', 'env2'], pins: 12,
+      caption: 'Το Envelope 2 ανοίγει τώρα δύο VCA μαζί: ένα για το μπάσο και ένα για το kick.',
+      state: { lp1: { cutoff: 600, envelopePeak: 2600 }, 3: { amplitude: 0 } } },
+    { title: '+ Hi-hat', bars: [12, 16], tempo: [0.96, 1.08], voices: ['theme', 'bass', 'kick', 'hat'], fresh: ['noise1', 'hp1', 'vca4', 'env3'], pins: 16,
+      caption: 'Θόρυβος μέσα από high-pass, ανάμεσα στους χτύπους. Ο ρυθμός γίνεται πιο πιεστικός.', state: { 3: { amplitude: 0 } } },
+    { title: '+ Οκτάβα και κουμπιά', bars: [16, 33], tempo: [1.08, 1.5], voices: ['theme', 'octave', 'bass', 'kick', 'hat'], fresh: [3, 'lp1'], pins: 17,
+      caption: 'Ένας oscillator διπλασιάζει το θέμα μία οκτάβα ψηλότερα, το φίλτρο ανοίγει και το tempo ξεφεύγει.',
+      sweep: x => ({ lp1: { cutoff: 700 * 3 ** x, envelopePeak: 3500 * 3 ** x, resonance: 40 + 20 * x } }) }
+  ]
+});
+
+const elise = createSong({
+  id: 'elise', title: 'Beethoven, Für Elise', style: 'Κλασική μελωδία με vibrato από LFO',
+  credit: 'L. van Beethoven, WoO 59 (κοινό κτήμα). Διασκευή για το Synthi100, με νότες από το <a href="https://www.mutopiaproject.org/" target="_blank" rel="noopener noreferrer">Mutopia Project</a>.',
+  bar: 4 * ELISE_SIXTEENTH, sixteenth: ELISE_SIXTEENTH, loopBars: ELISE_LENGTH, notes: eliseNotes,
+  voices: {
+    right: { source: 7, envelopes: ['env1', 'env3'], colour: '#c6eb9c' },
+    left: { source: 2, envelopes: ['env2'], colour: '#f3bb83' }
+  },
+  modules: {
+    7: { waveform: 'square', amplitude: 0.45 },
+    lp1: { cutoff: 700, envelopePeak: 3800, resonance: 20, envelope: 'env3' },
+    vca1: { envelope: 'env1' },
+    2: { waveform: 'sawtooth', amplitude: 0.5, frequency: 220 },
+    lp2: { cutoff: 900, resonance: 10 },
+    vca2: { envelope: 'env2' },
+    10: { waveform: 'triangle', frequency: 5.5, amplitude: 1, depth: 0.25 },
+    env1: { delay: 0, attack: 0.01, on: 0.08, decay: 0.5 },
+    env2: { delay: 0, attack: 0.01, on: 0.08, decay: 0.6 },
+    env3: { delay: 0, attack: 0.01, on: 0.05, decay: 0.35 }
+  },
+  pins: [
+    [7, 'lp1', 'in'], ['lp1', 'vca1', 'in'], ['vca1', OUTPUT, 'out'], ['env1', 'vca1', 'gain'],
+    [2, 'lp2', 'in'], ['lp2', 'vca2', 'in'], ['vca2', OUTPUT, 'out'], ['env2', 'vca2', 'gain'],
+    [10, 7, 'pitch'], ['env3', 'lp1', 'cutoff']
+  ],
+  steps: [
+    { title: 'Μελωδία', bars: [0, 12], voices: ['right'], fresh: [7, 'lp1', 'vca1', 'env1'], pins: 4,
+      caption: 'Ένα square, ένα σταθερό φίλτρο και ένα envelope που σβήνει αργά, σαν μουσικό κουτί.',
+      state: { lp1: { cutoff: 1500, envelopePeak: 1500, resonance: 0 }, 10: { enabled: false } } },
+    { title: '+ Αριστερό χέρι', bars: [12, 23], voices: ['right', 'left'], fresh: [2, 'lp2', 'vca2', 'env2'], pins: 8,
+      caption: 'Ένας δεύτερος oscillator παίζει τη συνοδεία, με δικό του φίλτρο και envelope.',
+      state: { lp1: { cutoff: 1500, envelopePeak: 1500, resonance: 0 }, 10: { enabled: false } } },
+    { title: '+ Vibrato', bars: [23, 33], voices: ['right', 'left'], fresh: [10], pins: 9,
+      caption: 'Ο Oscillator 10 δεν ακούγεται. Κουνά ελαφρά τη συχνότητα του Oscillator 7, 5,5 φορές το δευτερόλεπτο.',
+      state: { lp1: { cutoff: 1500, envelopePeak: 1500, resonance: 0 } } },
+    { title: '+ Κίνηση', bars: [33, 45], voices: ['right', 'left'], fresh: ['env3', 'lp1'], pins: 10,
+      caption: 'Το Envelope 3 ανοίγει το φίλτρο σε κάθε νότα. Η μελωδία αποκτά ηλεκτρονικό χαρακτήρα.' },
+    { title: '+ Κουμπιά', bars: [23, 45], voices: ['right', 'left'], fresh: ['lp1', 10], pins: 10,
+      caption: 'Ίδιες συνδέσεις. Αλλάζουν το cutoff, το resonance και το βάθος του vibrato.',
+      sweep: x => ({ lp1: { cutoff: 700 * 3 ** swell(x), envelopePeak: 3800 * 2 ** swell(x), resonance: 20 + 45 * swell(x) }, 10: { depth: 0.25 + 0.35 * swell(x) } }) }
+  ]
+});
+
+export const SONGS = Object.freeze([flight, machine, king, elise, bach]);
 
 // Notes reach only the modules present in the running patch.
 export function playNote(engine, song, note, when, held = []) {
@@ -195,6 +303,10 @@ export class DemoPerformer {
       this.held = event.hold;
       for (const id of this.held) engine.envelopes.get(id)?.setLevelAt(1, when);
     }
-    for (const item of event.state) (engine.filters.get(item.id) ?? engine.vcas.get(item.id))?.setParameters(item, false, when);
+    for (const item of event.state) {
+      const module = engine.filters.get(item.id) ?? engine.vcas.get(item.id);
+      if (module) module.setParameters(item, false, when);
+      else engine.update(item); // Oscillator level and modulation depth change at once.
+    }
   }
 }

@@ -1,10 +1,10 @@
 import { OSCILLATORS, FILTERS, VCAS, ENVELOPES, NOISE_SOURCES, RING_MODULATOR, OCTAVE_FILTER_BANK, MODULES, oscillatorSpec, moduleSpec, isFilter, isVCA, isEnvelope, isOscillator, isNoise, isOctaveBank, isRingModulator, defaultModuleSettings, normalizeModuleSettings } from './audio/catalog.js?v=octave-bank';
 import { OUTPUT, patchName, presetPins, signalPath, signalSources, togglePin, validatePins } from './audio/patch.js?v=octave-bank';
 import { createPatchWorkbench } from './ui/patch-workbench.js?v=octave-bank';
-import { ChainEngine } from './audio/chain-engine.js?v=demo';
-import { playNote } from './audio/demo-performance.js';
-import { EventScheduler } from './audio/event-scheduler.js';
-import { createDemoPlayer } from './ui/demo-player.js';
+import { ChainEngine } from './audio/chain-engine.js?v=songs';
+import { playNote } from './audio/demo-performance.js?v=songs';
+import { EventScheduler } from './audio/event-scheduler.js?v=songs';
+import { createDemoPlayer } from './ui/demo-player.js?v=songs';
 import { createOctaveBandControls } from './ui/octave-band-controls.js';
 import { Scope } from './ui/scope.js';
 import { ControlMonitor } from './ui/control-monitor.js';
@@ -453,7 +453,7 @@ $('link-enabled').addEventListener('change', event => updateSelected({ enabled: 
 $('wave-options').addEventListener('change', event => { if (event.target.matches('input')) updateSelected({ waveform: event.target.value }); });
 $('start').addEventListener('click', async () => {
   if (starting || engine.playing || !valid()) return;
-  demo.stop();
+  demo.pause();
   starting = true;$('audio-status').classList.remove('error');render();
   try {
     await engine.start(chain.map(id => settings.get(id)), controlIds.map(id => settings.get(id)), null, pins, { autoTrigger: !playsMelody() });
@@ -495,7 +495,7 @@ function loadDemoPatch(song) {
   return true;
 }
 const demo = createDemoPlayer({ beforePlay: () => stop(), load: loadDemoPatch });
-document.addEventListener('visibilitychange', () => { if (document.hidden) { demo.stop(); stop('Ο ήχος σταμάτησε επειδή άλλαξες καρτέλα.'); } else render(); });
+document.addEventListener('visibilitychange', () => { if (document.hidden) { demo.pause(); stop('Ο ήχος σταμάτησε επειδή άλλαξες καρτέλα.'); } else render(); });
 addEventListener('pagehide', () => { demo.stop(); stop(); });
-addEventListener('keydown', event => { if (event.key === 'Escape') { demo.stop(); stop(); } });
+addEventListener('keydown', event => { if (event.key === 'Escape') { demo.pause(); stop(); } });
 renderCatalog();render();
