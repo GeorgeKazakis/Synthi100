@@ -49,7 +49,7 @@ export function createDemoPlayer({ beforePlay, load }) {
     current = index;
     const step = song.steps[index];
     $('demo-caption').textContent = step.caption;
-    document.querySelectorAll('[data-step]').forEach((button, i) => {
+    $('demo-steps').querySelectorAll('button').forEach((button, i) => {
       if (i === index) button.setAttribute('aria-current', 'step');else button.removeAttribute('aria-current');
     });
     for (const [id, { element }] of modules) {
@@ -57,7 +57,7 @@ export function createDemoPlayer({ beforePlay, load }) {
       element.classList.toggle('fresh', step.fresh.includes(id));
     }
     const previous = index ? song.steps[index - 1].pins : 0;
-    document.querySelectorAll('.demo-pin[data-pin]').forEach(pin => {
+    $('demo-matrix').querySelectorAll('[data-pin]').forEach(pin => {
       pin.classList.toggle('on', Number(pin.dataset.pin) < step.pins);
       pin.classList.toggle('fresh', Number(pin.dataset.pin) >= previous && Number(pin.dataset.pin) < step.pins);
     });
@@ -119,7 +119,7 @@ export function createDemoPlayer({ beforePlay, load }) {
     const index = Math.max(0, song.steps.findLastIndex(step => step.start <= position + 1e-6));
     const step = song.steps[index];
     showStep(index);
-    document.querySelectorAll('[data-step] i').forEach((bar, i) => {
+    $('demo-steps').querySelectorAll('i').forEach((bar, i) => {
       const { start, end } = song.steps[i];
       bar.style.transform = `scaleX(${Math.min(1, Math.max(0, (position - start) / (end - start)))})`;
     });
