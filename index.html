@@ -12,12 +12,12 @@
   <link rel="stylesheet" href="./src/ui/patch.css?v=signal-board">
   <link rel="stylesheet" href="./src/ui/envelope.css">
   <link rel="stylesheet" href="./src/ui/octave-filter-bank.css">
-  <link rel="stylesheet" href="./src/ui/demo.css">
+  <link rel="stylesheet" href="./src/ui/demo.css?v=songs">
   <script type="importmap">
     {"imports": {"./src/audio/master-output.js": "./src/audio/master-output.js?v=output-volume"}}
   </script>
-  <script type="module" src="./src/bank-app.js?v=demo"></script>
-  <script type="module" src="./src/ui/output-volume.js"></script>
+  <script type="module" src="./src/bank-app.js?v=songs"></script>
+  <script type="module" src="./src/ui/output-volume.js?v=demo-volume"></script>
 </head>
 <body class="bank-page">
   <header class="topbar wrap">
@@ -29,8 +29,9 @@
     <section id="demo" class="demo" aria-labelledby="demo-title">
       <div class="demo-intro">
         <div><h2 id="demo-title">Άκουσε τι μπορεί να κάνει</h2><p>Διάλεξε κομμάτι και δες πώς χτίζεται, μονάδα προς μονάδα. Το demo δεν αλλάζει το δικό σου patch.</p></div>
-        <div class="demo-transport"><button id="demo-play" class="primary" type="button"><span aria-hidden="true">▶</span> Παίξε το demo</button><button id="demo-stop" class="secondary" type="button" hidden><span aria-hidden="true">■</span> Διακοπή</button></div>
+        <div class="demo-transport"><button id="demo-play" class="primary" type="button"><span aria-hidden="true">▶</span> Παίξε το demo</button><button id="demo-restart" class="secondary" type="button" hidden><span aria-hidden="true">↺</span> Από την αρχή</button></div>
       </div>
+      <div class="output-volume demo-volume"><label for="demo-volume">Ένταση</label><input id="demo-volume" type="range" min="0" max="400" step="5" value="100"><output id="demo-volume-value" for="demo-volume" aria-live="off">100%</output></div>
       <fieldset id="demo-songs" class="demo-songs"><legend>Κομμάτι</legend></fieldset>
       <p id="demo-error" class="error" role="alert" hidden></p>
       <div id="demo-stage" hidden>

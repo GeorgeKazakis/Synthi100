@@ -1,5 +1,5 @@
 // Two original pieces written for this site. Times are in seconds from the first bar.
-import { noteFrequency } from './invention.js';
+import { noteFrequency } from './invention.js?v=songs';
 
 const STEPS_PER_BAR = 16;
 const grid = tempo => 60 / tempo / 4;

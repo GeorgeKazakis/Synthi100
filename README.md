@@ -18,21 +18,24 @@ A small browser sound lab: learn synthesis by hearing and seeing one module at a
 
 An educational prototype for incremental exploration in the context of SYNTHESIS WP3. **It is not yet calibrated to the Athens Synthi 100, is not a validated digital twin, and does not claim to reproduce its circuitry or sound.** This repository contains only the standalone demonstrator and general educational material; no confidential proposal documents, partner discussions, budgets, recordings, or measurement data are included.
 
-## Guided demo: three pieces, built module by module
+## Guided demo: six pieces, built module by module
 
-The panel at the top of the main page offers three pieces:
+The panel at the top of the main page offers six pieces:
 
 | Piece | Style | Patch |
 | --- | --- | --- |
 | **Νυχτερινή πτήση** | 1980s-style synth, 108 BPM, original | Arpeggio, bass, two-oscillator pad, noise snare |
 | **Μηχανοστάσιο** | Techno, 126 BPM, original | Sine kick with a pitch drop, resonant bass, noise hi-hat |
+| **Albéniz, Asturias** | Opening section of the 1892 piano Preludio, public domain, 138 BPM | Plucked melody, pedal note, octave doubling, three-oscillator chords |
+| **Grieg, Στο παλάτι του βασιλιά του βουνού** | Op. 46 No. 4, public domain, accelerates throughout | Saw theme, bass and kick sharing one envelope, hi-hat, octave doubling |
+| **Beethoven, Für Elise** | WoO 59, public domain, 72 BPM | Square melody with LFO vibrato, saw accompaniment |
 | **Bach, Invention αρ. 8** | BWV 779, public domain, 112 BPM | Two saw voices |
 
-Each piece starts with one sound and adds modules step by step, ending with filter movements over a fixed patch. Select a step to jump to it. The panel shows the notes, live module values and active pins, all read-only. The demo has its own `ChainEngine` and settings and does not touch the visitor's patch.
+Each piece starts with one sound and adds modules step by step, ending with filter movements over a fixed patch. Select a step to jump to it. The **Ένταση** slider mirrors the workshop's output volume, and song levels are matched using frequency-weighted loudness measurements. **Παύση** suspends the audio clock and **Συνέχεια** resumes from the same point. Escape, leaving the tab, or starting the workshop also pauses the demo. The panel shows the notes, live module values and active pins, all read-only. The demo has its own `ChainEngine` and settings and does not touch the visitor's patch.
 
 **Δοκίμασέ το μόνος σου** loads the selected patch into the workshop, asking first if the visitor has edited theirs. While the checkbox under the volume control is on, Start loops the piece through that patch, so parameter changes are heard in the music. The sequence sets the pitch of its oscillators; their Frequency control lasts only until the next note. Loading a preset or clearing the patch ends this mode.
 
-Songs are data in `src/audio/demo-performance.js`: a patch, voices, steps and a note source. The two original pieces were written for this site. Bach's notes come from the [Mutopia Project edition](https://www.mutopiaproject.org/ftp/BachJS/BWV779/bach-invention-08/) (CC0), with the final chord reduced to its top note because each voice is one oscillator. `EventScheduler` queues notes up to 150 ms ahead on the audio clock. This is a playback helper for fixed pieces, not a model of the Synthi 100 sequencer.
+Songs are data in `src/audio/demo-performance.js`: a patch, voices, steps and a note source. The two original pieces were written for this site. Asturias was read from an [early piano print](https://archive.org/details/31761034227918) of the Preludio from *Cantos de España*, Op. 232; the full chords are reduced to three notes and the closing bar is added. Grieg and Beethoven follow Mutopia Project editions that their typesetters marked public domain ([Grieg](https://www.mutopiaproject.org/ftp/GriegE/O46/Dans_l_antre_du_roi_de_la_montagne/), [Beethoven](https://www.mutopiaproject.org/ftp/BeethovenLv/WoO59/fur_Elise_WoO59/)); Grieg's notes are arranged one octave higher with added drums. Bach's notes come from the [Mutopia Project edition](https://www.mutopiaproject.org/ftp/BachJS/BWV779/bach-invention-08/) (CC0), with the final chord reduced to its top note because each voice is one oscillator. `EventScheduler` queues notes up to 150 ms ahead on the audio clock. This is a playback helper for fixed pieces, not a model of the Synthi 100 sequencer.
 
 ## Patch the workshop
 
@@ -214,6 +217,7 @@ src/audio/vco.js       IdealVCO module and AudioEngine
 src/audio/catalog.js   34 IDs, nominal ranges, types, signal route plan, validation
 src/audio/invention.js        Note data for BWV 779
 src/audio/electronic-songs.js Notes for the two original pieces
+src/audio/classic-songs.js    Notes for Albéniz, Grieg and Beethoven
 src/audio/demo-performance.js Song patches, steps and note routing
 src/audio/event-scheduler.js  Audio-clock event queue
 src/ui/demo-player.js         Read-only demo panel
