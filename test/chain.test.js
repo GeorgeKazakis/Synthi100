@@ -141,7 +141,7 @@ test('eight fixed filter types have independent bounded settings and require an 
   assert.equal(FILTERS.length, 8);
   assert.equal(FILTERS.filter(item => item.type === 'lowpass').length, 4);
   assert.equal(FILTERS.filter(item => item.type === 'highpass').length, 4);
-  assert.equal(new Set(MODULES.map(item => item.id)).size, 35);
+  assert.equal(new Set(MODULES.map(item => item.id)).size, 41);
   assert.deepEqual(normalizeModuleSettings({ id: 'hp4', cutoff: Infinity, resonance: -1 }), { id: 'hp4', cutoff: 200, resonance: 0, enabled: true, envelope: null, envelopePeak: 2000 });
   assert.equal(normalizeModuleSettings({ id: 'lp1', cutoff: 0, resonance: 200 }).cutoff, 5);
   assert.equal(normalizeModuleSettings({ id: 'lp1', cutoff: 1e6, resonance: 200 }).resonance, 100);

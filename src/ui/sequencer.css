@@ -1,0 +1,73 @@
+.bank-page { --track-1: #c6eb9c; --track-2: #f3bb83; --track-3: #d9c3e8; --track-4: #8bbfd2; --track-5: #8bd2ab; --track-6: #e9a6a0; }
+.sequencer { margin-bottom: 16px; padding: 16px 18px; border: 1px solid #65815d; border-radius: 12px; background: #1b2b20; }
+#selected-name:focus { outline: none; }
+.sequencer h2 { margin: 0 0 3px; font-size: 21px; font-weight: 600; }
+.seq-head { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px 24px; }
+.seq-head > div:first-child { flex: 1 1 320px; }
+.seq-head p, .seq-empty p { margin: 0; color: var(--muted); font-size: 14px; }
+.seq-buttons { display: flex; flex-wrap: wrap; gap: 8px; }
+.sequencer button { color: var(--text); background: transparent; border: 1px solid #526a56; border-radius: 6px; padding: 8px 12px; font-size: 13px; }
+.sequencer button:hover:not(:disabled) { background: #283b2c; }
+.sequencer button:disabled { opacity: .45; cursor: default; }
+.sequencer button.primary { color: #20301b; background: var(--green); border-color: var(--green); font-weight: 650; padding: 11px 20px; font-size: 15px; }
+.sequencer button.primary:hover:not(:disabled) { background: #d9f5b9; }
+.seq-empty { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; margin-top: 14px; }
+.seq-empty p { flex: 1 1 300px; }
+.seq-settings { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 22px; margin: 16px 0 12px; font-size: 13px; }
+.seq-settings > label, .seq-settings > div { display: flex; align-items: center; gap: 8px; }
+.seq-settings input[type=range] { width: 150px; margin: 0; }
+.sequencer label { font-size: 13px; }
+.sequencer .seq-settings output { min-width: 5em; font-size: 13px; font-family: ui-monospace, Consolas, monospace; }
+.sequencer select { max-width: 100%; padding: 6px 8px; color: #dce9dc; background: #15241b; border: 1px solid #4a6350; border-radius: 6px; font-size: 13px; }
+.sequencer select:disabled { opacity: .45; }
+.seq-pattern-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 10px; font-size: 13px; }
+.seq-pattern-row > label { display: flex; align-items: center; gap: 7px; margin-left: 6px; cursor: pointer; }
+.sequencer input[type=checkbox] { width: 17px; height: 17px; accent-color: var(--green); }
+.sequencer .seq-more { margin: 12px 0 0; }
+.seq-patterns { display: flex; gap: 4px; }
+.sequencer .seq-patterns button { position: relative; min-width: 36px; padding: 7px; }
+.sequencer .seq-patterns [aria-pressed=true] { background: #39573d; border-color: var(--green); color: #fff; }
+.seq-patterns .now::after { content: ''; position: absolute; left: 6px; right: 6px; bottom: 3px; height: 2px; background: var(--green); }
+.seq-grid { overflow-x: auto; border: 1px solid #3e5b46; border-radius: 9px; background: #0e1a13; }
+.seq-grid table { width: 100%; min-width: calc(112px + var(--steps) * 43px); table-layout: fixed; border-spacing: 0; }
+.seq-grid th { padding: 3px; color: var(--muted); font: 11px ui-monospace, Consolas, monospace; text-align: center; }
+.seq-grid th:first-child { position: sticky; left: 0; z-index: 1; width: 112px; padding: 3px 6px; text-align: left; background: #1d3024; }
+.seq-grid td { padding: 2px; }
+.seq-grid .beat { border-left: 1px solid #3b5843; }
+.seq-grid .now { background: #35583b; }
+.seq-grid thead .now { color: #fff; }
+.sequencer .seq-track { width: 100%; padding: 3px 5px; border-color: transparent; border-left: 3px solid var(--track); border-radius: 3px; text-align: left; font-family: inherit; }
+.seq-track strong { display: block; font: 600 13px Inter, system-ui, sans-serif; }
+.seq-grid .seq-path td { padding: 7px 0 1px; border-top: 1px solid #2d4435; }
+.seq-path div { position: sticky; left: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 3px 6px; width: max-content; max-width: min(100%, calc(100vw - 70px)); padding: 0 8px; color: var(--muted); font-size: 12px; }
+.sequencer .seq-chip { padding: 2px 7px; border-color: #46634d; border-radius: 4px; font-size: 12px; }
+.seq-speaker { padding: 2px 7px; border-radius: 4px; }
+.seq-starts { margin-left: 8px; }
+.sequencer .seq-cell, .seq-bar { position: relative; display: grid; place-items: center; overflow: hidden; width: 100%; height: 42px; padding: 0; border: 1px solid #35503c; border-radius: 5px; background: #17271c; font: 12px ui-monospace, Consolas, monospace; cursor: pointer; }
+.sequencer .seq-cell:hover, .seq-bar:hover { border-color: #83a47b; background: #21362a; }
+.sequencer .seq-cell.on { border-color: var(--track); touch-action: none; cursor: ns-resize; }
+.seq-cell i, .seq-bar i { position: absolute; inset: auto 0 0; height: var(--level); background: var(--track); opacity: .3; }
+.seq-cell span, .seq-bar span { position: relative; color: #fff; }
+.seq-grid .now .seq-cell.on i { opacity: .75; }
+.seq-grid .now .seq-cell.on span { text-shadow: 0 0 3px #0a150e, 0 0 3px #0a150e; }
+.sequencer .selected { outline: 2px solid #eaf2e9; outline-offset: -1px; }
+.sequencer :is(.seq-cell, .seq-bar):focus-visible { outline: 3px solid var(--orange); outline-offset: -1px; }
+.seq-knob-row { --track: #f0b879; }
+.seq-knob-row > * { border-top: 1px solid #3b5843; }
+.seq-knob-row label { display: block; margin-bottom: 3px; color: var(--text); font: 600 13px Inter, system-ui, sans-serif; }
+.sequencer .seq-knob-row select { width: 100%; padding: 3px; font-size: 11px; }
+.seq-bar { height: 58px; touch-action: none; cursor: ns-resize; user-select: none; }
+.seq-bar i { opacity: .55; }
+.seq-note-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 10px; }
+.sequencer .seq-note-tools output { min-width: 15em; font-size: 14px; }
+.sequencer .seq-note-tools button { min-width: 42px; }
+.sequencer .hint { margin: 10px 0 0; }
+.sequencer .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+@media (max-width: 600px) {
+  .sequencer { padding: 14px 12px; }
+  .seq-grid table { min-width: calc(88px + var(--steps) * 43px); }
+  .seq-grid th:first-child { width: 88px; }
+  .sequencer button.primary { flex: 1 1 100%; }
+  .seq-settings input[type=range] { min-width: 0; flex: 1; }
+  .sequencer .seq-note-tools output { flex: 1 1 100%; }
+}

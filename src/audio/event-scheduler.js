@@ -1,5 +1,5 @@
-const INTERVAL = 25; // ms between timer wake-ups
-const LOOKAHEAD = 0.15; // seconds queued ahead on the audio clock
+export const INTERVAL = 25; // ms between timer wake-ups
+export const LOOKAHEAD = 0.15; // seconds queued ahead on the audio clock
 
 // Timers only decide when to queue events. Each event carries its exact audio-clock time,
 // so a late timer or a busy UI does not shift the notes.

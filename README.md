@@ -33,9 +33,21 @@ The panel at the top of the main page offers six pieces:
 
 Each piece starts with one sound and adds modules step by step, ending with filter movements over a fixed patch. Select a step to jump to it. The **Ένταση** slider mirrors the workshop's output volume, and song levels are matched using frequency-weighted loudness measurements. **Παύση** suspends the audio clock and **Συνέχεια** resumes from the same point. Escape, leaving the tab, or starting the workshop also pauses the demo. The panel shows the notes, live module values and active pins, all read-only. The demo has its own `ChainEngine` and settings and does not touch the visitor's patch.
 
-**Δοκίμασέ το μόνος σου** loads the selected patch into the workshop, asking first if the visitor has edited theirs. While the checkbox under the volume control is on, Start loops the piece through that patch, so parameter changes are heard in the music. The sequence sets the pitch of its oscillators; their Frequency control lasts only until the next note. Loading a preset or clearing the patch ends this mode.
+**Δοκίμασέ το μόνος σου** opens the selected patch and an editable loop from the piece in the sequencer, asking first if the visitor has edited their own.
 
 Songs are data in `src/audio/demo-performance.js`: a patch, voices, steps and a note source. The two original pieces were written for this site. Asturias was read from an [early piano print](https://archive.org/details/31761034227918) of the Preludio from *Cantos de España*, Op. 232; the full chords are reduced to three notes and the closing bar is added. Grieg and Beethoven follow Mutopia Project editions that their typesetters marked public domain ([Grieg](https://www.mutopiaproject.org/ftp/GriegE/O46/Dans_l_antre_du_roi_de_la_montagne/), [Beethoven](https://www.mutopiaproject.org/ftp/BeethovenLv/WoO59/fur_Elise_WoO59/)); Grieg's notes are arranged one octave higher with added drums. Bach's notes come from the [Mutopia Project edition](https://www.mutopiaproject.org/ftp/BachJS/BWV779/bach-invention-08/) (CC0), with the final chord reduced to its top note because each voice is one oscillator. `EventScheduler` queues notes up to 150 ms ahead on the audio clock. This is a playback helper for fixed pieces, not a model of the Synthi 100 sequencer.
+
+## Sequencer
+
+The sequencer turns a patch into a melody. It has up to six tracks (**Φωνή A–F**), after the six control streams of the original, and up to eight patterns of 8, 12 or 16 sixteenth notes.
+
+- **Patching:** a track is one matrix column. Its pin to an oscillator's **Pitch** chooses the note, and its pin to an envelope's **Trigger** starts it. Pitch accepts one track plus one oscillator, so a melody can have vibrato. Notes are absolute, so the oscillator's Frequency control does not transpose them.
+- **Following the signal:** the line above each track names the components it drives, and each name opens that component's settings. While playing, every note lights its pins and modules in the matrix, in the track's colour. This is off when the system asks for reduced motion.
+- **Editing:** click an empty step for a note, drag it up or down to change it, and click it again to erase. Arrow keys and the buttons below the grid do the same. Edits and tempo changes are heard while it plays. The scale lock changes what is played, not the stored notes.
+- **Κουμπί:** one row turns a cutoff, resonance, VCA gain or oscillator amplitude per step. It starts from the module's own setting, so both can move at once. Empty steps keep the previous value.
+- **Sharing:** **Αποθήκευση σε σύνδεσμο** puts the compressed patch and melody after `#` in the address and copies it. Browsers do not send that part to the server. Links are validated when opened. Later edits need a new link.
+
+Differences from the hardware: one trigger mode, no note length (the envelope sets it), no recording or reverse playback, and changing a connection still stops the sound.
 
 ## Patch the workshop
 
@@ -220,6 +232,11 @@ src/audio/electronic-songs.js Notes for the two original pieces
 src/audio/classic-songs.js    Notes for Albéniz, Grieg and Beethoven
 src/audio/demo-performance.js Song patches, steps and note routing
 src/audio/event-scheduler.js  Audio-clock event queue
+src/audio/sequence.js         Melody data, scales and knob row
+src/audio/step-sequencer.js   Live step clock and note dispatch
+src/audio/starter-melody.js   Starter loop and demo songs as loops
+src/audio/patch-link.js       Shareable link encoding and checks
+src/ui/sequencer-panel.js     Sequencer grid and controls
 src/ui/demo-player.js         Read-only demo panel
 src/audio/patch.js     Pin compatibility, validation, preset conversion and path tracing
 src/audio/chain-engine.js  Audio/CV graph and playback lifecycle

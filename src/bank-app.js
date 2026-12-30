@@ -1,10 +1,13 @@
-import { OSCILLATORS, FILTERS, VCAS, ENVELOPES, NOISE_SOURCES, RING_MODULATOR, OCTAVE_FILTER_BANK, MODULES, oscillatorSpec, moduleSpec, isFilter, isVCA, isEnvelope, isOscillator, isNoise, isOctaveBank, isRingModulator, defaultModuleSettings, normalizeModuleSettings } from './audio/catalog.js?v=octave-bank';
-import { OUTPUT, patchName, presetPins, signalPath, signalSources, togglePin, validatePins } from './audio/patch.js?v=octave-bank';
-import { createPatchWorkbench } from './ui/patch-workbench.js?v=octave-bank';
-import { ChainEngine } from './audio/chain-engine.js?v=songs';
-import { playNote } from './audio/demo-performance.js?v=songs';
-import { EventScheduler } from './audio/event-scheduler.js?v=songs';
-import { createDemoPlayer } from './ui/demo-player.js?v=songs';
+import { OSCILLATORS, FILTERS, VCAS, ENVELOPES, NOISE_SOURCES, RING_MODULATOR, OCTAVE_FILTER_BANK, TRACKS, MODULES, oscillatorSpec, moduleSpec, isFilter, isVCA, isEnvelope, isOscillator, isNoise, isOctaveBank, isRingModulator, isTrack, defaultModuleSettings, normalizeModuleSettings } from './audio/catalog.js?v=sequencer';
+import { OUTPUT, patchName, presetPins, signalPath, signalSources, togglePin, trackPath, validatePins } from './audio/patch.js?v=sequencer';
+import { createPatchWorkbench } from './ui/patch-workbench.js?v=sequencer';
+import { ChainEngine } from './audio/chain-engine.js?v=sequencer';
+import { applyKnob, emptySequence, knobsOf, lockedNote, noteFrequency, trackIndex } from './audio/sequence.js?v=sequencer';
+import { playStep, StepSequencer } from './audio/step-sequencer.js?v=sequencer';
+import { songPatch, STARTER } from './audio/starter-melody.js?v=sequencer';
+import { decodePatch, encodePatch, hasPatchLink } from './audio/patch-link.js?v=sequencer';
+import { createSequencerPanel } from './ui/sequencer-panel.js?v=sequencer';
+import { createDemoPlayer } from './ui/demo-player.js?v=sequencer';
 import { createOctaveBandControls } from './ui/octave-band-controls.js';
 import { Scope } from './ui/scope.js';
 import { ControlMonitor } from './ui/control-monitor.js';
@@ -18,15 +21,16 @@ const paths = { sine: 'M2 14C12-2 20-2 32 14S52 30 62 14', sawtooth: 'M2 24 22 4
 const engine = new ChainEngine();
 const newSettings = () => new Map(MODULES.map(spec => [spec.id, defaultModuleSettings(spec.id)]));
 let settings = newSettings();
-let chain = [1], controlIds = [], selectedId = 1, starting = false;
+let chain = [1], controlIds = [], trackIds = [], selectedId = 1, starting = false;
 let pins = presetPins(chain, settings);
 let envelopeTimers = [];
-// "edited" guards the visitor's own patch. "melody" is the song whose demo patch is loaded.
-let edited = false, melody = null, sequence = null;
+// "edited" guards the visitor's own work. "knob" is the last value the sequencer sent to its knob.
+let edited = false, sequence = emptySequence(), clock = null, knob = null;
+const placed = () => [...trackIds, ...chain, ...controlIds]; // Tracks take the first matrix columns.
 const ringSource = () => pins.find(pin => pin.port === 'b')?.from;
-const inChainOrControls = id => chain.includes(id) || controlIds.includes(id);
+const inChainOrControls = id => placed().includes(id);
 const speakerPins = () => pins.filter(pin => pin.id === OUTPUT);
-const pitchPins = () => pins.filter(pin => pin.port === 'pitch');
+const pitchPins = () => pins.filter(pin => pin.port === 'pitch' && !isTrack(pin.from));
 const outputSources = () => [...new Set(speakerPins().flatMap(pin => signalSources(pins, pin.from)))];
 const controlPin = () => pitchPins().findLast(pin => signalSources(pins, pin.from).length);
 const last = () => {
@@ -92,6 +96,7 @@ function moduleReadout(id) {
   if (isOscillator(id)) return `${format.format(item.frequency)} Hz · ${names[item.waveform]}`;
   if (isFilter(id)) return item.enabled ? `Cutoff ${format.format(item.cutoff)} Hz` : 'Bypass';
   if (isOctaveBank(id)) return '8 ζώνες · 62,5 Hz–8 kHz';
+  if (isTrack(id)) return trackRoute(id);
   if (isNoise(id)) return `${colourName(item.colour)} · ${Math.round(item.level * 100)}%`;
   if (isVCA(id)) return `Gain ${Math.round(item.gain * 100)}%`;
   if (isEnvelope(id)) return `Attack ${format.format(item.attack)} s`;
@@ -108,12 +113,17 @@ function renderCatalog() {
   $('ring-catalog').innerHTML = cards([RING_MODULATOR]);
   $('ring-source-b').innerHTML = '<option value="">Χωρίς σύνδεση</option>' + OSCILLATORS.map(spec => `<option value="${spec.id}">${spec.name}</option>`).join('');
   $('envelope-catalog').innerHTML = cards(ENVELOPES);
+  $('track-catalog').innerHTML = cards(TRACKS);
 }
 function pitchRouteFor(id) {
   return pitchPins().find(pin => signalSources(pins, pin.from).includes(id) ||
     signalPath(pins, pin).some(edge => edge.from === id && edge.port === 'in'));
 }
+function trackRoute(id) {
+  return pins.filter(pin => pin.from === id).map(pin => patchName(pin.id).replace('Oscillator', 'Osc').replace('Envelope', 'Env')).join(' + ') || 'Χωρίς σύνδεση';
+}
 function roleFor(id) {
+  if (isTrack(id)) return `Νότες → ${trackRoute(id)}`;
   if (isEnvelope(id)) return envelopeTargets(id).length ? `CV → ${envelopeTargets(id).map(targetLabel).join(', ')}` : 'Ασύνδετη πηγή CV';
   if (isRingModulator(id)) return ringSource() ? `B: Oscillator ${ringSource()}` : 'Είσοδοι A και B';
   if (!pins.some(pin => pin.id === id || pin.from === id)) return 'Χωρίς σύνδεση';
@@ -131,11 +141,11 @@ function renderModules() {
     button.setAttribute('aria-label', `${used ? 'Ρυθμίσεις' : 'Προσθήκη'} ${moduleSpec(id).name}`);
     button.closest('article').classList.toggle('used', used);
   }
-  $('chain-count').textContent = `${chain.length + controlIds.length} μονάδες · ${pins.length} pins`;
+  $('chain-count').textContent = `${placed().length} μονάδες · ${pins.length} pins`;
   $('trigger-envelopes').hidden = !usedEnvelopes().length;
   $('trigger-envelopes').disabled = !engine.playing;
   $('remove-module').hidden = !inChainOrControls(selectedId);
-  workbench.render({ ids: [...chain, ...controlIds], selected: selectedId, pins, playing: engine.playing });
+  workbench.render({ ids: placed(), selected: selectedId, pins, playing: engine.playing });
 }
 function setRange(id, value, max = 100, min = 0) {
   $(id).value = value;$(id).style.setProperty('--progress', `${(value - min) / (max - min) * 100}%`);
@@ -149,11 +159,17 @@ function renderEditor() {
   $('vca-content').hidden = !exists || !isVCA(selectedId);
   $('noise-content').hidden = !exists || !isNoise(selectedId);
   $('envelope-content').hidden = !exists || !isEnvelope(selectedId);
+  $('track-content').hidden = !exists || !isTrack(selectedId);
   $('no-selection').hidden = exists;
   if (!exists) { $('selected-name').textContent = 'Διάλεξε μονάδα';$('selected-role').textContent = '—';return; }
   const spec = moduleSpec(selectedId), route = pitchRouteFor(selectedId), final = !route;
   $('selected-name').textContent = spec.name;
   $('selected-role').textContent = roleFor(selectedId);
+  if (isTrack(selectedId)) {
+    $('track-route').textContent = roleFor(selectedId);
+    $('track-drop').checked = item.drop;
+    return;
+  }
   if (isOctaveBank(selectedId)) {
     renderOctaveBands(item);
     return;
@@ -251,25 +267,26 @@ function render() {
   $('control-scope').setAttribute('aria-label', control ? `Τελευταίο CV προς Oscillator ${control.id}. Παράθυρο ${window}.` : 'Δεν υπάρχει σήμα ελέγχου Pitch.');
   $('scope-caption').textContent = 'Ο παλμογράφος CV δείχνει την τελευταία ενεργή σύνδεση Pitch.';
   $('low-output-note').hidden = !preview || last().frequency >= 20;
+  panel.render();
   scope.update();
 }
 
 function announce(message) { $('patch-status').textContent = message; }
 function stop(message = 'Ο ήχος είναι κλειστός.') {
-  sequence?.stop();
+  stopClock();
   starting = false;
   engine.stop();
   $('audio-status').textContent = message;
 }
 engine.onStateChange = playing => {
-  if (!playing) { sequence?.stop(); starting = false; envelopeTimers.forEach(clearTimeout); envelopeTimers = []; }
+  if (!playing) { stopClock(); starting = false; envelopeTimers.forEach(clearTimeout); envelopeTimers = []; }
   $('audio-status').textContent = playing ? 'Το patch παίζει.' : 'Ο ήχος είναι κλειστός.';
   render();
 };
 
 function changePins(next, selection, message = '') {
   try {
-    validatePins([...chain, ...controlIds], next);
+    validatePins(placed(), next);
   } catch (error) {
     announce(error.message);
     return false;
@@ -287,10 +304,11 @@ function changePins(next, selection, message = '') {
   return true;
 }
 
+const listFor = id => isEnvelope(id) ? controlIds : isTrack(id) ? trackIds : chain;
 function deployModule(id) {
   if (!MODULES.some(item => item.id === id)) return;
   if (inChainOrControls(id)) { selectedId = id; render(); return; }
-  (isEnvelope(id) ? controlIds : chain).push(id);
+  listFor(id).push(id);
   selectedId = id;
   edited = true;
   render();
@@ -300,7 +318,7 @@ function deployModule(id) {
 function setControl(id, port, from) {
   const next = pins.filter(pin => pin.id !== id || pin.port !== port);
   const added = from != null && !inChainOrControls(from);
-  const list = isEnvelope(from) ? controlIds : chain;
+  const list = listFor(from);
   if (added) list.push(from);
   if (from != null) next.push({ from, id, port });
   if (!changePins(next, id)) {
@@ -323,7 +341,7 @@ function updateSelected(update) {
   const normalized = normalizeModuleSettings({ ...item, ...update });
   settings.set(selectedId, normalized);
   edited = true;
-  engine.update(normalized);
+  engine.update(withKnob(normalized));
   workbench.updateReadout(selectedId);
   renderEditor();
   scope.update();
@@ -344,11 +362,16 @@ $('remove-module').addEventListener('click', () => {
   if (isEnvelope(id)) {
     controlIds = controlIds.filter(key => key !== id);
     for (const target of envelopeTargets(id).filter(isVCA)) settings.get(target).gain = 0;
+  } else if (isTrack(id)) {
+    trackIds = trackIds.filter(key => key !== id);
+    for (const pattern of sequence.patterns) pattern.notes[trackIndex(id)].fill(null);
   } else chain = chain.filter(key => key !== id);
-  changePins(pins.filter(pin => pin.id !== id && pin.from !== id), chain.at(-1) ?? controlIds.at(-1) ?? null, `Αφαιρέθηκε: ${patchName(id)}.`);
+  if (sequence.knobTarget?.id === id) sequence.knobTarget = null;
+  changePins(pins.filter(pin => pin.id !== id && pin.from !== id), chain.at(-1) ?? controlIds.at(-1) ?? trackIds.at(-1) ?? null, `Αφαιρέθηκε: ${patchName(id)}.`);
 });
 $('clear-chain').addEventListener('click', () => {
-  setMelody(null);
+  if (!keepsMelody()) return;
+  clearMelody();
   settings = newSettings();
   chain = [];
   controlIds = [];
@@ -356,7 +379,8 @@ $('clear-chain').addEventListener('click', () => {
   changePins([], null, 'Το patch άδειασε.');
 });
 document.querySelectorAll('[data-preset]').forEach(button => button.addEventListener('click', () => {
-  setMelody(null);
+  if (!keepsMelody()) return;
+  clearMelody();
   settings = newSettings();
   controlIds = [];
   const preset = button.dataset.preset;
@@ -451,51 +475,160 @@ $('amplitude').addEventListener('input', event => updateSelected({ amplitude: Nu
 $('depth').addEventListener('input', event => updateSelected({ depth: Number(event.target.value) }));
 $('link-enabled').addEventListener('change', event => updateSelected({ enabled: event.target.checked }));
 $('wave-options').addEventListener('change', event => { if (event.target.matches('input')) updateSelected({ waveform: event.target.value }); });
-$('start').addEventListener('click', async () => {
+async function startAudio() {
   if (starting || engine.playing || !valid()) return;
   demo.pause();
   starting = true;$('audio-status').classList.remove('error');render();
   try {
-    await engine.start(chain.map(id => settings.get(id)), controlIds.map(id => settings.get(id)), null, pins, { autoTrigger: !playsMelody() });
+    // The engine plays the signal and CV pins. The sequencer sends its own notes along the track pins.
+    await engine.start(chain.map(id => settings.get(id)), controlIds.map(id => settings.get(id)), null, pins.filter(pin => !isTrack(pin.from)), { autoTrigger: false });
     if (engine.playing) {
-      for (const id of chain) engine.update(settings.get(id));
-      for (const id of controlIds) engine.update(settings.get(id));
-      if (playsMelody()) {
-        sequence = new EventScheduler(engine.context, melody.piece.events, (note, when) => playNote(engine, melody, note, when), { duration: melody.piece.duration, loop: true });
-        sequence.start();
+      for (const id of [...chain, ...controlIds]) engine.update(settings.get(id));
+      for (const id of usedEnvelopes()) if (!pins.some(pin => pin.id === id && pin.port === 'trigger')) engine.triggerEnvelope(id);
+      if (trackIds.length) {
+        clock = new StepSequencer(engine.context, { sequence: () => sequence, only: panel.onlyPattern, play: playSequenceStep });
+        panel.follow();
+        clock.start();
       }
     }
     scheduleEnvelopeDisplays();
   } catch (error) { stop();$('audio-status').classList.add('error');$('audio-status').textContent = error.message; }
   finally { starting = false;render(); }
-});
+}
+$('start').addEventListener('click', startAudio);
 $('stop').addEventListener('click', () => stop());
 
-const playsMelody = () => melody && $('play-melody').checked;
-function setMelody(song) {
-  melody = song;
-  $('melody-control').hidden = !song;
-  if (!song) return;
-  $('play-melody').checked = true;
-  $('melody-title').textContent = song.title;
+function playSequenceStep(patternIndex, step, when) {
+  const pattern = sequence.patterns[patternIndex];
+  const notes = new Map(trackIds.flatMap(id => {
+    const note = pattern.notes[trackIndex(id)][step];
+    return note === null ? [] : [[id, noteFrequency(lockedNote(note, sequence))]];
+  }));
+  if (pattern.knob[step] !== null) turnKnob(pattern.knob[step], when);
+  playStep(engine, { notes, pins: pins.filter(pin => isTrack(pin.from)), drops: new Set(trackIds.filter(id => settings.get(id).drop)) }, when);
 }
-$('play-melody').addEventListener('change', () => stop());
-function loadDemoPatch(song) {
-  if (edited && !confirm('Το patch του demo θα αντικαταστήσει το δικό σου. Να συνεχίσω;')) return false;
+// The knob row works from the visitor's own setting, so both can move at once.
+const withKnob = item => knob !== null && sequence.knobTarget?.id === item.id ? normalizeModuleSettings(applyKnob(item, sequence.knobTarget.name, knob)) : item;
+function turnKnob(value, when) {
+  const target = sequence.knobTarget;
+  if (!target) return;
+  knob = value;
+  const item = withKnob(settings.get(target.id)), module = engine.filters.get(target.id) ?? engine.vcas.get(target.id);
+  if (module) module.setParameters(item, false, when);
+  else engine.voices.get(target.id)?.inputs.amplitude.setTargetAtTime(item.amplitude, when, 0.01);
+}
+function stopClock() { clock?.stop();clock = null;knob = null; }
+
+const panel = createSequencerPanel({
+  getState: () => ({ sequence, tracks: trackIds, targets: chain.flatMap(id => id >= 10 ? [] : knobsOf(id).map(name => ({ id, name }))),
+    playing: engine.playing, paused: engine.paused, canPlay: !starting && valid(), current: clock?.current ?? null, pathOf: id => trackPath(pins, id),
+    isPitched: id => pins.some(pin => pin.from === id && pin.port === 'pitch') || !pins.some(pin => pin.from === id) }),
+  onEdit() { edited = true; },
+  onKnobTarget(target) {
+    const previous = sequence.knobTarget;
+    sequence.knobTarget = target;
+    knob = null;
+    edited = true;
+    if (previous) engine.update(settings.get(previous.id));
+    panel.render();
+  },
+  async onPlay() {
+    if (!engine.playing) { startAudio();return; }
+    if (engine.paused) { demo.pause();await engine.resume(); }
+    else engine.pause();
+    if (!engine.playing) return;
+    $('audio-status').textContent = engine.paused ? 'Σε παύση.' : 'Το patch παίζει.';
+    panel.render();
+  },
+  onStarter: () => openPatch(STARTER),
+  onAddTrack: addTrack,
+  onSelectModule(id) {
+    selectedId = id;
+    render();
+    const { top } = $('editor').getBoundingClientRect();
+    if (top < 0 || top > innerHeight * 0.6) $('editor').scrollIntoView({ block: 'start' });
+    $('selected-name').focus({ preventScroll: true });
+  },
+  onStep(tracks) {
+    for (const id of tracks) {
+      const { pins: path, levels, envelopes } = trackPath(pins, id);
+      workbench.flash({ pins: path, ids: [id, ...levels.flat(), ...envelopes] }, getComputedStyle(document.body).getPropertyValue(`--track-${trackIndex(id) + 1}`));
+    }
+  },
+  onShare: share
+});
+// Connects a new track to the first audible oscillator that has no melody yet, and to the envelopes on its path.
+function addTrack() {
+  const id = TRACKS.find(track => !trackIds.includes(track.id))?.id;
+  if (!id) return;
+  const free = outputSources().find(source => isOscillator(source) && !pins.some(pin => pin.id === source && pin.port === 'pitch' && isTrack(pin.from)));
+  const next = [...pins];
+  if (free) {
+    const path = new Set([free]);
+    for (const node of path) for (const pin of pins) if (pin.from === node && pin.port === 'in') path.add(pin.id);
+    next.push({ from: id, id: free, port: 'pitch' });
+    for (const envelope of new Set(pins.filter(pin => path.has(pin.id) && isEnvelope(pin.from)).map(pin => pin.from))) next.push({ from: id, id: envelope, port: 'trigger' });
+  }
+  trackIds.push(id);
+  const gated = next.some(pin => pin.from === id && pin.port === 'trigger');
+  changePins(next, id);
+  $('seq-status').textContent = !free ? `Προστέθηκε: ${patchName(id)}. Σύνδεσέ τη στη μήτρα με το Pitch ενός oscillator ή το Trigger ενός envelope.`
+    : gated ? `Η ${patchName(id)} συνδέθηκε με τον Oscillator ${free} και το envelope του.`
+    : `Η ${patchName(id)} συνδέθηκε με τον Oscillator ${free}. Ο ήχος δεν σταματά ανάμεσα στις νότες: πρόσθεσε VCA και envelope για να έχει κάθε νότα αρχή και τέλος.`;
+}
+
+function clearMelody() { trackIds = [];sequence = emptySequence();panel.reset();$('seq-status').textContent = ''; }
+const keepsMelody = () => !edited || !trackIds.length || confirm('Θα χαθεί η μελωδία που έγραψες. Να συνεχίσω;');
+
+function openPatch({ title, modules, pins: nextPins, sequence: melody }, { ask = true } = {}) {
+  if (ask && edited && !confirm('Θα αντικατασταθεί το δικό σου patch και η μελωδία του. Να συνεχίσω;')) return false;
+  clearMelody();
   settings = newSettings();
-  for (const [id, value] of song.settings()) settings.set(id, value);
-  chain = [...song.chain];
-  controlIds = [...song.controls];
+  chain = [];controlIds = [];
+  for (const item of modules) {
+    settings.set(item.id, normalizeModuleSettings({ ...defaultModuleSettings(item.id), ...item }));
+    listFor(item.id).push(item.id);
+  }
+  sequence = structuredClone(melody);
   workbench.reset();
-  changePins(song.pins.map(pin => ({ ...pin })), 'lp1', `Φορτώθηκε το patch «${song.title}». Πάτησε Έναρξη ήχου και άλλαξε το Cutoff του LP 1 όσο παίζει.`);
-  setMelody(song);
+  changePins(nextPins.map(pin => ({ ...pin })), chain.includes('lp1') ? 'lp1' : chain[0] ?? null, `Φορτώθηκε: ${title}.`);
   edited = false;
-  document.querySelector('.patch-scope').scrollIntoView({ block: 'start' });
-  $('start').focus({ preventScroll: true });
+  $('seq-status').textContent = trackIds.length ? `${title}: πάτησε «Παίξε» και άλλαξε νότες ή ρυθμίσεις όσο ακούς.` : '';
   return true;
 }
+function showSequencer() {
+  $('sequencer').scrollIntoView({ block: 'start' });
+  $('seq-play').focus({ preventScroll: true });
+}
+const loadDemoPatch = song => {
+  if (!openPatch(songPatch(song))) return false;
+  showSequencer();
+  return true;
+};
+
+async function share() {
+  const status = $('seq-status');
+  try {
+    const hash = await encodePatch({ modules: placed().map(id => settings.get(id)), pins, sequence });
+    history.replaceState(null, '', hash);
+    edited = false;
+    try {
+      await navigator.clipboard.writeText(location.href);
+      status.textContent = 'Ο σύνδεσμος αντιγράφηκε. Περιέχει το patch και τη μελωδία. Όποιος τον ανοίξει τα βλέπει και τα παίζει.';
+    } catch { status.textContent = 'Το patch και η μελωδία είναι τώρα στη διεύθυνση της σελίδας. Αντίγραψέ την από τον browser.'; }
+  } catch { status.textContent = 'Αυτός ο browser δεν μπορεί να φτιάξει σύνδεσμο. Δοκίμασε μια νεότερη έκδοση.'; }
+}
+async function openLink() {
+  if (!hasPatchLink(location.hash)) return;
+  try {
+    if (openPatch({ title: 'Μελωδία από σύνδεσμο', ...await decodePatch(location.hash) }) && trackIds.length) showSequencer();
+  } catch (error) { $('seq-status').textContent = error.message;$('sequencer').scrollIntoView({ block: 'start' }); }
+}
+addEventListener('hashchange', openLink);
+$('track-drop').addEventListener('change', event => updateSelected({ drop: event.target.checked }));
+$('track-open').addEventListener('click', () => $('sequencer').scrollIntoView({ block: 'start' }));
 const demo = createDemoPlayer({ beforePlay: () => stop(), load: loadDemoPatch });
 document.addEventListener('visibilitychange', () => { if (document.hidden) { demo.pause(); stop('Ο ήχος σταμάτησε επειδή άλλαξες καρτέλα.'); } else render(); });
 addEventListener('pagehide', () => { demo.stop(); stop(); });
 addEventListener('keydown', event => { if (event.key === 'Escape') { demo.pause(); stop(); } });
-renderCatalog();render();
+renderCatalog();render();openLink();
