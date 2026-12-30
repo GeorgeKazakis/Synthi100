@@ -30,7 +30,7 @@ The goal is a playable browser implementation of the standard EMS Synthi 100 fac
 | 2 pin matrices, 60 × 60 each | Combined educational matrix with audio fan-in, fan-out, pitch CV, envelope CV and a synchronized cable diagram | Map the two physical matrices and their interconnections as hardware evidence becomes available. Define bounded feedback separately |
 | 8 AC/DC inputs and 4 treatment send/return paths | Planned | Virtual inputs and external audio where available, with AC/DC behaviour and return levels (M6) |
 | 2 five-octave dynamic keyboards and 2 X/Y joysticks | Planned | Keyboard pitch, dynamics and trigger outputs; two independent axes on each joystick (M7) |
-| 1 digital sequencer, 256 events and six CV streams | Planned | A clock and editable CV/trigger events, recording, variable speed, forward/reverse playback and panel controls (M7) |
+| 1 digital sequencer, 256 events and six CV streams | Planned. The guided demo has a fixed-piece scheduler (`src/audio/event-scheduler.js`) that M7 can build on | A clock and editable CV/trigger events, recording, variable speed, forward/reverse playback and panel controls (M7) |
 | Oscilloscope, 8 monitoring meters, digital frequency meter/timer/counter | Scopes show the workshop output and selected CV path | Add selectable scope channels and sources, AC/DC meter readings and frequency, period and event measurements (M6) |
 | External control connector | Planned | Document the connector and map its exposed control points to explicit virtual ports (M7). Verify any physical interface separately |
 

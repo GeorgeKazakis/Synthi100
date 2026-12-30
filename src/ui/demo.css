@@ -1,0 +1,51 @@
+.demo { border: 1px solid #65815d; border-radius: 12px; background: #1b2b20; padding: 16px 18px; margin-bottom: 16px; }
+.demo-intro { display: flex; align-items: center; justify-content: space-between; gap: 14px 28px; flex-wrap: wrap; }
+.demo-intro > div:first-child { flex: 1 1 340px; }
+.demo h2 { font-size: 21px; font-weight: 600; margin: 0 0 3px; }
+.demo-intro p { margin: 0; color: var(--muted); font-size: 14px; }
+.demo .primary, .demo .secondary { padding: 11px 20px; border: 1px solid var(--green); border-radius: 6px; font-weight: 650; }
+.demo .primary { color: #20301b; background: var(--green); }
+.demo .primary:hover { background: #d9f5b9; }
+.demo .secondary { color: var(--text); background: transparent; border-color: #65815d; }
+.demo .secondary:hover { background: #283b2c; }
+.demo-steps { list-style: none; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px; margin: 18px 0 0; padding: 0; }
+.demo-steps button { position: relative; overflow: hidden; width: 100%; height: 100%; padding: 8px 8px 11px; font-size: 12px; line-height: 1.35; color: var(--muted); background: #15221a; border: 1px solid #3f5845; border-radius: 6px; }
+.demo-steps button:hover { background: #283b2c; }
+.demo-steps [aria-current] { color: #fff; border-color: var(--green); }
+.demo-steps i, .demo-module i { position: absolute; left: 0; right: 0; bottom: 0; height: 3px; background: var(--green); transform: scaleX(0); transform-origin: left; }
+.demo-caption { min-height: 3.1em; margin: 12px 0 8px; font-size: 16px; line-height: 1.5; }
+.demo-roll { display: block; width: 100%; height: 130px; background: #0e1a13; border: 1px solid #3e5b46; border-radius: 9px; }
+.demo-view { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); gap: 16px; margin-top: 12px; }
+.demo-view .hint { margin: 0; }
+.demo-modules { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 7px; align-content: start; }
+.demo-module { --tone: #c6eb9c; position: relative; overflow: hidden; min-height: 62px; padding: 8px 10px; border: 1px solid #3b5342; border-radius: 7px; background: #15221a; opacity: .4; transition: opacity .2s, border-color .2s; }
+.demo-module[data-kind=filter] { --tone: #8bd2ab; }
+.demo-module[data-kind=env] { --tone: #f0b879; }
+.demo-module[data-kind=vca] { --tone: #e8b88b; }
+.demo-module.active { opacity: 1; }
+.demo-module.fresh { border-color: var(--tone); box-shadow: 0 0 0 1px var(--tone); }
+.demo-module i { background: var(--tone); }
+.demo-module span { display: block; font-size: 11px; color: var(--muted); }
+.demo-module strong { font: 13px ui-monospace, Consolas, monospace; white-space: nowrap; }
+.demo-matrix { --audio: #c8ed8f; --cv: #f0b879; --grid: #2d4435; --grid-text: #e8f1e7; min-height: 0; max-height: none; }
+.demo-matrix table { width: 100%; }
+.demo-matrix th:first-child { min-width: 92px; }
+.demo-matrix thead th { height: 28px; font-size: 10px; padding: 2px 4px; }
+.demo-matrix td { min-width: 40px; height: 25px; color: #5f7966; }
+.demo-pin { display: inline-block; vertical-align: middle; width: 11px; height: 11px; border: 1px solid #56785c; border-radius: 50%; background: #0a150e; color: var(--audio); }
+.demo-pin[data-signal=cv] { color: var(--cv); }
+.demo-pin.on { background: currentColor; border-color: currentColor; }
+.demo-pin.fresh { box-shadow: 0 0 0 3px #132319, 0 0 0 5px currentColor; }
+.demo-try { display: flex; align-items: center; gap: 8px 16px; flex-wrap: wrap; margin-top: 16px; }
+.demo-try .hint { flex: 1 1 260px; margin: 0; }
+.demo-credit { margin: 14px 0 0; font-size: 12px; color: var(--muted); }
+.melody-control { display: flex; gap: 9px; align-items: flex-start; margin-top: 12px; font-size: 13px; cursor: pointer; }
+.melody-control input { width: 17px; height: 17px; flex-shrink: 0; margin-top: 1px; accent-color: var(--green); }
+@media (max-width: 960px) { .demo-view { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 600px) {
+  .demo-steps { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .demo-modules { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .demo-transport, .demo-transport button, .demo-try button { width: 100%; }
+  .demo-caption { min-height: 6em; font-size: 15px; }
+}
+@media (prefers-reduced-motion: reduce) { .demo-module { transition: none; } }
