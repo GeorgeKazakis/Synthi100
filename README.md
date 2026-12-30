@@ -42,6 +42,7 @@ Songs are data in `src/audio/demo-performance.js`: a patch, voices, steps and a 
 The sequencer turns a patch into a melody. It has up to six tracks (**Φωνή A–F**), after the six control streams of the original, and up to eight patterns of 8, 12 or 16 sixteenth notes.
 
 - **Patching:** a track is one matrix column. Its pin to an oscillator's **Pitch** chooses the note, and its pin to an envelope's **Trigger** starts it. Pitch accepts one track plus one oscillator, so a melody can have vibrato. Notes are absolute, so the oscillator's Frequency control does not transpose them.
+- **Following the signal:** the line above each track names the components it drives, and each name opens that component's settings. While playing, every note lights its pins and modules in the matrix, in the track's colour. This is off when the system asks for reduced motion.
 - **Editing:** click an empty step for a note, drag it up or down to change it, and click it again to erase. Arrow keys and the buttons below the grid do the same. Edits and tempo changes are heard while it plays. The scale lock changes what is played, not the stored notes.
 - **Κουμπί:** one row turns a cutoff, resonance, VCA gain or oscillator amplitude per step. It starts from the module's own setting, so both can move at once. Empty steps keep the previous value.
 - **Sharing:** **Αποθήκευση σε σύνδεσμο** puts the compressed patch and melody after `#` in the address and copies it. Browsers do not send that part to the server. Links are validated when opened. Later edits need a new link.

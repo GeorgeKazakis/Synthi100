@@ -1,3 +1,4 @@
+import { OUTPUT, patchName } from '../audio/patch.js?v=sequencer';
 import { TRACKS, moduleSpec } from '../audio/catalog.js?v=sequencer';
 import { copyPattern, emptyPattern, knobName, lockedNote, MAX_PATTERNS, moveNote, NOTE, NOTE_NAMES, noteName, SCALES, STEP_COUNTS, TEMPO, trackIndex } from '../audio/sequence.js?v=sequencer';
 
@@ -6,8 +7,8 @@ const DRAG = 9; // Pixels of vertical drag per note.
 const options = (list, selected) => list.map(([value, label]) => `<option value="${value}"${String(value) === String(selected) ? ' selected' : ''}>${label}</option>`).join('');
 
 // Draws and edits the sequence. The app owns the data and the audio.
-// `getState()` returns { sequence, tracks, targets, playing, paused, canPlay, isPitched(id), current }.
-export function createSequencerPanel({ getState, onEdit, onKnobTarget, onPlay, onStarter, onAddTrack, onSelectTrack, onShare }) {
+// `getState()` returns { sequence, tracks, targets, playing, paused, canPlay, isPitched(id), pathOf(id), current }.
+export function createSequencerPanel({ getState, onEdit, onKnobTarget, onPlay, onStarter, onAddTrack, onSelectModule, onStep, onShare }) {
   const $ = id => document.getElementById(id);
   const grid = $('seq-grid');
   let shown = 0, only = false, follow = true, structure = '', cursor = { row: null, step: 0 }, lit = null, frame = 0;
@@ -36,7 +37,7 @@ export function createSequencerPanel({ getState, onEdit, onKnobTarget, onPlay, o
     structure = next;
     const cells = (row, make) => Array.from({ length: sequence.steps }, (_, step) => `<td class="${step % 4 ? '' : 'beat'}" data-column="${step}">${make(row, step)}</td>`).join('');
     grid.innerHTML = `<table style="--steps:${sequence.steps}"><thead><tr><th scope="col"><span class="visually-hidden">Φωνή</span></th>${Array.from({ length: sequence.steps }, (_, step) => `<th scope="col" class="${step % 4 ? '' : 'beat'}" data-column="${step}">${step + 1}</th>`).join('')}</tr></thead><tbody>${
-      tracks.map(id => `<tr style="--track:var(--track-${trackIndex(id) + 1})"><th scope="row"><button type="button" class="seq-track" data-track="${id}"><strong>${moduleSpec(id).name}</strong><small></small></button></th>${cells(id, (row, step) => `<button type="button" class="seq-cell" data-row="${row}" data-step="${step}" tabindex="-1"><i></i><span></span></button>`)}</tr>`).join('')
+      tracks.map(id => `<tr class="seq-path" style="--track:var(--track-${trackIndex(id) + 1})"><td colspan="${sequence.steps + 1}"><div data-path="${id}"></div></td></tr><tr style="--track:var(--track-${trackIndex(id) + 1})"><th scope="row"><button type="button" class="seq-track" data-track="${id}"><strong>${moduleSpec(id).name}</strong></button></th>${cells(id, (row, step) => `<button type="button" class="seq-cell" data-row="${row}" data-step="${step}" tabindex="-1"><i></i><span></span></button>`)}</tr>`).join('')
     }<tr class="seq-knob-row"><th scope="row"><label for="seq-knob">Κουμπί</label><select id="seq-knob"></select></th>${cells(KNOB, (row, step) => `<div class="seq-bar" role="slider" aria-valuemin="0" aria-valuemax="100" data-row="${row}" data-step="${step}" tabindex="-1"><i></i><span></span></div>`)}</tr></tbody></table>`;
     lit = null;
   }
@@ -156,7 +157,9 @@ export function createSequencerPanel({ getState, onEdit, onKnobTarget, onPlay, o
   grid.addEventListener('click', event => {
     if (skipClick) return;
     const track = event.target.closest('[data-track]');
-    if (track) { onSelectTrack(track.dataset.track);return; }
+    if (track) { onSelectModule(track.dataset.track);return; }
+    const chip = event.target.closest('[data-chip]');
+    if (chip) { onSelectModule(/^\d+$/.test(chip.dataset.chip) ? Number(chip.dataset.chip) : chip.dataset.chip);return; }
     const cell = event.target.closest('.seq-cell');
     if (cell) press(cell.dataset.row, Number(cell.dataset.step));
   });
@@ -222,10 +225,27 @@ export function createSequencerPanel({ getState, onEdit, onKnobTarget, onPlay, o
   $('seq-add').onclick = $('seq-add-empty').onclick = onAddTrack;
   $('seq-share').onclick = onShare;
 
+  function pathMarkup({ levels, envelopes, audible }) {
+    const chip = id => id === OUTPUT ? `<span class="seq-speaker">${patchName(id)}</span>` : `<button type="button" class="seq-chip" data-chip="${id}" aria-label="Ρυθμίσεις ${patchName(id)}">${patchName(id).replace('Oscillator', 'Osc').replace('Envelope', 'Env')}</button>`;
+    if (!levels.length) return '<em>Χωρίς ήχο: σύνδεσέ τη στη μήτρα με το Pitch ενός oscillator.</em>';
+    return `<span aria-hidden="true">♪ →</span> ${levels.map(level => level.map(chip).join(' + ')).join(' <span aria-hidden="true">→</span> ')}${audible ? '' : ' <em>· δεν φτάνει στο ηχείο</em>'}${envelopes.length ? ` <span class="seq-starts">ξεκινά ${envelopes.map(chip).join(' + ')}</span>` : ''}`;
+  }
+
+  // Shows which components each sounding track drives.
+  function flash({ pattern: index, step }) {
+    const { sequence, tracks } = getState();
+    const sounding = tracks.filter(id => sequence.patterns[index]?.notes[trackIndex(id)][step] !== null);
+    if (!matchMedia('(prefers-reduced-motion: reduce)').matches) for (const id of sounding) for (const chip of grid.querySelectorAll(`[data-path="${id}"] :is(.seq-chip, .seq-speaker)`)) {
+      chip.animate([{ background: 'var(--track)', color: '#0a150e' }, {}], { duration: 320, easing: 'ease-out' });
+    }
+    onStep(sounding);
+  }
+
   function light(current) {
     const key = current ? `${current.pattern}:${current.step}` : null;
     if (key === lit) return;
     lit = key;
+    if (current && getState().playing && !getState().paused) flash(current);
     if (current && follow && current.pattern !== shown) { shown = current.pattern;renderPatterns();paint(); }
     for (const cell of grid.querySelectorAll('.now')) cell.classList.remove('now');
     if (current?.pattern === shown) for (const cell of grid.querySelectorAll(`[data-column="${current.step}"]`)) cell.classList.add('now');
@@ -261,7 +281,7 @@ export function createSequencerPanel({ getState, onEdit, onKnobTarget, onPlay, o
     $('seq-add').disabled = tracks.length === TRACKS.length;
     const target = sequence.knobTarget;
     $('seq-knob').innerHTML = options([['', 'Κανένα'], ...targets.map(({ id, name }) => [`${id}:${name}`, `${moduleSpec(id).name} · ${knobName(name)}`])], target ? `${target.id}:${target.name}` : '');
-    for (const button of grid.querySelectorAll('[data-track]')) button.lastElementChild.textContent = state.describe(button.dataset.track);
+    for (const path of grid.querySelectorAll('[data-path]')) path.innerHTML = pathMarkup(state.pathOf(path.dataset.path));
     renderPatterns();
     paint();
     lit = null;

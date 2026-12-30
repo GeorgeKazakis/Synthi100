@@ -86,6 +86,25 @@ export function validatePins(ids, pins) {
   }
 }
 
+// Where a sequencer track acts: the audio path of its oscillators, or of whatever its envelopes gate,
+// as levels from source to speaker, with the envelopes it starts and every pin involved.
+export function trackPath(pins, track) {
+  const own = pins.filter(pin => pin.from === track);
+  const envelopes = own.filter(pin => pin.port === 'trigger').map(pin => pin.id);
+  const gates = pins.filter(pin => envelopes.includes(pin.from));
+  const pitched = own.filter(pin => pin.port === 'pitch').map(pin => pin.id);
+  const sources = pitched.length ? pitched : gates.flatMap(pin => signalSources(pins, pin.id));
+  const levels = [], seen = new Set(), used = new Set([...own, ...gates]);
+  for (let level = [...new Set(sources)]; level.length;) {
+    levels.push(level);
+    level.forEach(id => seen.add(id));
+    const next = pins.filter(pin => level.includes(pin.from) && (pin.port === 'in' || pin.port === 'out'));
+    next.forEach(pin => used.add(pin));
+    level = [...new Set(next.map(pin => pin.id))].filter(id => !seen.has(id));
+  }
+  return { levels, envelopes, pins: [...used], audible: seen.has(OUTPUT) };
+}
+
 export function presetPins(ids, settings) {
   const pins = [];
   for (const route of chainRoutes(ids)) {

@@ -69,7 +69,7 @@
     </section>
     <section id="sequencer" class="sequencer" aria-labelledby="seq-title">
       <div class="seq-head">
-        <div><h2 id="seq-title">Sequencer</h2><p>Γράψε νότες στα βήματα. Στη μήτρα, κάθε φωνή λέει σε έναν oscillator ποια νότα να παίξει και σε ένα envelope πότε να ξεκινήσει.</p></div>
+        <div><h2 id="seq-title">Sequencer</h2><p>Ο sequencer δεν βγάζει ήχο μόνος του. Λέει στις μονάδες του patch ποια νότα να παίξουν και πότε. Πάνω από κάθε φωνή βλέπεις ποιες μονάδες κινεί.</p></div>
         <div id="seq-actions" class="seq-buttons" hidden><button id="seq-play" class="primary" type="button">Παίξε</button><button id="seq-share" type="button">Αποθήκευση σε σύνδεσμο</button></div>
       </div>
       <div id="seq-empty" class="seq-empty">
@@ -145,7 +145,7 @@
         <button id="clear-chain" class="text-button" type="button">Άδειασμα patch</button>
       </section>
     <section class="instrument" id="editor" aria-labelledby="selected-name">
-      <div class="panel-heading"><div><p class="eyebrow">ΠΑΡΑΜΕΤΡΟΙ</p><h2 id="selected-name">Oscillator 1</h2></div><span class="tag" id="selected-role">Πηγή του ήχου που ακούμε</span></div>
+      <div class="panel-heading"><div><p class="eyebrow">ΠΑΡΑΜΕΤΡΟΙ</p><h2 id="selected-name" tabindex="-1">Oscillator 1</h2></div><span class="tag" id="selected-role">Πηγή του ήχου που ακούμε</span></div>
       <div class="patch-inspector"><div class="controls">
         <p id="no-selection" hidden>Διάλεξε μια μονάδα από τη μήτρα ή τον πίνακα.</p>
         <div id="editor-content">

@@ -341,8 +341,20 @@ export function createPatchWorkbench({ select, connect, deploy, announce, descri
     if (state && tracing) drawWires();
   }).observe(board);
 
+  // Marks the pins and modules a sequencer note passes through, in the colour of its track.
+  function flash({ pins, ids }, colour) {
+    if (reducedMotion.matches) return;
+    const glow = [{ boxShadow: `0 0 0 3px ${colour}, 0 0 12px ${colour}` }, { boxShadow: '0 0 0 0 transparent' }];
+    const elements = [
+      ...pins.map(({ from, id, port }) => matrix.querySelector(`[data-from="${from}"][data-to="${id}"][data-port="${port}"] span`)),
+      ...ids.flatMap(id => [...matrix.querySelectorAll(`[data-module="${id}"]`), ...(tracing ? [board.querySelector(`[data-node="${id}"]`)] : [])])
+    ];
+    for (const element of elements) element?.animate(glow, { duration: 320, easing: 'ease-out' });
+  }
+
   return {
     render,
+    flash,
     updateReadout(id) {
       const value = board.querySelector(`[data-node="${id}"] .patch-node-value`);
       if (value) value.textContent = describe(id);

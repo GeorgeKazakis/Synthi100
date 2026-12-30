@@ -1,5 +1,5 @@
 import { OSCILLATORS, FILTERS, VCAS, ENVELOPES, NOISE_SOURCES, RING_MODULATOR, OCTAVE_FILTER_BANK, TRACKS, MODULES, oscillatorSpec, moduleSpec, isFilter, isVCA, isEnvelope, isOscillator, isNoise, isOctaveBank, isRingModulator, isTrack, defaultModuleSettings, normalizeModuleSettings } from './audio/catalog.js?v=sequencer';
-import { OUTPUT, patchName, presetPins, signalPath, signalSources, togglePin, validatePins } from './audio/patch.js?v=sequencer';
+import { OUTPUT, patchName, presetPins, signalPath, signalSources, togglePin, trackPath, validatePins } from './audio/patch.js?v=sequencer';
 import { createPatchWorkbench } from './ui/patch-workbench.js?v=sequencer';
 import { ChainEngine } from './audio/chain-engine.js?v=sequencer';
 import { applyKnob, emptySequence, knobsOf, lockedNote, noteFrequency, trackIndex } from './audio/sequence.js?v=sequencer';
@@ -521,7 +521,7 @@ function stopClock() { clock?.stop();clock = null;knob = null; }
 
 const panel = createSequencerPanel({
   getState: () => ({ sequence, tracks: trackIds, targets: chain.flatMap(id => id >= 10 ? [] : knobsOf(id).map(name => ({ id, name }))),
-    playing: engine.playing, paused: engine.paused, canPlay: !starting && valid(), current: clock?.current ?? null, describe: trackRoute,
+    playing: engine.playing, paused: engine.paused, canPlay: !starting && valid(), current: clock?.current ?? null, pathOf: id => trackPath(pins, id),
     isPitched: id => pins.some(pin => pin.from === id && pin.port === 'pitch') || !pins.some(pin => pin.from === id) }),
   onEdit() { edited = true; },
   onKnobTarget(target) {
@@ -542,7 +542,19 @@ const panel = createSequencerPanel({
   },
   onStarter: () => openPatch(STARTER),
   onAddTrack: addTrack,
-  onSelectTrack: id => { selectedId = id;render(); },
+  onSelectModule(id) {
+    selectedId = id;
+    render();
+    const { top } = $('editor').getBoundingClientRect();
+    if (top < 0 || top > innerHeight * 0.6) $('editor').scrollIntoView({ block: 'start' });
+    $('selected-name').focus({ preventScroll: true });
+  },
+  onStep(tracks) {
+    for (const id of tracks) {
+      const { pins: path, levels, envelopes } = trackPath(pins, id);
+      workbench.flash({ pins: path, ids: [id, ...levels.flat(), ...envelopes] }, getComputedStyle(document.body).getPropertyValue(`--track-${trackIndex(id) + 1}`));
+    }
+  },
   onShare: share
 });
 // Connects a new track to the first audible oscillator that has no melody yet, and to the envelopes on its path.

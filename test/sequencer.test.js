@@ -5,7 +5,7 @@ import { playStep, StepSequencer } from '../src/audio/step-sequencer.js';
 import { decodePatch, encodePatch } from '../src/audio/patch-link.js';
 import { songPatch, STARTER } from '../src/audio/starter-melody.js';
 import { SONGS } from '../src/audio/demo-performance.js';
-import { OUTPUT, togglePin, validatePins } from '../src/audio/patch.js';
+import { OUTPUT, togglePin, trackPath, validatePins } from '../src/audio/patch.js';
 
 test('Pitch takes one melody and one oscillator; Trigger takes several tracks', () => {
   const ids = [1, 10, 'env1', 'vca1', 'seq1', 'seq2'];
@@ -90,4 +90,12 @@ test('damaged links are refused and odd values are bounded', async () => {
   await assert.rejects(decodePatch(await encodePatch({ ...STARTER, sequence: 'x'.repeat(300000) })), /σύνδεσμος/);
   const odd = normalizeSequence({ tempo: 9999, steps: 7, scale: 'constructor', knobTarget: { id: 'lp1', name: 'gain' }, patterns: Array(50).fill({ notes: [[1000, '<b>', 60]] }) });
   assert.deepEqual([odd.tempo, odd.steps, odd.scale, odd.knobTarget, odd.patterns.length, odd.patterns[0].notes[0].slice(0, 3)], [220, 16, 'free', null, 8, [null, null, 60]]);
+});
+
+test('a track path names the components it drives', () => {
+  const lead = trackPath(STARTER.pins, 'seq1'), hat = trackPath(STARTER.pins, 'seq3');
+  assert.deepEqual([lead.levels, lead.envelopes, lead.audible], [[[1], ['lp1'], ['vca1'], [OUTPUT]], ['env1'], true]);
+  assert.deepEqual([hat.levels, hat.envelopes], [[['noise1'], ['hp1'], ['vca3'], [OUTPUT]], ['env3']]);
+  assert.equal(lead.pins.length, 7);
+  assert.deepEqual(trackPath([], 'seq1').levels, []);
 });
