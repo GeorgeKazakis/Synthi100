@@ -12,10 +12,11 @@
   <link rel="stylesheet" href="./src/ui/patch.css?v=signal-board">
   <link rel="stylesheet" href="./src/ui/envelope.css">
   <link rel="stylesheet" href="./src/ui/octave-filter-bank.css">
+  <link rel="stylesheet" href="./src/ui/demo.css">
   <script type="importmap">
     {"imports": {"./src/audio/master-output.js": "./src/audio/master-output.js?v=output-volume"}}
   </script>
-  <script type="module" src="./src/bank-app.js?v=octave-bank"></script>
+  <script type="module" src="./src/bank-app.js?v=demo"></script>
   <script type="module" src="./src/ui/output-volume.js"></script>
 </head>
 <body class="bank-page">
@@ -25,6 +26,25 @@
   </header>
   <main class="wrap">
     <h1 class="workshop-title">Εργαστήριο Synthi 100</h1>
+    <section id="demo" class="demo" aria-labelledby="demo-title">
+      <div class="demo-intro">
+        <div><h2 id="demo-title">Άκουσε τι μπορεί να κάνει</h2><p>Διάλεξε κομμάτι και δες πώς χτίζεται, μονάδα προς μονάδα. Το demo δεν αλλάζει το δικό σου patch.</p></div>
+        <div class="demo-transport"><button id="demo-play" class="primary" type="button"><span aria-hidden="true">▶</span> Παίξε το demo</button><button id="demo-stop" class="secondary" type="button" hidden><span aria-hidden="true">■</span> Διακοπή</button></div>
+      </div>
+      <fieldset id="demo-songs" class="demo-songs"><legend>Κομμάτι</legend></fieldset>
+      <p id="demo-error" class="error" role="alert" hidden></p>
+      <div id="demo-stage" hidden>
+        <ol id="demo-steps" class="demo-steps"></ol>
+        <p id="demo-caption" class="demo-caption" role="status"></p>
+        <canvas id="demo-roll" class="demo-roll" role="img" aria-label="Οι νότες κάθε φωνής καθώς παίζουν."></canvas>
+        <div class="demo-view">
+          <div id="demo-modules" class="demo-modules" aria-label="Ρυθμίσεις των μονάδων, μόνο για προβολή"></div>
+          <div><p class="hint">Οι συνδέσεις στο patch matrix · μόνο για προβολή</p><div id="demo-matrix" class="patch-matrix demo-matrix" tabindex="0" aria-label="Μήτρα συνδέσεων του demo"></div></div>
+        </div>
+        <div class="demo-try"><button id="demo-load" class="primary" type="button">Δοκίμασέ το μόνος σου</button><p class="hint">Φορτώνει αυτό το patch στο εργαστήριο. Η μουσική συνεχίζει να παίζει όσο αλλάζεις τις ρυθμίσεις.</p></div>
+        <p id="demo-credit" class="demo-credit"></p>
+      </div>
+    </section>
     <section class="patch-scope instrument" aria-label="Παλμογράφος και αναπαραγωγή"><div class="scope-section bank-scopes">
         <div class="scope-heading"><span id="output-title">Ήχος: Osc 1</span><span id="scope-mode">ΠΡΟΕΠΙΣΚΟΠΗΣΗ · ΧΩΡΙΣ ΗΧΟ</span></div>
         <div class="scope-display"><canvas id="scope" role="img" aria-label="Κυματομορφή της ακουστικής εξόδου μετά τα φίλτρα.">Παλμογράφος της ακουστικής εξόδου.</canvas><span class="scope-axis top">+1</span><span class="scope-axis middle">0</span><span class="scope-axis bottom">−1</span><div class="scope-time"><span>0 ms</span><span>5 ms</span><span>10 ms</span></div></div>
@@ -42,6 +62,7 @@
         <input id="output-volume" type="range" min="0" max="400" step="5" value="100">
       </div>
       <button id="trigger-envelopes" type="button" class="experiment bank-trigger" hidden disabled>Παίξε envelopes</button>
+      <label id="melody-control" class="melody-control" hidden><input id="play-melody" type="checkbox" checked> <span>Παίξε «<span id="melody-title"></span>» με αυτό το patch</span></label>
       <p id="audio-status" class="audio-status" role="status">Ο ήχος είναι κλειστός.</p><p class="volume-note">Ξεκίνα με χαμηλή ένταση στα ηχεία ή τα ακουστικά σου. Escape για διακοπή.</p>
       </div>
     </section>

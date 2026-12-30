@@ -41,16 +41,27 @@ export class IdealVCO {
   }
 
   setParameters(settings, immediate = false) {
+    const previous = this.settings.frequency;
     if (Number.isFinite(settings.frequency)) this.settings.frequency = clamp(settings.frequency, this.range.min, this.range.max);
     if (Number.isFinite(settings.amplitude)) this.settings.amplitude = clamp(settings.amplitude, 0, 1);
     if (WAVEFORMS.includes(settings.waveform)) this.settings.waveform = settings.waveform;
     const now = this.context.currentTime;
     for (const [param, value] of [[this.oscillator.frequency, this.settings.frequency], [this.level.gain, this.settings.amplitude]]) {
+      // Leave queued notes alone when only another parameter changed.
+      if (!immediate && param === this.oscillator.frequency && this.settings.frequency === previous) continue;
       param.cancelScheduledValues(now);
       if (immediate) param.setValueAtTime(value, now);
       else param.setTargetAtTime(value, now, 0.01);
     }
     this.oscillator.type = this.settings.waveform;
+  }
+
+  // Sequenced pitch at an audio-clock time. The manual base frequency in settings stays unchanged.
+  // An optional glide target gives a fast pitch drop, as in a kick drum.
+  setFrequencyAt(frequency, when, glideTo = null) {
+    const bounded = value => clamp(value, this.range.min, this.range.max);
+    this.oscillator.frequency.setValueAtTime(bounded(frequency), when);
+    if (glideTo) this.oscillator.frequency.exponentialRampToValueAtTime(bounded(glideTo), when + 0.07);
   }
 
   dispose() {

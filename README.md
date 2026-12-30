@@ -18,6 +18,22 @@ A small browser sound lab: learn synthesis by hearing and seeing one module at a
 
 An educational prototype for incremental exploration in the context of SYNTHESIS WP3. **It is not yet calibrated to the Athens Synthi 100, is not a validated digital twin, and does not claim to reproduce its circuitry or sound.** This repository contains only the standalone demonstrator and general educational material; no confidential proposal documents, partner discussions, budgets, recordings, or measurement data are included.
 
+## Guided demo: three pieces, built module by module
+
+The panel at the top of the main page offers three pieces:
+
+| Piece | Style | Patch |
+| --- | --- | --- |
+| **Νυχτερινή πτήση** | 1980s-style synth, 108 BPM, original | Arpeggio, bass, two-oscillator pad, noise snare |
+| **Μηχανοστάσιο** | Techno, 126 BPM, original | Sine kick with a pitch drop, resonant bass, noise hi-hat |
+| **Bach, Invention αρ. 8** | BWV 779, public domain, 112 BPM | Two saw voices |
+
+Each piece starts with one sound and adds modules step by step, ending with filter movements over a fixed patch. Select a step to jump to it. The panel shows the notes, live module values and active pins, all read-only. The demo has its own `ChainEngine` and settings and does not touch the visitor's patch.
+
+**Δοκίμασέ το μόνος σου** loads the selected patch into the workshop, asking first if the visitor has edited theirs. While the checkbox under the volume control is on, Start loops the piece through that patch, so parameter changes are heard in the music. The sequence sets the pitch of its oscillators; their Frequency control lasts only until the next note. Loading a preset or clearing the patch ends this mode.
+
+Songs are data in `src/audio/demo-performance.js`: a patch, voices, steps and a note source. The two original pieces were written for this site. Bach's notes come from the [Mutopia Project edition](https://www.mutopiaproject.org/ftp/BachJS/BWV779/bach-invention-08/) (CC0), with the final chord reduced to its top note because each voice is one oscillator. `EventScheduler` queues notes up to 150 ms ahead on the audio clock. This is a playback helper for fixed pieces, not a model of the Synthi 100 sequencer.
+
 ## Patch the workshop
 
 The catalogue follows the nominal manual-frequency ranges and waveform families in the [EMS 1977 specification sheet, page 2](https://whitefiles.org/rwz/zxe/1977_synthi_100_sheet.pdf#page=2):
@@ -196,6 +212,11 @@ src/cutoff-envelope-app.js  Cutoff endpoints, envelope controls, and comparison
 src/noise-app.js       Noise lesson controls, comparisons, and three audio traces
 src/audio/vco.js       IdealVCO module and AudioEngine
 src/audio/catalog.js   34 IDs, nominal ranges, types, signal route plan, validation
+src/audio/invention.js        Note data for BWV 779
+src/audio/electronic-songs.js Notes for the two original pieces
+src/audio/demo-performance.js Song patches, steps and note routing
+src/audio/event-scheduler.js  Audio-clock event queue
+src/ui/demo-player.js         Read-only demo panel
 src/audio/patch.js     Pin compatibility, validation, preset conversion and path tracing
 src/audio/chain-engine.js  Audio/CV graph and playback lifecycle
 src/audio/filter.js    LP/HP, optional cutoff envelope, compensated resonance, bypass

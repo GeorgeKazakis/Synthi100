@@ -1,7 +1,10 @@
 import { OSCILLATORS, FILTERS, VCAS, ENVELOPES, NOISE_SOURCES, RING_MODULATOR, OCTAVE_FILTER_BANK, MODULES, oscillatorSpec, moduleSpec, isFilter, isVCA, isEnvelope, isOscillator, isNoise, isOctaveBank, isRingModulator, defaultModuleSettings, normalizeModuleSettings } from './audio/catalog.js?v=octave-bank';
 import { OUTPUT, patchName, presetPins, signalPath, signalSources, togglePin, validatePins } from './audio/patch.js?v=octave-bank';
 import { createPatchWorkbench } from './ui/patch-workbench.js?v=octave-bank';
-import { ChainEngine } from './audio/chain-engine.js?v=octave-bank';
+import { ChainEngine } from './audio/chain-engine.js?v=demo';
+import { playNote } from './audio/demo-performance.js';
+import { EventScheduler } from './audio/event-scheduler.js';
+import { createDemoPlayer } from './ui/demo-player.js';
 import { createOctaveBandControls } from './ui/octave-band-controls.js';
 import { Scope } from './ui/scope.js';
 import { ControlMonitor } from './ui/control-monitor.js';
@@ -18,6 +21,8 @@ let settings = newSettings();
 let chain = [1], controlIds = [], selectedId = 1, starting = false;
 let pins = presetPins(chain, settings);
 let envelopeTimers = [];
+// "edited" guards the visitor's own patch. "melody" is the song whose demo patch is loaded.
+let edited = false, melody = null, sequence = null;
 const ringSource = () => pins.find(pin => pin.port === 'b')?.from;
 const inChainOrControls = id => chain.includes(id) || controlIds.includes(id);
 const speakerPins = () => pins.filter(pin => pin.id === OUTPUT);
@@ -251,12 +256,13 @@ function render() {
 
 function announce(message) { $('patch-status').textContent = message; }
 function stop(message = 'Ο ήχος είναι κλειστός.') {
+  sequence?.stop();
   starting = false;
   engine.stop();
   $('audio-status').textContent = message;
 }
 engine.onStateChange = playing => {
-  if (!playing) { starting = false; envelopeTimers.forEach(clearTimeout); envelopeTimers = []; }
+  if (!playing) { sequence?.stop(); starting = false; envelopeTimers.forEach(clearTimeout); envelopeTimers = []; }
   $('audio-status').textContent = playing ? 'Το patch παίζει.' : 'Ο ήχος είναι κλειστός.';
   render();
 };
@@ -269,6 +275,7 @@ function changePins(next, selection, message = '') {
     return false;
   }
   pins = next;
+  edited = true;
   selectedId = selection;
   for (const id of chain) {
     const item = settings.get(id);
@@ -285,6 +292,7 @@ function deployModule(id) {
   if (inChainOrControls(id)) { selectedId = id; render(); return; }
   (isEnvelope(id) ? controlIds : chain).push(id);
   selectedId = id;
+  edited = true;
   render();
   announce(`Προστέθηκε: ${patchName(id)}. Σύνδεσε τις θύρες του.`);
 }
@@ -314,6 +322,7 @@ function updateSelected(update) {
   }
   const normalized = normalizeModuleSettings({ ...item, ...update });
   settings.set(selectedId, normalized);
+  edited = true;
   engine.update(normalized);
   workbench.updateReadout(selectedId);
   renderEditor();
@@ -339,6 +348,7 @@ $('remove-module').addEventListener('click', () => {
   changePins(pins.filter(pin => pin.id !== id && pin.from !== id), chain.at(-1) ?? controlIds.at(-1) ?? null, `Αφαιρέθηκε: ${patchName(id)}.`);
 });
 $('clear-chain').addEventListener('click', () => {
+  setMelody(null);
   settings = newSettings();
   chain = [];
   controlIds = [];
@@ -346,6 +356,7 @@ $('clear-chain').addEventListener('click', () => {
   changePins([], null, 'Το patch άδειασε.');
 });
 document.querySelectorAll('[data-preset]').forEach(button => button.addEventListener('click', () => {
+  setMelody(null);
   settings = newSettings();
   controlIds = [];
   const preset = button.dataset.preset;
@@ -442,19 +453,49 @@ $('link-enabled').addEventListener('change', event => updateSelected({ enabled: 
 $('wave-options').addEventListener('change', event => { if (event.target.matches('input')) updateSelected({ waveform: event.target.value }); });
 $('start').addEventListener('click', async () => {
   if (starting || engine.playing || !valid()) return;
+  demo.stop();
   starting = true;$('audio-status').classList.remove('error');render();
   try {
-    await engine.start(chain.map(id => settings.get(id)), controlIds.map(id => settings.get(id)), null, pins);
+    await engine.start(chain.map(id => settings.get(id)), controlIds.map(id => settings.get(id)), null, pins, { autoTrigger: !playsMelody() });
     if (engine.playing) {
       for (const id of chain) engine.update(settings.get(id));
       for (const id of controlIds) engine.update(settings.get(id));
+      if (playsMelody()) {
+        sequence = new EventScheduler(engine.context, melody.piece.events, (note, when) => playNote(engine, melody, note, when), { duration: melody.piece.duration, loop: true });
+        sequence.start();
+      }
     }
     scheduleEnvelopeDisplays();
   } catch (error) { stop();$('audio-status').classList.add('error');$('audio-status').textContent = error.message; }
   finally { starting = false;render(); }
 });
 $('stop').addEventListener('click', () => stop());
-document.addEventListener('visibilitychange', () => { if (document.hidden) stop('Ο ήχος σταμάτησε επειδή άλλαξες καρτέλα.');else render(); });
-addEventListener('pagehide', () => stop());
-addEventListener('keydown', event => { if (event.key === 'Escape') stop(); });
+
+const playsMelody = () => melody && $('play-melody').checked;
+function setMelody(song) {
+  melody = song;
+  $('melody-control').hidden = !song;
+  if (!song) return;
+  $('play-melody').checked = true;
+  $('melody-title').textContent = song.title;
+}
+$('play-melody').addEventListener('change', () => stop());
+function loadDemoPatch(song) {
+  if (edited && !confirm('Το patch του demo θα αντικαταστήσει το δικό σου. Να συνεχίσω;')) return false;
+  settings = newSettings();
+  for (const [id, value] of song.settings()) settings.set(id, value);
+  chain = [...song.chain];
+  controlIds = [...song.controls];
+  workbench.reset();
+  changePins(song.pins.map(pin => ({ ...pin })), 'lp1', `Φορτώθηκε το patch «${song.title}». Πάτησε Έναρξη ήχου και άλλαξε το Cutoff του LP 1 όσο παίζει.`);
+  setMelody(song);
+  edited = false;
+  document.querySelector('.patch-scope').scrollIntoView({ block: 'start' });
+  $('start').focus({ preventScroll: true });
+  return true;
+}
+const demo = createDemoPlayer({ beforePlay: () => stop(), load: loadDemoPatch });
+document.addEventListener('visibilitychange', () => { if (document.hidden) { demo.stop(); stop('Ο ήχος σταμάτησε επειδή άλλαξες καρτέλα.'); } else render(); });
+addEventListener('pagehide', () => { demo.stop(); stop(); });
+addEventListener('keydown', event => { if (event.key === 'Escape') { demo.stop(); stop(); } });
 renderCatalog();render();

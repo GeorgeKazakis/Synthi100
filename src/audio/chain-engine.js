@@ -1,12 +1,12 @@
-import { IdealVCO } from './vco.js';
+import { IdealVCO } from './vco.js?v=demo';
 import { oscillatorSpec, validateChain, normalizeModuleSettings, isFilter, isVCA, isEnvelope, isNoise, isOctaveBank, isRingModulator, RING_MODULATOR, chainRoutes } from './catalog.js?v=octave-bank';
-import { IdealFilter } from './filter.js';
+import { IdealFilter } from './filter.js?v=demo';
 import { IdealNoise } from './noise.js';
 import { IdealRingModulator } from './ring-modulator.js';
 import { OctaveFilterBank } from './octave-filter-bank.js?v=workshop';
 import { OUTPUT, signalSources, validatePins } from './patch.js?v=octave-bank';
 import { createMasterOutput, MASTER_GAIN } from './master-output.js';
-import { IdealVCA, TrapezoidEnvelope } from './dynamics.js';
+import { IdealVCA, TrapezoidEnvelope } from './dynamics.js?v=demo';
 
 export { MASTER_GAIN };
 const FADE = 0.025;
@@ -33,7 +33,7 @@ export class ChainEngine {
     this.onStateChange = () => {};
   }
 
-  async start(chain, envelopeSettings = [], ringSourceSettings = null, pins = null) {
+  async start(chain, envelopeSettings = [], ringSourceSettings = null, pins = null, { autoTrigger = true } = {}) {
     const settings = pins ? chain.map(item => {
       if (isVCA(item.id) || isFilter(item.id)) {
         const envelope = pins.find(pin => pin.id === item.id && pin.port === (isVCA(item.id) ? 'gain' : 'cutoff'))?.from ?? null;
@@ -103,7 +103,7 @@ export class ChainEngine {
       this.master.gain.setValueAtTime(0, now);
       this.master.gain.linearRampToValueAtTime(MASTER_GAIN, now + FADE);
       this.playing = true;
-      this.triggerEnvelopes();
+      if (autoTrigger) this.triggerEnvelopes();
       this.onStateChange(true);
       return true;
     } catch (error) { this.stop();throw error; }

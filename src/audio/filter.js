@@ -25,9 +25,9 @@ export class IdealFilter {
     this.setParameters(settings, true);
   }
 
-  setParameters(value, immediate = false) {
+  setParameters(value, immediate = false, when = this.context.currentTime) {
     this.settings = normalizeModuleSettings(value);
-    const now = this.context.currentTime, { cutoff, resonance, enabled, envelopePeak } = this.settings;
+    const now = when, { cutoff, resonance, enabled, envelopePeak } = this.settings;
     const ceiling = Math.min(20000, this.context.sampleRate * 0.49);
     const base = Math.min(cutoff, ceiling), peak = Math.min(envelopePeak, ceiling);
     const parameters = [[this.filter.frequency, base],
