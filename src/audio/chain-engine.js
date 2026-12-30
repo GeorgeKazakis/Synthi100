@@ -1,12 +1,12 @@
-import { IdealVCO } from './vco.js?v=songs';
-import { oscillatorSpec, validateChain, normalizeModuleSettings, isFilter, isVCA, isEnvelope, isNoise, isOctaveBank, isRingModulator, RING_MODULATOR, chainRoutes } from './catalog.js?v=octave-bank';
-import { IdealFilter } from './filter.js?v=songs';
+import { IdealVCO } from './vco.js?v=sequencer';
+import { oscillatorSpec, validateChain, normalizeModuleSettings, isFilter, isVCA, isEnvelope, isNoise, isOctaveBank, isRingModulator, RING_MODULATOR, chainRoutes } from './catalog.js?v=sequencer';
+import { IdealFilter } from './filter.js?v=sequencer';
 import { IdealNoise } from './noise.js';
 import { IdealRingModulator } from './ring-modulator.js';
 import { OctaveFilterBank } from './octave-filter-bank.js?v=workshop';
-import { OUTPUT, signalSources, validatePins } from './patch.js?v=octave-bank';
+import { OUTPUT, signalSources, validatePins } from './patch.js?v=sequencer';
 import { createMasterOutput, MASTER_GAIN } from './master-output.js';
-import { IdealVCA, TrapezoidEnvelope } from './dynamics.js?v=songs';
+import { IdealVCA, TrapezoidEnvelope } from './dynamics.js?v=sequencer';
 
 export { MASTER_GAIN };
 const FADE = 0.025;

@@ -54,8 +54,6 @@
 .demo-try { display: flex; align-items: center; gap: 8px 16px; flex-wrap: wrap; margin-top: 16px; }
 .demo-try .hint { flex: 1 1 260px; margin: 0; }
 .demo-credit { margin: 14px 0 0; font-size: 12px; color: var(--muted); }
-.melody-control { display: flex; gap: 9px; align-items: flex-start; margin-top: 12px; font-size: 13px; cursor: pointer; }
-.melody-control input { width: 17px; height: 17px; flex-shrink: 0; margin-top: 1px; accent-color: var(--green); }
 @media (max-width: 960px) { .demo-view { grid-template-columns: minmax(0, 1fr); } }
 @media (max-width: 600px) {
   .demo-songs { grid-template-columns: repeat(2, minmax(0, 1fr)); }

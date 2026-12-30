@@ -1,8 +1,8 @@
-import { defaultModuleSettings, isEnvelope, isNoise, isOscillator, normalizeModuleSettings } from './catalog.js?v=octave-bank';
-import { OUTPUT } from './patch.js?v=octave-bank';
-import { BARS, BAR, pieceNotes, SIXTEENTH } from './invention.js?v=songs';
-import { ASTURIAS_LOOP, ASTURIAS_SIXTEENTH, asturiasNotes, ELISE_LENGTH, ELISE_SIXTEENTH, eliseNotes, KING_LOOP, KING_SIXTEENTH, kingNotes } from './classic-songs.js?v=songs';
-import { flightNotes, FLIGHT_SIXTEENTH, machineNotes, MACHINE_SIXTEENTH } from './electronic-songs.js?v=songs';
+import { defaultModuleSettings, isEnvelope, isNoise, isOscillator, normalizeModuleSettings } from './catalog.js?v=sequencer';
+import { OUTPUT } from './patch.js?v=sequencer';
+import { BARS, BAR, pieceNotes, SIXTEENTH } from './invention.js?v=sequencer';
+import { ASTURIAS_LOOP, ASTURIAS_SIXTEENTH, asturiasNotes, ELISE_LENGTH, ELISE_SIXTEENTH, eliseNotes, KING_LOOP, KING_SIXTEENTH, kingNotes } from './classic-songs.js?v=sequencer';
+import { flightNotes, FLIGHT_SIXTEENTH, machineNotes, MACHINE_SIXTEENTH } from './electronic-songs.js?v=sequencer';
 
 // "Oscillator → LP → VCA" shorthand: each pair is [from, id, port].
 const wire = pairs => pairs.map(([from, id, port]) => ({ from, id, port }));
@@ -15,7 +15,7 @@ function pace(length, [from, to] = [1, 1]) {
 
 // A song is data: a patch, a note source, and steps. Each step shows the first `pins` pins.
 // `state` overrides the full patch until that step; `hold` keeps envelopes open.
-// `tempo` speeds a step up or down.
+// `tempo` speeds a step up or down. `loop` is the part opened in the sequencer, in sixteenths.
 function createSong({ level = 1, modules, voices, steps, pins, notes, bar, sixteenth, loopBars, ...info }) {
   const readId = key => /^\d+$/.test(key) ? Number(key) : key; // Object keys are strings; oscillator IDs are numbers.
   const ids = Object.keys(modules).map(readId);
@@ -59,7 +59,7 @@ const swell = progress => Math.sin(2 * Math.PI * progress) ** 2;
 const bypass = cutoff => ({ enabled: false, cutoff, envelopePeak: cutoff });
 
 const flight = createSong({
-  id: 'flight', level: 0.82, title: 'Νυχτερινή πτήση', style: 'Synth της δεκαετίας του ’80', credit: 'Πρωτότυπο κομμάτι για το Synthi100.',
+  id: 'flight', loop: { from: 0, patterns: 8, steps: 16 }, level: 0.82, title: 'Νυχτερινή πτήση', style: 'Synth της δεκαετίας του ’80', credit: 'Πρωτότυπο κομμάτι για το Synthi100.',
   bar: 16 * FLIGHT_SIXTEENTH, sixteenth: FLIGHT_SIXTEENTH, loopBars: 8, notes: flightNotes,
   voices: {
     arp: { source: 1, envelopes: ['env1'], colour: '#c6eb9c' },
@@ -114,7 +114,7 @@ const flight = createSong({
 });
 
 const machine = createSong({
-  id: 'machine', level: 0.68, title: 'Μηχανοστάσιο', style: 'Techno', credit: 'Πρωτότυπο κομμάτι για το Synthi100.',
+  id: 'machine', loop: { from: 0, patterns: 8, steps: 16 }, level: 0.68, title: 'Μηχανοστάσιο', style: 'Techno', credit: 'Πρωτότυπο κομμάτι για το Synthi100.',
   bar: 16 * MACHINE_SIXTEENTH, sixteenth: MACHINE_SIXTEENTH, loopBars: 8, notes: machineNotes,
   voices: {
     kick: { source: 1, envelopes: ['env1'], colour: '#8bbfd2' },
@@ -155,7 +155,7 @@ const machine = createSong({
 });
 
 const bach = createSong({
-  id: 'bach', level: 0.65, title: 'Bach, Invention αρ. 8', style: 'Κλασική μουσική σε synthesizer',
+  id: 'bach', loop: { from: 0, patterns: 8, steps: 12 }, level: 0.65, title: 'Bach, Invention αρ. 8', style: 'Κλασική μουσική σε synthesizer',
   credit: 'J. S. Bach, BWV 779. Νότες από την έκδοση CC0 του <a href="https://www.mutopiaproject.org/" target="_blank" rel="noopener noreferrer">Mutopia Project</a>.',
   bar: BAR, sixteenth: SIXTEENTH, loopBars: BARS, notes: pieceNotes,
   voices: {
@@ -195,7 +195,7 @@ const bach = createSong({
 });
 
 const king = createSong({
-  id: 'king', level: 0.76, title: 'Grieg, Στο παλάτι του βασιλιά του βουνού', style: 'Peer Gynt, 1875 · όλο και πιο γρήγορα',
+  id: 'king', loop: { from: 0, patterns: 8, steps: 16 }, level: 0.76, title: 'Grieg, Στο παλάτι του βασιλιά του βουνού', style: 'Peer Gynt, 1875 · όλο και πιο γρήγορα',
   credit: 'E. Grieg, «In the Hall of the Mountain King», έργο 46 αρ. 4 (κοινό κτήμα). Διασκευή για το Synthi100, με νότες από το <a href="https://www.mutopiaproject.org/" target="_blank" rel="noopener noreferrer">Mutopia Project</a>.',
   bar: 16 * KING_SIXTEENTH, sixteenth: KING_SIXTEENTH, loopBars: KING_LOOP, notes: kingNotes,
   voices: {
@@ -248,7 +248,7 @@ const king = createSong({
 });
 
 const elise = createSong({
-  id: 'elise', level: 0.46, title: 'Beethoven, Für Elise', style: 'Κλασική μελωδία με vibrato από LFO',
+  id: 'elise', loop: { from: 0, patterns: 4, steps: 12 }, level: 0.46, title: 'Beethoven, Für Elise', style: 'Κλασική μελωδία με vibrato από LFO',
   credit: 'L. van Beethoven, WoO 59 (κοινό κτήμα). Διασκευή για το Synthi100, με νότες από το <a href="https://www.mutopiaproject.org/" target="_blank" rel="noopener noreferrer">Mutopia Project</a>.',
   bar: 4 * ELISE_SIXTEENTH, sixteenth: ELISE_SIXTEENTH, loopBars: ELISE_LENGTH, notes: eliseNotes,
   voices: {
@@ -292,7 +292,7 @@ const elise = createSong({
 
 const quiet = { cutoff: 700, envelopePeak: 700, resonance: 0 };
 const asturias = createSong({
-  id: 'asturias', level: 1, title: 'Albéniz, Asturias', style: 'Ισπανική κιθάρα σε synthesizer',
+  id: 'asturias', loop: { from: 288, patterns: 8, steps: 12 }, level: 1, title: 'Albéniz, Asturias', style: 'Ισπανική κιθάρα σε synthesizer',
   credit: 'I. Albéniz, «Asturias (Leyenda)», 1892 (κοινό κτήμα). Διασκευή του πρώτου μέρους για το Synthi100, από <a href="https://archive.org/details/31761034227918" target="_blank" rel="noopener noreferrer">παλιά έκδοση για πιάνο</a>.',
   bar: 12 * ASTURIAS_SIXTEENTH, sixteenth: ASTURIAS_SIXTEENTH, loopBars: ASTURIAS_LOOP, notes: asturiasNotes,
   voices: {

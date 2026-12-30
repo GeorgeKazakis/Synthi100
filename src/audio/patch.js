@@ -1,4 +1,4 @@
-import { chainRoutes, isAudioSource, isEnvelope, isFilter, isNoise, isOctaveBank, isOscillator, isRingModulator, isVCA, moduleSpec, RING_MODULATOR } from './catalog.js?v=octave-bank';
+import { chainRoutes, isAudioSource, isEnvelope, isFilter, isNoise, isOctaveBank, isOscillator, isRingModulator, isTrack, isVCA, moduleSpec, RING_MODULATOR } from './catalog.js?v=sequencer';
 
 export const OUTPUT = 'speaker';
 export const portKey = ({ id, port }) => id + ':' + port;
@@ -10,26 +10,32 @@ export function patchInputs(id) {
   if (isFilter(id)) return ['in', 'cutoff'];
   if (isVCA(id)) return ['in', 'gain'];
   if (isOctaveBank(id)) return ['in'];
+  if (isEnvelope(id)) return ['trigger'];
   return isRingModulator(id) ? ['in', 'b'] : [];
 }
 
 export function portLabel(id, port) {
-  return { out: 'Έξοδος', in: isRingModulator(id) ? 'A' : 'In', b: 'B', pitch: 'Pitch', cutoff: 'Cutoff', gain: 'Gain' }[port];
+  return { out: 'Έξοδος', in: isRingModulator(id) ? 'A' : 'In', b: 'B', pitch: 'Pitch', cutoff: 'Cutoff', gain: 'Gain', trigger: 'Trigger' }[port];
 }
 
 export const patchName = id => id === OUTPUT ? 'Ηχείο' : moduleSpec(id).name;
 
 export function acceptsPin(from, id, port) {
   if (from === OUTPUT || from === id || !patchInputs(id).includes(port)) return false;
+  if (isTrack(from)) return port === 'pitch' || port === 'trigger';
+  if (port === 'trigger') return false;
   if (port === 'cutoff' || port === 'gain') return isEnvelope(from);
   if (port === 'b') return isOscillator(from);
   return !isEnvelope(from);
 }
 
+// Signals and triggers can sum. A parameter takes one source, except Pitch: one melody plus one oscillator for vibrato.
+const sums = port => ['in', 'out', 'trigger'].includes(port);
+const slot = pin => portKey(pin) + (isTrack(pin.from) ? ':track' : '');
+
 export function togglePin(pins, pin) {
   if (pins.some(item => samePin(item, pin))) return pins.filter(item => !samePin(item, pin));
-  // These parameter inputs accept one source. Signal inputs can sum.
-  return [...pins.filter(item => ['in', 'out'].includes(pin.port) || portKey(item) !== portKey(pin)), pin];
+  return [...pins.filter(item => sums(pin.port) || slot(item) !== slot(pin)), pin];
 }
 
 export function signalSources(pins, id) {
@@ -54,11 +60,11 @@ export function validatePins(ids, pins) {
     const input = portKey(pin);
     const key = from + '>' + input;
     if (!adjacency.has(from) || (id !== OUTPUT && !adjacency.has(id)) || !acceptsPin(from, id, port) ||
-        keys.has(key) || (!['in', 'out'].includes(port) && occupied.has(input))) {
+        keys.has(key) || (!sums(port) && occupied.has(slot(pin)))) {
       throw new RangeError('Μη έγκυρη σύνδεση στη μήτρα.');
     }
     keys.add(key);
-    occupied.add(input);
+    occupied.add(slot(pin));
     adjacency.get(from).push(id);
   }
   const visiting = new Set(), visited = new Set();

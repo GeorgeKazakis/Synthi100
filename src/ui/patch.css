@@ -128,6 +128,7 @@
 .patch-node[data-family=osc] { --module-tone: #c8ed8f; }
 .patch-node[data-family=filter] { --module-tone: #8bd2ab; }
 .patch-node[data-family=env] { --module-tone: #f0b879; }
+.patch-node[data-family=seq] { --module-tone: #d9c3e8; }
 .patch-node[data-family=vca] { --module-tone: #e8b88b; }
 .patch-node[data-family=out] { --module-tone: #dcebd7; }
 .patch-node.outside-path { opacity: .48; }

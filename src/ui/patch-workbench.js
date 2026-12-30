@@ -1,8 +1,8 @@
-import { isEnvelope, isFilter, isNoise, isOctaveBank, isOscillator, isRingModulator, isVCA } from '../audio/catalog.js?v=octave-bank';
-import { acceptsPin, OUTPUT, patchInputs, patchName, portLabel, samePin, signalPath } from '../audio/patch.js?v=octave-bank';
+import { isEnvelope, isFilter, isNoise, isOctaveBank, isOscillator, isRingModulator, isTrack, isVCA } from '../audio/catalog.js?v=sequencer';
+import { acceptsPin, OUTPUT, patchInputs, patchName, portLabel, samePin, signalPath } from '../audio/patch.js?v=sequencer';
 
-const isControl = port => ['pitch', 'cutoff', 'gain'].includes(port);
-const shortName = id => isOscillator(id) ? `OSC ${id}` : isEnvelope(id) ? `ENV ${id.at(-1)}` : isRingModulator(id) ? 'RING' : patchName(id);
+const isControl = port => ['pitch', 'cutoff', 'gain', 'trigger'].includes(port);
+const shortName = id => isOscillator(id) ? `OSC ${id}` : isEnvelope(id) ? `ENV ${id.at(-1)}` : isTrack(id) ? `SEQ ${patchName(id).at(-1)}` : isRingModulator(id) ? 'RING' : patchName(id);
 const readId = value => /^\d+$/.test(value) ? Number(value) : value;
 const family = id => {
   if (isOscillator(id)) return ['osc', 'Oscillator'];
@@ -10,6 +10,7 @@ const family = id => {
   if (isFilter(id) || isOctaveBank(id)) return ['filter', 'Filter'];
   if (isVCA(id)) return ['vca', 'Amplifier'];
   if (isEnvelope(id)) return ['env', 'Envelope'];
+  if (isTrack(id)) return ['seq', 'Sequencer'];
   if (isRingModulator(id)) return ['ring', 'Ring modulation'];
   return ['out', 'Output'];
 };
@@ -40,7 +41,8 @@ export function createPatchWorkbench({ select, connect, deploy, announce, descri
   }
 
   function renderMatrix({ ids, pins, selected }, selectedEdge) {
-    const sockets = [...ids, OUTPUT].flatMap(id => patchInputs(id).map(port => ({ id, port })));
+    // Trigger rows need a sequencer track to be useful.
+    const sockets = [...ids, OUTPUT].flatMap(id => patchInputs(id).map(port => ({ id, port }))).filter(({ port }) => port !== 'trigger' || ids.some(isTrack));
     const columns = new Map(ids.map((id, index) => [id, index + 1]));
     const cells = new Map(pins.map(pin => [`${pin.from}:${pin.id}:${pin.port}`, pin]));
     const axis = id => `<button type="button" class="patch-axis" data-family="${family(id)[0]}" data-module="${id}" aria-label="${patchName(id)}" aria-pressed="${id === selected}">${shortName(id)}</button>`;

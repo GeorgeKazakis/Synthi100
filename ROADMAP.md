@@ -6,6 +6,8 @@ The goal is a playable browser implementation of the standard EMS Synthi 100 fac
 
 **Next task: M4.** Start with the dual-output random voltage generator and its stepped CV.
 
+**Sequencer handoff (early M7 slice).** Choose **Ξεκίνα με έτοιμη μελωδία** in the [workshop](index.html#sequencer), press **Παίξε** and edit notes while it plays. The [sequencer tests](test/sequencer.test.js) cover timing, live edits, routing, scale lock and link validation. Next for M7: recording and note length.
+
 **M3 handoff.** Load **White noise → Octave Filter Bank** in the [workshop](index.html#patch) or open the [standalone lesson](examples.html#octave-filter-bank-example). Both use eight parallel Web Audio band-pass biquads with independent levels and Solo controls. The [offline checks](test/audio-browser.html) verify each band around its nominal center. The model uses a fixed Q and leaves the Athens hardware response for M8.
 
 **M2 handoff.** The [workshop](index.html#patch) now opens on the green matrix. **Δες τη διαδρομή** opens the synchronized cable diagram with drag-to-patch and playback animation. **Παραδείγματα** uses the same header and page width. To verify the integrated controls, load **Osc → LP + envelope**, trace the cutoff CV pin, start playback and adjust the cutoff. The [graph tests](test/chain.test.js) cover audio summing, processed pitch, envelope CV and feedback rejection. The first graph uses normalized controls and a combined audio/CV matrix. Hardware socket mapping, general trigger routing and feedback are future work.
@@ -30,7 +32,7 @@ The goal is a playable browser implementation of the standard EMS Synthi 100 fac
 | 2 pin matrices, 60 × 60 each | Combined educational matrix with audio fan-in, fan-out, pitch CV, envelope CV and a synchronized cable diagram | Map the two physical matrices and their interconnections as hardware evidence becomes available. Define bounded feedback separately |
 | 8 AC/DC inputs and 4 treatment send/return paths | Planned | Virtual inputs and external audio where available, with AC/DC behaviour and return levels (M6) |
 | 2 five-octave dynamic keyboards and 2 X/Y joysticks | Planned | Keyboard pitch, dynamics and trigger outputs; two independent axes on each joystick (M7) |
-| 1 digital sequencer, 256 events and six CV streams | Planned. The guided demo has a scheduler for fixed pieces (`src/audio/event-scheduler.js`) that M7 can build on | A clock and editable CV/trigger events, recording, variable speed, forward/reverse playback and panel controls (M7) |
+| 1 digital sequencer, 256 events and six CV streams | Educational version: six patchable note/trigger tracks, eight patterns of up to 16 steps, live tempo, one parameter row and shareable links | Free-timed events, recording, reverse playback, general CV streams and the documented panel layout (M7) |
 | Oscilloscope, 8 monitoring meters, digital frequency meter/timer/counter | Scopes show the workshop output and selected CV path | Add selectable scope channels and sources, AC/DC meter readings and frequency, period and event measurements (M6) |
 | External control connector | Planned | Document the connector and map its exposed control points to explicit virtual ports (M7). Verify any physical interface separately |
 

@@ -26,6 +26,9 @@ export const NOISE_SOURCES = Object.freeze(Array.from({ length: 2 }, (_, index) 
 })));
 export const VCAS = Object.freeze(Array.from({ length: 8 }, (_, i) => Object.freeze({ id: `vca${i + 1}`, name: `VCA ${i + 1}`, family: 'Στάθμη / gain', description: 'Πολλαπλασιάζει το σήμα με χειροκίνητη στάθμη ή envelope.', range: 'Gain 0–100%' })));
 export const ENVELOPES = Object.freeze(Array.from({ length: 3 }, (_, i) => Object.freeze({ id: `env${i + 1}`, name: `Envelope ${i + 1}`, family: 'Πηγή ελέγχου / CV', description: 'Ένας κύκλος Delay → Attack → On → Decay.', range: 'CV 0–1' })));
+// Six tracks, after the six control streams of the Synthi 100 sequencer. The input a track is
+// patched to decides what it sends: a note to Pitch, or a start signal to Trigger.
+export const TRACKS = Object.freeze(Array.from({ length: 6 }, (_, i) => Object.freeze({ id: `seq${i + 1}`, name: `Φωνή ${'ABCDEF'[i]}`, family: 'Sequencer', description: 'Στέλνει νότες σε oscillators και εκκινήσεις σε envelopes.', range: '16 βήματα' })));
 export const RING_MODULATOR = Object.freeze({
   id: 'ring1', name: 'Ring Modulator', family: 'Ring modulation',
   description: 'Πολλαπλασιάζει το σήμα της αλυσίδας με την έξοδο ενός oscillator.',
@@ -37,12 +40,13 @@ export const OCTAVE_FILTER_BANK = Object.freeze({
   range: '62,5 Hz–8 kHz'
 });
 export const CHAIN_MODULES = Object.freeze([...OSCILLATORS, ...NOISE_SOURCES, ...FILTERS, ...VCAS, RING_MODULATOR, OCTAVE_FILTER_BANK]);
-export const MODULES = Object.freeze([...CHAIN_MODULES, ...ENVELOPES]);
+export const MODULES = Object.freeze([...CHAIN_MODULES, ...ENVELOPES, ...TRACKS]);
 export const isFilter = id => typeof id === 'string' && /^(lp|hp)[1-4]$/.test(id);
 export const isRingModulator = id => id === RING_MODULATOR.id;
 export const isOctaveBank = id => id === OCTAVE_FILTER_BANK.id;
 export const isVCA = id => typeof id === 'string' && /^vca[1-8]$/.test(id);
 export const isEnvelope = id => typeof id === 'string' && /^env[1-3]$/.test(id);
+export const isTrack = id => typeof id === 'string' && /^seq[1-6]$/.test(id);
 export const isOscillator = id => typeof id === 'number';
 export const isNoise = id => NOISE_SOURCES.some(spec => spec.id === id);
 export const isAudioSource = id => isOscillator(id) || isNoise(id);
@@ -56,6 +60,7 @@ export function moduleSpec(id) {
 export function defaultModuleSettings(id) {
   const spec = moduleSpec(id);
   if (isNoise(id)) return { id, ...NOISE_SOURCE_DEFAULTS };
+  if (isTrack(id)) return { id, drop: false };
   if (isRingModulator(id)) return { id, sourceB: 2, dry: false };
   if (isOctaveBank(id)) return { id, levels: [...DEFAULT_OCTAVE_LEVELS], solo: null };
   if (isVCA(id)) return { id, gain: 1, envelope: null };
@@ -65,6 +70,7 @@ export function defaultModuleSettings(id) {
 export function normalizeModuleSettings(value) {
   const spec = moduleSpec(value.id);
   if (isNoise(value.id)) return { id: spec.id, ...normalizeNoiseSource(value) };
+  if (isTrack(value.id)) return { id: spec.id, drop: value.drop === true };
   if (isOctaveBank(value.id)) {
     return {
       id: spec.id,

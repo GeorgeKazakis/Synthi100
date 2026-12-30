@@ -9,14 +9,15 @@
   <link rel="icon" href="./favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="./styles.css?v=output-volume">
   <link rel="stylesheet" href="./src/ui/bank.css?v=shared-header">
-  <link rel="stylesheet" href="./src/ui/patch.css?v=signal-board">
+  <link rel="stylesheet" href="./src/ui/patch.css?v=sequencer">
   <link rel="stylesheet" href="./src/ui/envelope.css">
   <link rel="stylesheet" href="./src/ui/octave-filter-bank.css">
-  <link rel="stylesheet" href="./src/ui/demo.css?v=songs">
+  <link rel="stylesheet" href="./src/ui/demo.css?v=sequencer">
+  <link rel="stylesheet" href="./src/ui/sequencer.css?v=sequencer">
   <script type="importmap">
     {"imports": {"./src/audio/master-output.js": "./src/audio/master-output.js?v=output-volume"}}
   </script>
-  <script type="module" src="./src/bank-app.js?v=songs"></script>
+  <script type="module" src="./src/bank-app.js?v=sequencer"></script>
   <script type="module" src="./src/ui/output-volume.js?v=demo-volume"></script>
 </head>
 <body class="bank-page">
@@ -42,7 +43,7 @@
           <div id="demo-modules" class="demo-modules" aria-label="Ρυθμίσεις των μονάδων, μόνο για προβολή"></div>
           <div><p class="hint">Οι συνδέσεις στο patch matrix · μόνο για προβολή</p><div id="demo-matrix" class="patch-matrix demo-matrix" tabindex="0" aria-label="Μήτρα συνδέσεων του demo"></div></div>
         </div>
-        <div class="demo-try"><button id="demo-load" class="primary" type="button">Δοκίμασέ το μόνος σου</button><p class="hint">Φορτώνει αυτό το patch στο εργαστήριο. Η μουσική συνεχίζει να παίζει όσο αλλάζεις τις ρυθμίσεις.</p></div>
+        <div class="demo-try"><button id="demo-load" class="primary" type="button">Δοκίμασέ το μόνος σου</button><p class="hint">Ανοίγει αυτό το patch και ένα μέρος του κομματιού στον sequencer. Άλλαξε νότες και ρυθμίσεις όσο παίζει.</p></div>
         <p id="demo-credit" class="demo-credit"></p>
       </div>
     </section>
@@ -63,9 +64,31 @@
         <input id="output-volume" type="range" min="0" max="400" step="5" value="100">
       </div>
       <button id="trigger-envelopes" type="button" class="experiment bank-trigger" hidden disabled>Παίξε envelopes</button>
-      <label id="melody-control" class="melody-control" hidden><input id="play-melody" type="checkbox" checked> <span>Παίξε «<span id="melody-title"></span>» με αυτό το patch</span></label>
       <p id="audio-status" class="audio-status" role="status">Ο ήχος είναι κλειστός.</p><p class="volume-note">Ξεκίνα με χαμηλή ένταση στα ηχεία ή τα ακουστικά σου. Escape για διακοπή.</p>
       </div>
+    </section>
+    <section id="sequencer" class="sequencer" aria-labelledby="seq-title">
+      <div class="seq-head">
+        <div><h2 id="seq-title">Sequencer</h2><p>Γράψε νότες στα βήματα. Στη μήτρα, κάθε φωνή λέει σε έναν oscillator ποια νότα να παίξει και σε ένα envelope πότε να ξεκινήσει.</p></div>
+        <div id="seq-actions" class="seq-buttons" hidden><button id="seq-play" class="primary" type="button">Παίξε</button><button id="seq-share" type="button">Αποθήκευση σε σύνδεσμο</button></div>
+      </div>
+      <div id="seq-empty" class="seq-empty">
+        <p>Ένα patch μόνο του κρατά έναν σταθερό ήχο. Ο sequencer τον κάνει μελωδία.</p>
+        <div class="seq-buttons"><button id="seq-starter-empty" class="primary" type="button">Ξεκίνα με έτοιμη μελωδία</button><button id="seq-add-empty" type="button">Πρόσθεσε φωνή στο patch μου</button></div>
+      </div>
+      <div id="seq-body" hidden>
+        <div class="seq-settings">
+          <div><label for="seq-tempo">Ταχύτητα</label><input id="seq-tempo" type="range" step="1"><output id="seq-tempo-value" for="seq-tempo"></output></div>
+          <label>Βήματα <select id="seq-steps"></select></label>
+          <div><label for="seq-scale">Κλίμακα</label><select id="seq-root" aria-label="Βασική νότα της κλίμακας"></select><select id="seq-scale"></select></div>
+        </div>
+        <div class="seq-pattern-row"><span id="seq-patterns-label">Μοτίβα</span><div id="seq-patterns" class="seq-patterns" role="group" aria-labelledby="seq-patterns-label"></div><button id="seq-copy" type="button">+ Αντίγραφο</button><button id="seq-delete" type="button">Διαγραφή</button><label><input id="seq-only" type="checkbox"> Επανάληψη μόνο αυτού</label></div>
+        <div id="seq-grid" class="seq-grid"></div>
+        <div id="seq-note-tools" class="seq-note-tools" role="group" aria-label="Επιλεγμένο βήμα"><output id="seq-note"></output><button type="button" data-move="-1" aria-label="Νότα κάτω">−</button><button type="button" data-move="+1" aria-label="Νότα πάνω">+</button><button type="button" data-move="-8" aria-label="Οκτάβα κάτω">−8va</button><button type="button" data-move="+8" aria-label="Οκτάβα πάνω">+8va</button><button id="seq-erase" type="button">Σβήσιμο</button></div>
+        <div class="seq-pattern-row seq-more"><button id="seq-add" type="button">+ Φωνή</button><button id="seq-starter" type="button">Έτοιμη μελωδία</button></div>
+        <p class="hint">Κλικ σε κενό βήμα για νότα. Σύρε τη νότα πάνω ή κάτω για να την αλλάξεις. Κλικ στην επιλεγμένη νότα για να σβήσει. Στη σειρά «Κουμπί» ζωγραφίζεις πόσο ανοίγει μια ρύθμιση σε κάθε βήμα, ξεκινώντας από τη θέση που έχει στο patch. Τα κενά κρατούν την προηγούμενη τιμή.</p>
+      </div>
+      <p id="seq-status" class="hint" role="status"></p>
     </section>
     <div class="patch-workshop">
       <aside class="patch-library" aria-labelledby="module-title">
@@ -101,6 +124,10 @@
       <h3 class="catalog-group-title">VCA · επεξεργασία σήματος</h3><div id="vca-catalog" class="catalog-grid"></div>
       <h3 class="catalog-group-title">Envelopes · έλεγχος στον χρόνο</h3><div id="envelope-catalog" class="catalog-grid"></div>
       <p class="catalog-footnote">8 ελεγχόμενοι ενισχυτές εξόδου και 3 envelope shapers, σύμφωνα με την τυπική διάταξη EMS. Εδώ προσομοιώνουμε ιδανικό gain 0–1 και έναν γραμμικό κύκλο Delay → Attack → On → Decay. Τα envelopes έχουν μία κανονικοποιημένη έξοδο CV. Δεν εξομοιώνονται το αναλογικό κύκλωμα, οι διπλές έξοδοι και όλοι οι τρόποι trigger των envelope shapers, ούτε το panning και τα πρόσθετα χειριστήρια των καναλιών εξόδου.</p>
+    </details>
+    <details class="bank-catalog filter-catalog" id="track-bank">
+      <summary><span>Sequencer</span><small>6 φωνές</small></summary>
+      <div id="track-catalog" class="catalog-grid"></div>
     </details>
       </aside>
       <section id="patch" class="patch-builder" aria-labelledby="patch-title">
@@ -187,6 +214,12 @@
           <p class="hint">Η Έναρξη ήχου ενεργοποιεί τα συνδεδεμένα envelopes μία φορά. Μπορείς μετά να τα ενεργοποιήσεις ξανά χωρίς να αλλάξεις τη συνδεσμολογία.</p>
           <canvas id="bank-env-curve" class="env-curve bank-env-curve" role="img" aria-label="Προγραμματισμένο τραπεζοειδές envelope με πραγματικό δείγμα CV κατά την αναπαραγωγή.">Envelope CV 0–1.</canvas>
           <p class="bank-env-readout" aria-live="off"><span id="bank-env-level">—</span> · <span id="bank-env-phase">Έτοιμο για ενεργοποίηση</span></p><p class="hint">Η καμπύλη είναι το προγραμματισμένο μοντέλο. Η κουκκίδα και το ποσοστό διαβάζουν πραγματικά δείγματα CV με καθυστέρηση απεικόνισης.</p>
+        </div>
+        <div id="track-content" hidden>
+          <p class="selected-description">Οι νότες αυτής της φωνής γράφονται στον sequencer. Στη μήτρα, σύνδεσέ τη στο Pitch ενός oscillator και στο Trigger ενός envelope.</p>
+          <p id="track-route" class="filter-route"></p>
+          <label class="connection-toggle"><input id="track-drop" type="checkbox"><span>Πτώση τόνου σε κάθε νότα, για ήχο kick</span></label>
+          <button id="track-open" type="button" class="experiment">Δες τις νότες</button>
         </div>
         <button id="remove-module" class="text-button" type="button">Αφαίρεση μονάδας</button>
       </div></div>
