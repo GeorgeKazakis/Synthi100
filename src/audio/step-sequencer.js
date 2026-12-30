@@ -1,4 +1,4 @@
-import { INTERVAL, LOOKAHEAD } from './event-scheduler.js?v=sequencer';
+import { heardTime, INTERVAL, lookahead } from './event-scheduler.js?v=phone-audio';
 
 // Unlike EventScheduler, this clock asks for each step only when it is due. Edits to the grid
 // and the tempo are therefore heard within the lookahead, without restarting.
@@ -10,6 +10,7 @@ export class StepSequencer {
     this.play = play; // (pattern index, step, audio-clock time)
     this.timer = null;
     this.queued = [];
+    this.heard = heardTime(context);
   }
 
   start() {
@@ -22,9 +23,9 @@ export class StepSequencer {
   }
 
   tick() {
-    const now = this.context.currentTime;
-    if (this.next < now - LOOKAHEAD) this.next = now; // After a long stall, continue instead of rushing to catch up.
-    while (this.next <= now + LOOKAHEAD) {
+    const now = this.context.currentTime, ahead = lookahead(this.context);
+    if (this.next < now - ahead) this.next = now; // After a long stall, continue instead of rushing to catch up.
+    while (this.next <= now + ahead) {
       const { steps, patterns, tempo } = this.sequence();
       if (this.step >= steps) {
         this.step = 0;
@@ -41,7 +42,7 @@ export class StepSequencer {
 
   // The step being heard now, for the moving light.
   get current() {
-    const now = this.context.currentTime - (this.context.outputLatency || 0);
+    const now = this.heard();
     while (this.queued.length > 1 && this.queued[1].when <= now) this.queued.shift();
     return this.timer && this.queued[0]?.when <= now ? this.queued[0] : null;
   }

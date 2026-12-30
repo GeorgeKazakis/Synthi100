@@ -1,8 +1,8 @@
-import { acceptsPin, OUTPUT, patchName, portLabel } from '../audio/patch.js?v=sequencer';
-import { isEnvelope, isFilter, isNoise, isOscillator } from '../audio/catalog.js?v=sequencer';
-import { ChainEngine } from '../audio/chain-engine.js?v=sequencer';
-import { DemoPerformer, SONGS } from '../audio/demo-performance.js?v=sequencer';
-import { EventScheduler } from '../audio/event-scheduler.js?v=sequencer';
+import { acceptsPin, OUTPUT, patchName, portLabel } from '../audio/patch.js?v=phone-audio';
+import { isEnvelope, isFilter, isNoise, isOscillator } from '../audio/catalog.js?v=phone-audio';
+import { ChainEngine } from '../audio/chain-engine.js?v=phone-audio';
+import { DemoPerformer, SONGS } from '../audio/demo-performance.js?v=phone-audio';
+import { EventScheduler } from '../audio/event-scheduler.js?v=phone-audio';
 
 const VISIBLE = 32; // sixteenths in the piano roll
 const hertz = new Intl.NumberFormat('el-GR', { maximumFractionDigits: 0 });

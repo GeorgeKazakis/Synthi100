@@ -1,6 +1,6 @@
-import { OUTPUT, patchName } from '../audio/patch.js?v=sequencer';
-import { TRACKS, moduleSpec } from '../audio/catalog.js?v=sequencer';
-import { copyPattern, emptyPattern, knobName, lockedNote, MAX_PATTERNS, moveNote, NOTE, NOTE_NAMES, noteName, SCALES, STEP_COUNTS, TEMPO, trackIndex } from '../audio/sequence.js?v=sequencer';
+import { OUTPUT, patchName } from '../audio/patch.js?v=phone-audio';
+import { TRACKS, moduleSpec } from '../audio/catalog.js?v=phone-audio';
+import { copyPattern, emptyPattern, knobName, lockedNote, MAX_PATTERNS, moveNote, NOTE, NOTE_NAMES, noteName, SCALES, STEP_COUNTS, TEMPO, trackIndex } from '../audio/sequence.js?v=phone-audio';
 
 const KNOB = 'knob';
 const DRAG = 9; // Pixels of vertical drag per note.

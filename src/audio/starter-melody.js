@@ -1,6 +1,6 @@
-import { OUTPUT } from './patch.js?v=sequencer';
-import { emptyPattern, frequencyNote, normalizeSequence } from './sequence.js?v=sequencer';
-import { isOscillator, TRACKS } from './catalog.js?v=sequencer';
+import { OUTPUT } from './patch.js?v=phone-audio';
+import { emptyPattern, frequencyNote, normalizeSequence } from './sequence.js?v=phone-audio';
+import { isOscillator, TRACKS } from './catalog.js?v=phone-audio';
 
 const names = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
 const line = text => text.split(' ').map(name => name === '.' ? null : names[name[0]] + 12 * (Number(name[1]) + 1));

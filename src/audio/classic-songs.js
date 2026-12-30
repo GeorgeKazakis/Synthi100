@@ -1,6 +1,6 @@
 // Two public-domain classics, arranged for the modules of the workshop.
 // Notes follow the Mutopia Project editions, both marked public domain by their typesetters.
-import { noteFrequency } from './invention.js?v=sequencer';
+import { noteFrequency } from './invention.js?v=phone-audio';
 
 // Tokens are note:length in sixteenths; "-" is a rest.
 function readNotes(voice, text, step) {

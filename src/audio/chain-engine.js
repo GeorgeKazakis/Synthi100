@@ -1,12 +1,12 @@
-import { IdealVCO } from './vco.js?v=sequencer';
-import { oscillatorSpec, validateChain, normalizeModuleSettings, isFilter, isVCA, isEnvelope, isNoise, isOctaveBank, isRingModulator, RING_MODULATOR, chainRoutes } from './catalog.js?v=sequencer';
-import { IdealFilter } from './filter.js?v=sequencer';
+import { IdealVCO } from './vco.js?v=phone-audio';
+import { oscillatorSpec, validateChain, normalizeModuleSettings, isFilter, isVCA, isEnvelope, isNoise, isOctaveBank, isRingModulator, RING_MODULATOR, chainRoutes } from './catalog.js?v=phone-audio';
+import { IdealFilter } from './filter.js?v=phone-audio';
 import { IdealNoise } from './noise.js';
 import { IdealRingModulator } from './ring-modulator.js';
 import { OctaveFilterBank } from './octave-filter-bank.js?v=workshop';
-import { OUTPUT, signalSources, validatePins } from './patch.js?v=sequencer';
+import { OUTPUT, signalSources, validatePins } from './patch.js?v=phone-audio';
 import { createMasterOutput, MASTER_GAIN } from './master-output.js';
-import { IdealVCA, TrapezoidEnvelope } from './dynamics.js?v=sequencer';
+import { IdealVCA, TrapezoidEnvelope } from './dynamics.js?v=phone-audio';
 
 export { MASTER_GAIN };
 const FADE = 0.025;
@@ -15,7 +15,9 @@ export class ChainEngine {
   constructor(createContext = () => {
     const Context = globalThis.AudioContext || globalThis.webkitAudioContext;
     if (!Context) throw new Error('Χρειάζεται browser με υποστήριξη Web Audio.');
-    return new Context();
+    // Phones need a larger audio buffer, or short pauses in processing become gaps in the sound.
+    // Desktops keep the default, so controls respond at once.
+    return globalThis.matchMedia?.('(pointer: coarse)').matches ? new Context({ latencyHint: 0.1 }) : new Context();
   }) {
     this.createContext = createContext;
     this.context = null;

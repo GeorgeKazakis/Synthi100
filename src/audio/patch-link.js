@@ -1,6 +1,6 @@
-import { isEnvelope, isTrack, MODULES, normalizeModuleSettings } from './catalog.js?v=sequencer';
-import { validatePins } from './patch.js?v=sequencer';
-import { normalizeSequence } from './sequence.js?v=sequencer';
+import { isEnvelope, isTrack, MODULES, normalizeModuleSettings } from './catalog.js?v=phone-audio';
+import { validatePins } from './patch.js?v=phone-audio';
+import { normalizeSequence } from './sequence.js?v=phone-audio';
 
 // A link carries the whole patch and melody after "#", which browsers do not send to the server.
 const PREFIX = '#p1=';
